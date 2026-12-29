@@ -49,6 +49,11 @@ await p.evaluate(() => { localStorage.setItem('ns-road-z', JSON.stringify({ cur:
 const b2 = await p.evaluate(() => rdWorld.at);
 check('앱을 껐다 켜도 마지막 본 자리에서 이어 걷는다', b2 === 3 && (await run(6)) === 7, b2);
 
+await p.evaluate(() => { __ROAD.goals[0].pass = { on: rdToday(), t: '<b>좋아요</b>' }; document.querySelector('[data-rd-more]').click(); });
+r = await p.textContent('.rd-sheet');
+check('목표는 정해둔 칸 전부 보인다', await p.evaluate(() => __ROAD.goals.every(g => document.querySelector('.rd-sheet').textContent.includes(g.t))));
+check('프로의 통과 한마디와 챙긴 기록이 있다', r.includes('<b>좋아요</b>') && r.includes('올린 스윙을 확인했어요') && r.includes('통과시켰어요'));
+await p.click('.rd-sheet button');
 await p.evaluate(() => { document.querySelector('[data-rd-ask]').click(); });
 check('질문하기가 진짜로 이어진다', await p.evaluate(() => !!document.querySelector('[data-ask-sheet]') || /스윙|질문/.test(document.getElementById('toastbox').textContent)), await p.textContent('#toastbox'));
 await p.evaluate(() => { __ROAD = null; jump('2a'); jump('rd'); }); await run(1);
