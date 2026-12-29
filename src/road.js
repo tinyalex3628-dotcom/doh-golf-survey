@@ -2,8 +2,9 @@
 /* ── 나의 코스 (징검다리 길) ─────────────────────────────────────────
    프로가 회원마다 목표를 4~6칸 순서대로 깔아 두면, 회원은 그 길을 뒤에서
    따라가며 본다. 직접 조종하지는 못한다.
-     · 회원이 스윙을 보내고 → 프로가 확인하고 → 프로가 앞으로 보내준다.
-       auto 를 켜면 작은 돌은 사흘에 하나씩 저절로도 간다 (프로와 정하는 중)
+     · 목표마다 기간이 있다. 작은 돌은 그 속도로 저절로 걷는다
+     · 다음 목표 코앞에서 멈춘다 → 회원이 검사를 청한다 → 프로가 승인해야 건넌다
+     · 가는 길에 스윙을 보내면 프로가 한두 걸음 더 보내줄 수 있다
      · 화면에는 길만 있다. 목표 · 답변 · 스윙 보내기 · 질문하기는 프로를 누르면 나온다
      · 프로가 그 칸을 열어줘야 자물쇠가 풀리고 건너간다 (뾱!)
      · 프로는 오른쪽 강에서 뗏목을 타고 응원한다. 누르면 프로 답변이 이 화면 위로 덮인다
@@ -12,7 +13,8 @@
    켜고 끄기: shelf.js 의 road. 꺼져 있으면 하단 탭도 안 생긴다.
    자료: window.__ROAD = { id, cur, step, since, moves:[{on, t, sw, n}], goals:[{t, memo, d, pass:{on, t}}], fields:[{on, at}],
                            made, says:[{on, t}] }
-         cur = 지금 칸 · step = 그 칸에서 밟은 작은 돌(0~6) · moves = 프로가 앞으로 보낸 기록
+         d = 그 목표에 잡은 날수 · cur = 지금 칸 · step = 프로가 더 보내준 걸음
+         req = 영상 없이 통과를 청함 · redo = 프로가 「조금 더」 하고 돌려보냄 · moves = 프로가 앞으로 보낸 기록
          (sw = 스윙을 보고 보냄, n = 몇 걸음, t = 같이 남긴 말. 그 말은 says 에도 mv 를 달아 넣는다)
          pass = 통과한 날과 그때 프로가 남긴 말 · says = 프로가 남긴 한 줄 · made = 목표를 정한 날
          프로가 챙긴 흔적은 실제로 한 일만 적는다. 안 한 날을 한 것처럼 채우지 않는다.
@@ -34,10 +36,14 @@ const rdData = () => { const r = window.__ROAD; return rdPad(r && r.goals && r.g
 const rdBlank = (m, i) => !(m.goals[i] && m.goals[i].t);
 const RD_NONE = '아직 목표가 설정되지 않았어요';
 const rdSpent = m => m.empty ? 0 : Math.max(0, rdToday() - m.since);
-/* 작은 돌 — 프로가 보내준 만큼(step). auto 면 사흘에 하나씩 저절로도 간다.
-   어느 쪽이든 큰 징검다리 앞에서는 멈춘다. 그건 프로만 넘겨준다. 목표가 빈 칸이면 안 간다 */
-const RD_DAYS = 3, rdAuto = m => m.auto && !rdBlank(m, m.cur) ? Math.floor(rdSpent(m) / RD_DAYS) : 0;
+/* 작은 돌 — 목표마다 정한 기간(d 일)에 맞춰 저절로 걷는다. 프로가 더 보내준 만큼(step)은 덤이다.
+   기간이 다 차도 다음 목표 코앞에서 멈춘다. 거기서부터는 검사받고 프로가 승인해야 건넌다.
+   목표가 빈 칸이면 안 간다 */
+const rdAuto = m => m.empty || m.cur >= m.goals.length || rdBlank(m, m.cur) ? 0 : Math.floor(rdSpent(m) / m.goals[m.cur].d * RD_P);
 const rdStep = m => Math.max(0, Math.min(RD_P, (m.step || 0) + rdAuto(m)));
+const rdGate = m => !m.empty && m.cur < m.goals.length && !rdBlank(m, m.cur) && rdStep(m) === RD_P;   // 코앞
+const rdAsked = m => !!m.req || rdPending();     // 검사를 청해 두었나 (영상을 보냈거나, 영상 없이 청했거나)
+const rdWeeks = d => d % 7 ? d + '일' : d / 7 + '주';
 /* 보낸 스윙 가운데 프로가 아직 안 본 것이 있나 — 관리자 화면의 「확인했어요」 도장이 지운다 */
 const rdPending = () => (window.__SWINGS || []).some(r => r.remoteId && !(window.__SEEN || {})[r.remoteId] && !(window.__ANSWERED || {})[r.remoteId]);
 const rdN = n => n < 5 ? ['', '한', '두', '세', '네'][n] + ' 걸음' : n + '걸음';
@@ -46,6 +52,7 @@ function rdLine(m) {
   if (m.empty) return '이도형 프로가 목표를 정하면 시작해요';
   if (m.cur >= m.goals.length) return '이도형 프로가 다음 길을 준비하고 있어요';
   if (rdBlank(m, m.cur)) return '이도형 프로가 다음 목표를 정하고 있어요';
+  if (rdGate(m)) return rdAsked(m) ? '검사를 기다리고 있어요 · 승인되면 건너가요' : m.redo ? '조금 더 연습하고 다시 검사받아요' : (m.cur + 1 < m.goals.length ? '다음 목표' : '도착') + ' 코앞이에요 · 검사받고 건너가요';
   if (rdPending()) return '스윙 보냈어요 · 프로 확인을 기다려요';
   const now = (m.moves || []).filter(v => v.on === rdToday()).reduce((a, v) => a + (v.n || 1), 0), left = RD_P + 1 - rdStep(m), to = m.cur + 1 < m.goals.length ? '다음 목표' : '도착';
   return now ? '오늘 ' + rdN(now) + ' 전진 · ' + rdN(left) + ' 남았어요' : to + '까지 ' + rdN(left);
@@ -135,7 +142,8 @@ const RD_CSS = `
 .rd-l{display:flex;gap:12px;padding:7px 0;font-size:13px;line-height:1.5}.rd-l time{flex:none;width:52px;color:var(--ns-ink3)}.rd-l span{min-width:0}
 .rd-foot{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .rd-foot button{min-height:50px;border-radius:13px;border:1px solid var(--ns-line);background:var(--ns-card);font:700 14px/1.3 var(--font-num);color:var(--ns-ink);cursor:pointer}
-.rd-foot button.go{background:var(--ns-green);border-color:var(--ns-green);color:#fff}.rd-foot button.wait{background:var(--ns-sand);border-color:var(--ns-sand);color:var(--ns-ink2)}
+.rd-foot button.go{background:var(--ns-green);border-color:var(--ns-green);color:#fff}.rd-foot button.go small{color:#cfe0d5}.rd-foot button.wait{background:var(--ns-sand);border-color:var(--ns-sand);color:var(--ns-ink2)}
+.rd-foot button.bare{grid-column:1/-1;min-height:40px;border:0;background:none;font-size:13px;font-weight:600;color:var(--ns-ink2);text-decoration:underline;text-underline-offset:3px}
 .rd-foot small{display:block;font-size:11px;font-weight:500;color:var(--ns-ink3)}
 .rd-aim button{margin-top:10px;border:0;background:none;padding:0;min-height:32px;font:700 13px var(--font-num);color:var(--ns-green);cursor:pointer}
 .rd-g.no b{font-weight:500;color:var(--ns-ink3)}
@@ -170,6 +178,8 @@ const roadNight = () => { if (rdHost) rdAgain(rdHost.querySelector('.rd-night'),
 
 /* 스윙 보내기 — 올리는 화면으로 간다 (시안은 이 함수를 바꿔 끼운다) */
 function roadSend() { go('2c'); }
+/* 영상 없이 통과를 청한다 — 찍기 번거롭거나 수업에서 이미 보여준 회원 */
+function roadReq() { const m = rdData(); m.req = 1; m.redo = 0; if (window.NS && NS.roadReq) NS.roadReq(); roadSync(); toast('통과를 요청했어요 · 이도형 프로가 승인하면 건너가요'); }
 
 function wireRoad() {
   const box = root().querySelector('[data-rd-scene]'), host = roadHost();
@@ -216,15 +226,18 @@ const rdLeave = () => { if (rdBackTo()) return; if (history.state && history.sta
 addEventListener('popstate', () => { if (!rdOpen || S.route !== 'rd') return; if (rdBackTo()) { try { history.pushState({ rdSheet: 1 }, ''); } catch (e) {} } else rdShut(); });
 function rdSheet(slide) {
   const x = t => String(t || '').replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';'), ans = rdOpen === 'ans', told = roadTold();
+  const m = rdData(), gate = rdGate(m), wait = gate ? rdAsked(m) : rdPending();
   root().querySelectorAll('.rd-sheet').forEach(e => e.remove());
   const box = document.createElement('div'); box.className = 'rd-sheet' + (slide ? ' in' : '');
   box.innerHTML = '<div role="dialog" aria-label="' + (ans ? '이도형 프로' : '내 목표') + '"><div class="rd-sh"><button type="button" data-rd-back aria-label="뒤로"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"></path></svg></button><b>'
     + (ans ? '이도형 프로' : '내 목표') + '</b></div><div class="rd-body">' + (ans ? rdAnsHtml(x, told) : rdGoalHtml(x)) + '</div>'
-    + (ans ? '<div class="rd-foot"><button type="button" data-rd-ask2>질문하기<small>이번 주 ' + quota().left + '회 남음</small></button><button type="button" class="' + (rdPending() ? 'wait' : 'go') + '" data-rd-send>' + (rdPending() ? '스윙 확인 중' : '스윙 보내기') + '</button></div>' : '') + '</div>';
+    + (ans ? '<div class="rd-foot"><button type="button" data-rd-ask2>질문하기<small>이번 주 ' + quota().left + '회 남음</small></button><button type="button" class="' + (wait ? 'wait' : 'go') + '" data-rd-send>' + (gate ? (wait ? '검사 중' : m.redo ? '다시 검사 받기' : '통과 검사 받기') : wait ? '스윙 확인 중' : '스윙 보내기') + (gate && !wait ? '<small>스윙 영상 보내기</small>' : '') + '</button>'
+      + (gate && !wait ? '<button type="button" class="bare" data-rd-req>영상 없이 통과 요청하기</button>' : '') + '</div>' : '') + '</div>';
   box.addEventListener('click', e => { const t = e.target, v = t.closest('[data-rd-cm]'); e.stopPropagation();
     if (t === box || t.closest('[data-rd-back]')) rdLeave();
     else if (t.closest('[data-rd-ask2]')) askPro();
-    else if (t.closest('[data-rd-send]')) rdPending() ? toast('보낸 스윙을 프로가 보고 있어요 · 확인되면 앞으로 가요') : roadSend();
+    else if (t.closest('[data-rd-send]')) wait ? toast(gate ? '이도형 프로가 보고 있어요 · 승인되면 건너가요' : '보낸 스윙을 프로가 보고 있어요') : roadSend();
+    else if (t.closest('[data-rd-req]')) roadReq();
     else if (t.closest('[data-rd-all]')) rdOpenSheet('goal');
     else if (v) goCm(v.dataset.rdCm); });
   const body = box.querySelector('.rd-body');
@@ -244,12 +257,11 @@ function rdAnsHtml(x, told) {
 }
 /* 목표 전체 — 정해둔 칸은 전부 보여준다 */
 function rdGoalHtml(x) {
-  const m = rdData(), n = m.goals.length, all = n * (RD_P + 1), got = rdStop(m), mon = rdToday() - (rdToday() + 3) % 7;   // 1970-01-01 은 목요일
-  const wk = (m.moves || []).filter(v => v.on >= mon).reduce((a, v) => a + (v.n || 1), 0);
-  return '<div class="rd-aim rd-sum"><span>지금까지</span><b>' + got + '걸음 왔어요</b><p>' + (wk ? '이번 주 ' + wk + '걸음 · ' : '') + (got < all ? '도착까지 ' + (all - got) + '걸음' : '길 하나를 다 건넜어요') + '</p></div>' + m.goals.map((g, i) => { const ok = i < m.cur, on = i === m.cur, p = ok && g.pass;
+  const m = rdData(), n = m.goals.length, all = n * (RD_P + 1), got = rdStop(m), ok = Math.min(m.cur, n);
+  return '<div class="rd-aim rd-sum"><span>지금까지</span><b>' + got + '걸음 왔어요</b><p>' + (ok ? '목표 ' + ok + '개 통과 · ' : '') + (got < all ? '도착까지 ' + (all - got) + '걸음' : '길 하나를 다 건넜어요') + '</p></div>' + m.goals.map((g, i) => { const ok = i < m.cur, on = i === m.cur, p = ok && g.pass;
       if (!g.t && !ok) return '<div class="rd-g no' + (on ? ' on' : '') + '"><i>' + (i + 1) + '</i><div><b>' + RD_NONE + '</b></div></div>';
       return '<div class="rd-g ' + (ok ? 'ok' : on ? 'on' : '') + '"><i>' + (ok ? '✓' : i + 1) + '</i><div><b>' + x(g.t || '이름 없음') + '</b><span>'
-        + (ok ? (p ? rdMd(p.on) + ' 통과' : '통과') : on ? '지금 하는 중 · ' + (rdSpent(m) + 1) + '일째' : '프로가 열어주면 시작해요') + '</span>'
+        + (ok ? (p ? rdMd(p.on) + ' 통과' : '통과') : on ? rdWeeks(g.d) + ' 목표 · ' + (rdSpent(m) + 1) + '일째' : rdWeeks(g.d) + ' 목표') + '</span>'
         + (on ? '<span>' + rdLine(m) + '</span>' : '') + (g.memo ? '<span>' + x(g.memo) + '</span>' : '') + (p && p.t ? '<q>' + x(p.t) + '</q>' : '') + '</div></div>'; }).join('')
     + '<h4>이도형 프로가 챙긴 기록</h4>' + (roadLog().map(l => '<div class="rd-l"><time>' + rdAgo(l[0]) + '</time><span>' + x(l[1]) + '</span></div>').join('') || '<div class="rd-l">아직 없어요</div>');
 }
@@ -434,7 +446,7 @@ function makeRoad(host) {
     box.innerHTML = '<b></b><span></span>'; box.firstChild.textContent = (was.t || '이번 칸') + ' 통과'; box.lastChild.textContent = !nx ? '도착했어요' : nx.t ? '다음 목표를 향해 나아가세요' : '다음 목표는 프로가 정하고 있어요'; shout('뾱!'); };
   /* 프로가 확인하고 작은 돌만큼 보내준 순간 */
   const nudge = k => { const m = me(), v = (m.moves || [])[(m.moves || []).length - 1]; if (m.empty) return; const box = pop.querySelector('i');
-    box.innerHTML = '<b></b><span></span>'; box.firstChild.textContent = rdN(k) + ' 앞으로'; const left = P + 1 - rdStep(m); box.lastChild.textContent = (m.cur + 1 < m.goals.length ? '다음 목표까지 ' : '도착까지 ') + rdN(left) + ' 남았어요';
+    box.innerHTML = '<b></b><span></span>'; box.firstChild.textContent = rdN(k) + ' 앞으로'; const left = P + 1 - rdStep(m); box.lastChild.textContent = rdGate(m) ? '코앞이에요 · 이도형 프로에게 검사받으세요' : (m.cur + 1 < m.goals.length ? '다음 목표까지 ' : '도착까지 ') + rdN(left) + ' 남았어요';
     burst(man.position.clone().setY(1.6)); shout(v && v.on === rdToday() ? (v.sw ? '확인!' : '좋아요!') : '오늘도!'); };
   const shout = t => { pop.firstElementChild.textContent = t; rdAgain(pop, 'on'); roadPlop();
     tags.style.opacity = 0; clearTimeout(tagT); tagT = setTimeout(() => { tags.style.opacity = 1; }, 2300); };   // 큰 글자 뒤로 이름표가 비치지 않게
@@ -447,8 +459,8 @@ function makeRoad(host) {
     if (!m.empty) { let told = 0; m.goals.forEach((g, i) => { if (i > m.cur) out.push({ c: g.t ? (i > m.cur + 1 ? ' far' : '') : ' far blank', lock: !!g.t, pri: i === m.cur + 1 ? 3 : g.t ? 1.5 : told ? .5 : 1, t: g.t || (told++ ? '?' : RD_NONE), v: () => [cx(uz(i)), g.t ? 3.05 : 1.5, uz(i)] }); });
       const long = out.find(o => o.t === RD_NONE); if (long) out.push(Object.assign({}, long, { t: '?', pri: .4, but: long })); }   // 설명 놓을 자리가 없으면 물음표라도
     /* 지금 하는 목표는 회원 머리 위에 */
-    if (!m.empty && m.cur < m.goals.length) out.push({ c: ' me', pri: 4, t: rdBlank(m, m.cur) ? '다음 목표 기다리는 중' : m.goals[m.cur].t + ' 중', v: () => [man.position.x, man.position.y + 3.1, man.position.z] });
-    if (!m.empty) out.push({ c: ' pro' + (S.unread ? ' new' : ''), pro: 1, pri: 2.5, t: S.unread ? '새 답변 ›' : rdPending() ? '스윙 확인 중' : met() ? '이도형 프로 ›' : '저를 눌러보세요 ›', v: () => [pro.position.x, 3.2, pro.position.z] });
+    if (!m.empty && m.cur < m.goals.length) out.push({ c: ' me', pri: 4, t: rdBlank(m, m.cur) ? '다음 목표 기다리는 중' : rdGate(m) ? (rdAsked(m) ? '검사 기다리는 중' : '검사받을 차례') : m.goals[m.cur].t + ' 중', v: () => [man.position.x, man.position.y + 3.1, man.position.z] });
+    if (!m.empty) out.push({ c: ' pro' + (S.unread ? ' new' : ''), pro: 1, pri: 2.5, t: S.unread ? '새 답변 ›' : rdGate(m) ? (rdAsked(m) ? '검사 중 ›' : m.redo ? '조금만 더! ›' : '검사받으세요 ›') : rdPending() ? '스윙 확인 중' : met() ? '이도형 프로 ›' : '저를 눌러보세요 ›', v: () => [pro.position.x, 3.2, pro.position.z] });
     m.fields.forEach((f, j) => { const d = f.on - rdToday(); if (d >= 0) out.push({ c: ' play', pri: 2, t: (d ? 'D-' + d : '오늘') + ' ' + (f.at || '필드'), v: () => flags[j] ? [flags[j].position.x, 4.4, flags[j].position.z] : [0, 0, 99] }); });
     if (m.cur < m.goals.length && !m.empty) out.push({ c: ' end', t: '도착', v: () => [fin.position.x, 4.4, fin.position.z] });
     out.forEach(o => { const el = o.el = document.createElement('div'); el.className = 'rd-tag' + o.c; if (o.lock) el.innerHTML = LOCK; el.append(o.t); tags.append(el); o.w = el.offsetWidth; o.hh = el.offsetHeight; }); tagEls = out; };
