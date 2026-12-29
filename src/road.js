@@ -3,7 +3,8 @@
    프로가 회원마다 목표를 4~6칸 순서대로 깔아 두면, 회원은 그 길을 뒤에서
    따라가며 본다. 직접 조종하지는 못한다.
      · 목표마다 기간이 있다. 작은 돌은 그 속도로 저절로 걷는다
-     · 다음 목표 코앞에서 멈춘다 → 회원이 검사를 청한다 → 프로가 승인해야 건넌다
+     · 기간이 다 되면 다음 목표로 저절로 넘어간다. 프로가 승인하면 예상보다 빨리 넘어간다
+     · 손으로 끌면 앞길도 지나온 길도 볼 수 있다
      · 가는 길에 스윙을 보내면 프로가 한두 걸음 더 보내줄 수 있다
      · 화면에는 길만 있다. 목표 · 답변 · 스윙 보내기 · 질문하기는 프로를 누르면 나온다
      · 프로가 그 칸을 열어줘야 자물쇠가 풀리고 건너간다 (뾱!)
@@ -11,12 +12,12 @@
      · 필드 나가는 날은 길옆 깃발(왼쪽 물)로 서고, 날이 갈수록 가까워진다
 
    켜고 끄기: shelf.js 의 road. 꺼져 있으면 하단 탭도 안 생긴다.
-   자료: window.__ROAD = { id, cur, step, since, moves:[{on, t, sw, n}], goals:[{t, memo, d, pass:{on, t}}], fields:[{on, at}],
+   자료: window.__ROAD = { id, cur, step, since, fix, moves:[{on, t, sw, n}], goals:[{t, memo, d, pass:{on, t, early, auto}}], fields:[{on, at}],
                            made, says:[{on, t}] }
          d = 그 목표에 잡은 날수 · cur = 지금 칸 · step = 프로가 더 보내준 걸음
-         req = 영상 없이 통과를 청함 · redo = 프로가 「조금 더」 하고 돌려보냄 · moves = 프로가 앞으로 보낸 기록
+         moves = 프로가 앞으로 보낸 기록
          (sw = 스윙을 보고 보냄, n = 몇 걸음, t = 같이 남긴 말. 그 말은 says 에도 mv 를 달아 넣는다)
-         pass = 통과한 날과 그때 프로가 남긴 말 · says = 프로가 남긴 한 줄 · made = 목표를 정한 날
+         pass = 통과한 날과 그때 프로가 남긴 말 (early = 예상보다 며칠 빨리 · auto = 기간이 다 돼 저절로) · says = 프로가 남긴 한 줄 · made = 목표를 정한 날
          프로가 챙긴 흔적은 실제로 한 일만 적는다. 안 한 날을 한 것처럼 채우지 않는다.
          since · on 은 「1970년부터 며칠째」 숫자다. 없으면 「준비 중」으로 선다.
    3D 그림은 three.js 가 그린다. 이 화면에 처음 들어올 때만 불러온다. */
@@ -31,19 +32,30 @@ const RD_P = 6;                                  // 칸과 칸 사이 작은 돌
 const RD_EMPTY = { id: 'empty', empty: true, cur: 0, since: 0, fields: [],
   goals: [] };
 /* 큰 징검다리는 늘 일곱 개. 프로가 두세 개만 정했으면 나머지는 빈 칸으로 깔아 둔다 */
-const RD_BIG = 7, rdPad = m => { while (m.goals.length < RD_BIG) m.goals.push({ t: '', memo: '', d: 14 }); return m; };
-const rdData = () => { const r = window.__ROAD; return rdPad(r && r.goals && r.goals.some(g => g.t) ? r : RD_EMPTY); };
+const RD_BIG = 7, rdPad = m => { while (m.goals.length < RD_BIG) m.goals.push({ t: '', memo: '', d: 30 }); return m; };
+const rdData = () => { const r = window.__ROAD; return rdSettle(rdPad(r && r.goals && r.goals.some(g => g.t) ? r : RD_EMPTY)); };
 const rdBlank = (m, i) => !(m.goals[i] && m.goals[i].t);
 const RD_NONE = '아직 목표가 설정되지 않았어요';
 const rdSpent = m => m.empty ? 0 : Math.max(0, rdToday() - m.since);
-/* 작은 돌 — 목표마다 정한 기간(d 일)에 맞춰 저절로 걷는다. 프로가 더 보내준 만큼(step)은 덤이다.
-   기간이 다 차도 다음 목표 코앞에서 멈춘다. 거기서부터는 검사받고 프로가 승인해야 건넌다.
-   목표가 빈 칸이면 안 간다 */
-const rdAuto = m => m.empty || m.cur >= m.goals.length || rdBlank(m, m.cur) ? 0 : Math.floor(rdSpent(m) / m.goals[m.cur].d * RD_P);
-const rdStep = m => Math.max(0, Math.min(RD_P, (m.step || 0) + rdAuto(m)));
-const rdGate = m => !m.empty && m.cur < m.goals.length && !rdBlank(m, m.cur) && rdStep(m) === RD_P;   // 코앞
-const rdAsked = m => !!m.req || rdPending();     // 검사를 청해 두었나 (영상을 보냈거나, 영상 없이 청했거나)
-const rdWeeks = d => d % 7 ? d + '일' : d / 7 + '주';
+/* 걸음 — 목표마다 정한 기간(d 일)을 일곱 걸음으로 나눠 저절로 걷는다. 기간이 다 되면 다음 목표로 저절로 넘어간다.
+   프로가 더 보내준 만큼(step) 앞당겨지고, 통과를 승인하면 그 자리에서 넘어간다.
+   fix = 기간을 중간에 바꿨을 때 서 있던 자리를 지키는 값. 목표가 빈 칸이면 안 간다 */
+const RD_S = RD_P + 1;
+const rdAuto = m => m.empty || m.cur >= m.goals.length || rdBlank(m, m.cur) ? 0 : Math.floor(rdSpent(m) * RD_S / m.goals[m.cur].d);
+const rdStep = m => Math.max(0, Math.min(RD_P, (m.step || 0) + (m.fix || 0) + rdAuto(m)));
+const rdDue = (m, n) => m.since + Math.max(0, Math.ceil((RD_S - n) * m.goals[m.cur].d / RD_S));
+const rdLand = m => rdDue(m, (m.step || 0) + (m.fix || 0));   // 이대로면 다음 목표에 닿는 날
+const rdPlan = m => rdDue(m, m.fix || 0);                     // 처음 예상한 날 — 얼마나 빨라졌는지는 여기서 잰다
+/* 기간이 다 된 목표를 넘긴다. 날짜만으로 정해지므로 언제 몇 번을 열어도 같은 자리가 나온다 */
+function rdSettle(m) {
+  while (!m.empty && m.cur < m.goals.length && !rdBlank(m, m.cur) && rdToday() >= rdLand(m)) {
+    const on = rdLand(m); m.goals[m.cur].pass = { on, auto: 1, early: rdPlan(m) - on }; m.cur++; m.step = m.fix = 0; m.since = on; }
+  return m;
+}
+/* i 번째 목표가 끝날 것으로 보이는 날 */
+const rdEnd = (m, i) => { let e = rdLand(m); for (let k = m.cur + 1; k <= i; k++) e += m.goals[k].d; return e; };
+const rdSpan = d => d % 30 === 0 ? d / 30 + '개월' : d % 7 ? d + '일' : d / 7 + '주';
+const rdEarly = p => p && p.early > 0 ? p.early + '일 빨리' : '';
 /* 보낸 스윙 가운데 프로가 아직 안 본 것이 있나 — 관리자 화면의 「확인했어요」 도장이 지운다 */
 const rdPending = () => (window.__SWINGS || []).some(r => r.remoteId && !(window.__SEEN || {})[r.remoteId] && !(window.__ANSWERED || {})[r.remoteId]);
 const rdN = n => n < 5 ? ['', '한', '두', '세', '네'][n] + ' 걸음' : n + '걸음';
@@ -52,7 +64,6 @@ function rdLine(m) {
   if (m.empty) return '이도형 프로가 목표를 정하면 시작해요';
   if (m.cur >= m.goals.length) return '이도형 프로가 다음 길을 준비하고 있어요';
   if (rdBlank(m, m.cur)) return '이도형 프로가 다음 목표를 정하고 있어요';
-  if (rdGate(m)) return rdAsked(m) ? '검사를 기다리고 있어요 · 승인되면 건너가요' : m.redo ? '조금 더 연습하고 다시 검사받아요' : (m.cur + 1 < m.goals.length ? '다음 목표' : '도착') + ' 코앞이에요 · 검사받고 건너가요';
   if (rdPending()) return '스윙 보냈어요 · 프로 확인을 기다려요';
   const now = (m.moves || []).filter(v => v.on === rdToday()).reduce((a, v) => a + (v.n || 1), 0), left = RD_P + 1 - rdStep(m), to = m.cur + 1 < m.goals.length ? '다음 목표' : '도착';
   return now ? '오늘 ' + rdN(now) + ' 전진 · ' + rdN(left) + ' 남았어요' : to + '까지 ' + rdN(left);
@@ -90,7 +101,7 @@ function addRoadTab() {
 }
 
 const RD_CSS = `
-.rd-host{position:absolute;inset:0;background:linear-gradient(#7fc4e6 0%,#bfe4ec 22%,#e9f5ea 34%,#5fbfbd 50%)}
+.rd-host{position:absolute;inset:0;touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none;background:linear-gradient(#7fc4e6 0%,#bfe4ec 22%,#e9f5ea 34%,#5fbfbd 50%)}
 .rd-host canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
 .rd-night{position:absolute;inset:0;background:#101f3a;opacity:0;pointer-events:none}
 .rd-night.on{animation:rdnight 1.1s ease-in-out}
@@ -106,13 +117,14 @@ const RD_CSS = `
 .rd-pop{position:absolute;inset:112px 14px auto;text-align:center;pointer-events:none;opacity:0;color:#fff;font-family:var(--font-num);z-index:4}
 .rd-pop.on{animation:rdpop 2.6s cubic-bezier(.2,1.4,.4,1)}
 .rd-pop>b{display:block;font-size:56px;font-weight:900;line-height:1;letter-spacing:-.05em;-webkit-text-stroke:9px var(--ns-green);paint-order:stroke fill}
-.rd-pop i{display:inline-block;font-style:normal;font-size:14px;font-weight:600;background:var(--ns-green);border-radius:16px;padding:8px 18px;margin-top:12px;line-height:1.45}
+.rd-pop i{display:inline-block;font-style:normal;font-size:14px;font-weight:600;background:var(--ns-green);border-radius:16px;padding:8px 18px;margin-top:12px;line-height:1.45;white-space:pre-line}
 .rd-pop i b{display:block;font-size:17px;font-weight:800}
 @keyframes rdpop{0%{opacity:0;transform:scale(.4)}14%{opacity:1;transform:scale(1.08)}22%,82%{opacity:1;transform:none}100%{opacity:0;transform:translateY(-16px)}}
 .rd-go{display:flex;gap:4px;margin:9px 0 3px}
 .rd-go i{flex:1;height:6px;border-radius:9px;background:#d5e2d8}.rd-go i.on{background:var(--ns-green)}
 .rd-by>i{flex:none;width:28px;height:28px;border-radius:50%;background:var(--ns-green);color:#fff;display:grid;place-items:center;font-style:normal;font-size:12px;font-weight:700}
 .rd-tag.me{background:#fff;font-size:12px;padding:3px 9px}.rd-tag.me::after{background:#fff}
+.rd-tag.was{background:var(--ns-soft);color:var(--ns-green);font-size:12px;padding:3px 9px}.rd-tag.was::after{background:var(--ns-soft)}
 .rd-tag.blank{background:rgba(238,243,236,.82);color:#5d6f64;font-weight:600}.rd-tag.blank::after{background:rgba(238,243,236,.82)}
 .rd-tag.pro{background:var(--ns-green);color:#fff;font-size:12px;padding:3px 9px}.rd-tag.pro::after{background:var(--ns-green)}.rd-tag.pro.new{background:#d8402a}.rd-tag.pro.new::after{background:#d8402a}
 .rd-sheet{position:absolute;inset:0;z-index:95;display:flex;align-items:flex-end;background:rgba(20,26,22,.28);font-family:var(--font-num);color:var(--ns-ink);word-break:keep-all}
@@ -143,7 +155,6 @@ const RD_CSS = `
 .rd-foot{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .rd-foot button{min-height:50px;border-radius:13px;border:1px solid var(--ns-line);background:var(--ns-card);font:700 14px/1.3 var(--font-num);color:var(--ns-ink);cursor:pointer}
 .rd-foot button.go{background:var(--ns-green);border-color:var(--ns-green);color:#fff}.rd-foot button.go small{color:#cfe0d5}.rd-foot button.wait{background:var(--ns-sand);border-color:var(--ns-sand);color:var(--ns-ink2)}
-.rd-foot button.bare{grid-column:1/-1;min-height:40px;border:0;background:none;font-size:13px;font-weight:600;color:var(--ns-ink2);text-decoration:underline;text-underline-offset:3px}
 .rd-foot small{display:block;font-size:11px;font-weight:500;color:var(--ns-ink3)}
 .rd-aim button{margin-top:10px;border:0;background:none;padding:0;min-height:32px;font:700 13px var(--font-num);color:var(--ns-green);cursor:pointer}
 .rd-g.no b{font-weight:500;color:var(--ns-ink3)}
@@ -166,7 +177,16 @@ function roadHost() {
   rdHost = document.createElement('div');
   rdHost.className = 'rd-host';
   /* 프로를 누르면 답변 창 */
-  rdHost.addEventListener('click', e => { const b = rdHost.getBoundingClientRect(), k = b.width / rdHost.clientWidth || 1;
+  /* 손으로 끌기 — 아래로 끌면 앞길, 위로 끌면 지나온 길. 살짝 눌렀다 뗀 것은 누르기다 */
+  let pd = null, slid = false;
+  rdHost.addEventListener('pointerdown', e => { if (!e.isPrimary) return; slid = false; pd = { id: e.pointerId, y: e.clientY, y0: e.clientY, t: e.timeStamp, v: 0 }; if (rdWorld) rdWorld.fling(0); });
+  rdHost.addEventListener('pointermove', e => { if (!pd || e.pointerId !== pd.id || !rdWorld) return;
+    if (!slid) { if (Math.abs(e.clientY - pd.y0) < 7) return; slid = true; pd.y = e.clientY; pd.t = e.timeStamp; try { rdHost.setPointerCapture(pd.id); } catch (x) {} return; }
+    const k = rdHost.getBoundingClientRect().height / rdHost.clientHeight || 1, dy = (e.clientY - pd.y) / k, dt = Math.max(1, e.timeStamp - pd.t);
+    rdWorld.drag(dy); pd.v = pd.v * .4 + dy / dt * 600; pd.y = e.clientY; pd.t = e.timeStamp; });
+  const drop = e => { if (!pd || e.pointerId !== pd.id) return; if (slid && rdWorld) rdWorld.fling(e.type === 'pointerup' && e.timeStamp - pd.t < 80 ? pd.v : 0); pd = null; };
+  rdHost.addEventListener('pointerup', drop); rdHost.addEventListener('pointercancel', drop);
+  rdHost.addEventListener('click', e => { if (slid) { slid = false; return; } const b = rdHost.getBoundingClientRect(), k = b.width / rdHost.clientWidth || 1;
     if (rdWorld && rdWorld.onPro((e.clientX - b.left) / k, (e.clientY - b.top) / k)) rdOpenSheet('ans');
     else if (rdWorld && rdWorld.onBlank((e.clientX - b.left) / k, (e.clientY - b.top) / k)) toast(RD_NONE + ' · 이도형 프로가 정하면 여기에 떠요'); });
   rdHost.innerHTML = '<canvas aria-hidden="true"></canvas><div class="rd-night"></div><div class="rd-tags"></div>'
@@ -178,14 +198,12 @@ const roadNight = () => { if (rdHost) rdAgain(rdHost.querySelector('.rd-night'),
 
 /* 스윙 보내기 — 올리는 화면으로 간다 (시안은 이 함수를 바꿔 끼운다) */
 function roadSend() { go('2c'); }
-/* 영상 없이 통과를 청한다 — 찍기 번거롭거나 수업에서 이미 보여준 회원 */
-function roadReq() { const m = rdData(); m.req = 1; m.redo = 0; if (window.NS && NS.roadReq) NS.roadReq(); roadSync(); toast('통과를 요청했어요 · 이도형 프로가 승인하면 건너가요'); }
 
 function wireRoad() {
   const box = root().querySelector('[data-rd-scene]'), host = roadHost();
   box.insertBefore(host, box.firstChild);
   setText('[data-rd-name]', roadName());
-  tap(root().querySelector('[data-rd-look]'), () => rdWorld && rdWorld.peek());
+  tap(root().querySelector('[data-rd-look]'), () => rdWorld && (rdWorld.away ? rdWorld.home() : rdWorld.peek()));
   if (rdOpen) rdSheet();                         // 읽는 중에 새 소식이 와서 화면이 다시 그려져도 닫히지 않게
   if (rdWorld) return rdWorld.enter();
   rdLib().then(() => { if (!rdWorld) rdWorld = makeRoad(host); if (host.isConnected) rdWorld.enter(); })
@@ -206,7 +224,7 @@ function roadLog() {
   (m.says || []).forEach(s => { if (!s.mv) out.push([s.on, '“' + s.t + '”']); });
   const moved = new Set();
   (m.moves || []).forEach(v => { if (v.sw) moved.add(v.on); out.push([v.on, (v.sw ? '스윙을 확인하고 ' : '') + rdN(v.n || 1) + ' 앞으로 보냈어요' + (v.t ? ' · “' + v.t + '”' : '')]); });
-  m.goals.forEach(g => { if (g.pass) out.push([g.pass.on, '「' + g.t + '」 통과시켰어요']); });
+  m.goals.forEach(g => { if (g.pass && !g.pass.auto) out.push([g.pass.on, '「' + g.t + '」 통과시켰어요' + (rdEarly(g.pass) ? ' · ' + rdEarly(g.pass) : '')]); });
   Object.values(window.__SEEN || {}).forEach(t => { if (!moved.has(day(t))) out.push([day(t), '올린 스윙을 확인했어요']); });
   (window.__COMMENTS || []).forEach(c => out.push([day(c.at), '스윙에 답변을 남겼어요']));
   return out.sort((a, b) => b[0] - a[0]).slice(0, 12);
@@ -226,18 +244,16 @@ const rdLeave = () => { if (rdBackTo()) return; if (history.state && history.sta
 addEventListener('popstate', () => { if (!rdOpen || S.route !== 'rd') return; if (rdBackTo()) { try { history.pushState({ rdSheet: 1 }, ''); } catch (e) {} } else rdShut(); });
 function rdSheet(slide) {
   const x = t => String(t || '').replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';'), ans = rdOpen === 'ans', told = roadTold();
-  const m = rdData(), gate = rdGate(m), wait = gate ? rdAsked(m) : rdPending();
+  const wait = rdPending();
   root().querySelectorAll('.rd-sheet').forEach(e => e.remove());
   const box = document.createElement('div'); box.className = 'rd-sheet' + (slide ? ' in' : '');
   box.innerHTML = '<div role="dialog" aria-label="' + (ans ? '이도형 프로' : '내 목표') + '"><div class="rd-sh"><button type="button" data-rd-back aria-label="뒤로"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"></path></svg></button><b>'
     + (ans ? '이도형 프로' : '내 목표') + '</b></div><div class="rd-body">' + (ans ? rdAnsHtml(x, told) : rdGoalHtml(x)) + '</div>'
-    + (ans ? '<div class="rd-foot"><button type="button" data-rd-ask2>질문하기<small>이번 주 ' + quota().left + '회 남음</small></button><button type="button" class="' + (wait ? 'wait' : 'go') + '" data-rd-send>' + (gate ? (wait ? '검사 중' : m.redo ? '다시 검사 받기' : '통과 검사 받기') : wait ? '스윙 확인 중' : '스윙 보내기') + (gate && !wait ? '<small>스윙 영상 보내기</small>' : '') + '</button>'
-      + (gate && !wait ? '<button type="button" class="bare" data-rd-req>영상 없이 통과 요청하기</button>' : '') + '</div>' : '') + '</div>';
+    + (ans ? '<div class="rd-foot"><button type="button" data-rd-ask2>질문하기<small>이번 주 ' + quota().left + '회 남음</small></button><button type="button" class="' + (wait ? 'wait' : 'go') + '" data-rd-send>' + (wait ? '스윙 확인 중' : '스윙 보내기') + '</button></div>' : '') + '</div>';
   box.addEventListener('click', e => { const t = e.target, v = t.closest('[data-rd-cm]'); e.stopPropagation();
     if (t === box || t.closest('[data-rd-back]')) rdLeave();
     else if (t.closest('[data-rd-ask2]')) askPro();
-    else if (t.closest('[data-rd-send]')) wait ? toast(gate ? '이도형 프로가 보고 있어요 · 승인되면 건너가요' : '보낸 스윙을 프로가 보고 있어요') : roadSend();
-    else if (t.closest('[data-rd-req]')) roadReq();
+    else if (t.closest('[data-rd-send]')) wait ? toast('보낸 스윙을 프로가 보고 있어요') : roadSend();
     else if (t.closest('[data-rd-all]')) rdOpenSheet('goal');
     else if (v) goCm(v.dataset.rdCm); });
   const body = box.querySelector('.rd-body');
@@ -261,7 +277,7 @@ function rdGoalHtml(x) {
   return '<div class="rd-aim rd-sum"><span>지금까지</span><b>' + got + '걸음 왔어요</b><p>' + (ok ? '목표 ' + ok + '개 통과 · ' : '') + (got < all ? '도착까지 ' + (all - got) + '걸음' : '길 하나를 다 건넜어요') + '</p></div>' + m.goals.map((g, i) => { const ok = i < m.cur, on = i === m.cur, p = ok && g.pass;
       if (!g.t && !ok) return '<div class="rd-g no' + (on ? ' on' : '') + '"><i>' + (i + 1) + '</i><div><b>' + RD_NONE + '</b></div></div>';
       return '<div class="rd-g ' + (ok ? 'ok' : on ? 'on' : '') + '"><i>' + (ok ? '✓' : i + 1) + '</i><div><b>' + x(g.t || '이름 없음') + '</b><span>'
-        + (ok ? (p ? rdMd(p.on) + ' 통과' : '통과') : on ? rdWeeks(g.d) + ' 목표 · ' + (rdSpent(m) + 1) + '일째' : rdWeeks(g.d) + ' 목표') + '</span>'
+        + (ok ? (p ? rdMd(p.on) + (p.auto ? ' 지나옴' : ' 통과') + (rdEarly(p) ? ' · ' + rdEarly(p) : '') : '통과') : rdSpan(g.d) + (m.goals.slice(m.cur, i).every(q => q.t) ? ' · ' + rdMd(rdEnd(m, i)) + '까지' : '')) + '</span>'
         + (on ? '<span>' + rdLine(m) + '</span>' : '') + (g.memo ? '<span>' + x(g.memo) + '</span>' : '') + (p && p.t ? '<q>' + x(p.t) + '</q>' : '') + '</div></div>'; }).join('')
     + '<h4>이도형 프로가 챙긴 기록</h4>' + (roadLog().map(l => '<div class="rd-l"><time>' + rdAgo(l[0]) + '</time><span>' + x(l[1]) + '</span></div>').join('') || '<div class="rd-l">아직 없어요</div>');
 }
@@ -413,7 +429,7 @@ function makeRoad(host) {
     g.add(a, b, d, f); g.scale.set(k, 1, k); const fl = flagOf(c); fl.position.y = .45; fl.scale.set(1 / k, 1, 1 / k); g.add(fl); g.userData.cl = fl.userData.cl; return g; };
 
   let pebs = [], from0 = 0, bigT = -9;
-  let stones = [], flags = [], fin = null, at = 0, hop = null, camU = 0, look = 0, lookT = null, sparks = [], built = null, shown = 0, hold = 0, joy = 0;
+  let stones = [], flags = [], fin = null, at = 0, hop = null, camU = 0, look = 0, lookT = null, vel = 0, homing = false, held = 0, lab = '', sparks = [], built = null, shown = 0, hold = 0, joy = 0;
   const posOf = s => { const u = stopU(s), z = uz(u); return new THREE.Vector3(cx(z), Number.isInteger(u) ? .44 : .08, z); };
 
   /* 밟고 온 작은 돌에는 이끼가 낀다 — 온 만큼 초록이 된다 */
@@ -429,7 +445,7 @@ function makeRoad(host) {
     fin = isle(3.1, '#e2a834'); fin.position.set(cx(uz(n)), 0, uz(n) - .6); road.add(fin);
     m.fields.forEach(() => { const f = isle(1.75, '#d8402a'); road.add(f); flags.push(f); });
     placeFlags(true); shirt.color.set(m.shirt || '#ee6a4a');
-    at = Math.min(from ? from.at : 1e9, rdStop(m)); hop = null; from0 = at; moss(); camU = stopU(at); look = 0; lookT = null; hold = from && from.at < rdStop(m) ? .7 : 0;
+    at = Math.min(from ? from.at : 1e9, rdStop(m)); hop = null; from0 = at; moss(); camU = stopU(at); look = vel = 0; lookT = null; homing = false; hold = from && from.at < rdStop(m) ? .7 : 0;
     man.position.copy(posOf(at)); const rt = raftTo(); pro.position.set(rt[0], -.2, rt[1]); pro.visible = !m.empty; built = m.id; retag();
   };
   /* 필드 날 → 길 위의 자리. 그날쯤 어느 칸에 가 있을지로 정한다 */
@@ -443,10 +459,10 @@ function makeRoad(host) {
       o.position.copy(v); const a = Math.random() * 6.3, p = 2 + Math.random() * 4; o.userData = { v: new THREE.Vector3(Math.cos(a) * p, 4 + Math.random() * 5, Math.sin(a) * p), t: 0 }; sc.add(o); sparks.push(o); } };
   /* 칸에 내려앉은 순간 */
   const landed = i => { const m = me(), was = m.goals[i - 1], nx = m.goals[i]; if (!was || m.empty) return; const box = pop.querySelector('i');
-    box.innerHTML = '<b></b><span></span>'; box.firstChild.textContent = (was.t || '이번 칸') + ' 통과'; box.lastChild.textContent = !nx ? '도착했어요' : nx.t ? '다음 목표를 향해 나아가세요' : '다음 목표는 프로가 정하고 있어요'; shout('뾱!'); };
+    box.innerHTML = '<b></b><span></span>'; box.firstChild.textContent = (was.t || '이번 칸') + (was.pass && was.pass.auto ? ' 지나왔어요' : ' 통과'); box.lastChild.textContent = (rdEarly(was.pass) ? '예상보다 ' + rdEarly(was.pass) + ' 왔어요\n' : '') + (!nx ? '도착했어요' : nx.t ? '다음 목표를 향해 나아가세요' : '다음 목표는 프로가 정하고 있어요'); shout('뾱!'); };
   /* 프로가 확인하고 작은 돌만큼 보내준 순간 */
   const nudge = k => { const m = me(), v = (m.moves || [])[(m.moves || []).length - 1]; if (m.empty) return; const box = pop.querySelector('i');
-    box.innerHTML = '<b></b><span></span>'; box.firstChild.textContent = rdN(k) + ' 앞으로'; const left = P + 1 - rdStep(m); box.lastChild.textContent = rdGate(m) ? '코앞이에요 · 이도형 프로에게 검사받으세요' : (m.cur + 1 < m.goals.length ? '다음 목표까지 ' : '도착까지 ') + rdN(left) + ' 남았어요';
+    box.innerHTML = '<b></b><span></span>'; box.firstChild.textContent = rdN(k) + ' 앞으로'; const left = P + 1 - rdStep(m); box.lastChild.textContent = (m.cur + 1 < m.goals.length ? '다음 목표까지 ' : '도착까지 ') + rdN(left) + ' 남았어요';
     burst(man.position.clone().setY(1.6)); shout(v && v.on === rdToday() ? (v.sw ? '확인!' : '좋아요!') : '오늘도!'); };
   const shout = t => { pop.firstElementChild.textContent = t; rdAgain(pop, 'on'); roadPlop();
     tags.style.opacity = 0; clearTimeout(tagT); tagT = setTimeout(() => { tags.style.opacity = 1; }, 2300); };   // 큰 글자 뒤로 이름표가 비치지 않게
@@ -458,16 +474,18 @@ function makeRoad(host) {
   const retag = () => { const m = me(), out = []; tags.textContent = '';
     if (!m.empty) { let told = 0; m.goals.forEach((g, i) => { if (i > m.cur) out.push({ c: g.t ? (i > m.cur + 1 ? ' far' : '') : ' far blank', lock: !!g.t, pri: i === m.cur + 1 ? 3 : g.t ? 1.5 : told ? .5 : 1, t: g.t || (told++ ? '?' : RD_NONE), v: () => [cx(uz(i)), g.t ? 3.05 : 1.5, uz(i)] }); });
       const long = out.find(o => o.t === RD_NONE); if (long) out.push(Object.assign({}, long, { t: '?', pri: .4, but: long })); }   // 설명 놓을 자리가 없으면 물음표라도
+    /* 지나온 목표는 뒤로 끌어 볼 때만 */
+    if (!m.empty) m.goals.forEach((g, i) => { if (i < m.cur) out.push({ c: ' was', pri: 2.2, on: () => look < -.2, t: '✓ ' + (g.t || '지나온 목표') + (rdEarly(g.pass) ? ' · ' + rdEarly(g.pass) : ''), v: () => [cx(uz(i)), 1.5, uz(i)] }); });
     /* 지금 하는 목표는 회원 머리 위에 */
-    if (!m.empty && m.cur < m.goals.length) out.push({ c: ' me', pri: 4, t: rdBlank(m, m.cur) ? '다음 목표 기다리는 중' : rdGate(m) ? (rdAsked(m) ? '검사 기다리는 중' : '검사받을 차례') : m.goals[m.cur].t + ' 중', v: () => [man.position.x, man.position.y + 3.1, man.position.z] });
-    if (!m.empty) out.push({ c: ' pro' + (S.unread ? ' new' : ''), pro: 1, pri: 2.5, t: S.unread ? '새 답변 ›' : rdGate(m) ? (rdAsked(m) ? '검사 중 ›' : m.redo ? '조금만 더! ›' : '검사받으세요 ›') : rdPending() ? '스윙 확인 중' : met() ? '이도형 프로 ›' : '저를 눌러보세요 ›', v: () => [pro.position.x, 3.2, pro.position.z] });
+    if (!m.empty && m.cur < m.goals.length) out.push({ c: ' me', pri: 4, t: rdBlank(m, m.cur) ? '다음 목표 기다리는 중' : m.goals[m.cur].t + ' 중', v: () => [man.position.x, man.position.y + 3.1, man.position.z] });
+    if (!m.empty) out.push({ c: ' pro' + (S.unread ? ' new' : ''), pro: 1, pri: 2.5, t: S.unread ? '새 답변 ›' : rdPending() ? '스윙 확인 중' : met() ? '이도형 프로 ›' : '저를 눌러보세요 ›', v: () => [pro.position.x, 3.2, pro.position.z] });
     m.fields.forEach((f, j) => { const d = f.on - rdToday(); if (d >= 0) out.push({ c: ' play', pri: 2, t: (d ? 'D-' + d : '오늘') + ' ' + (f.at || '필드'), v: () => flags[j] ? [flags[j].position.x, 4.4, flags[j].position.z] : [0, 0, 99] }); });
     if (m.cur < m.goals.length && !m.empty) out.push({ c: ' end', t: '도착', v: () => [fin.position.x, 4.4, fin.position.z] });
     out.forEach(o => { const el = o.el = document.createElement('div'); el.className = 'rd-tag' + o.c; if (o.lock) el.innerHTML = LOCK; el.append(o.t); tags.append(el); o.w = el.offsetWidth; o.hh = el.offsetHeight; }); tagEls = out; };
   const vv = new THREE.Vector3(), TOP = 46;
   const drawTags = () => { /* 머리줄 글자와 단추 자리는 비워 둔다 */
     const put = [{ l: 0, r: 136, t: 44, b: 96 }, { l: W - 92, r: W, t: 44, b: 96 }], floor = H - 24;
-    tagEls.map(o => { const [x, y, z] = o.v(); vv.set(x, y, z); const dist = cam.position.z - z; vv.project(cam); return { o, dist, x: (vv.x * .5 + .5) * W, y: (-vv.y * .5 + .5) * H, ok: dist > 4 && dist < 92 }; })
+    tagEls.map(o => { const [x, y, z] = o.v(); vv.set(x, y, z); const dist = cam.position.z - z; vv.project(cam); return { o, dist, x: (vv.x * .5 + .5) * W, y: (-vv.y * .5 + .5) * H, ok: dist > 4 && dist < 92 && (!o.on || o.on()) }; })
       .sort((a, b) => (b.o.pri || 0) - (a.o.pri || 0) || a.dist - b.dist).forEach(q =>   /* 다음 목표 → 필드 날 → 나머지 목표 순으로 자리를 잡는다 */ { const { o } = q, base = q.y - o.hh - 8, mid = q.x - o.w / 2; let hit = null;
         if (q.ok && q.x > -30 && q.x < W + 30 && q.y < floor) { const side = o.w / 2 - 16;
           /* 프로 이름표는 머리 바로 위에만 — 높이 올리면 줄이 목표 글씨를 가로지른다 */
@@ -482,6 +500,9 @@ function makeRoad(host) {
 
   /* 위 머리줄이 덮는 만큼은 화면으로 치지 않는다 */
   let W = 0, H = 0;
+  /* 끌기 — 보고 있는 자리의 물길이 손가락을 그대로 따라오게, 거기서 한 칸이 화면 몇 픽셀인지 재서 움직인다 */
+  const slide = dy => { if (!W) return; const z = uz(camU + look), py = q => { vv.set(cx(q), 0, q).project(cam); return -vv.y * .5 * H; }, px = Math.max(4, py(z) - py(z - 1));
+    look = Math.max(-camU, Math.min(Math.max(0, me().goals.length - camU - .35), look + dy / px / SP)); };
   const fit = () => { if (!host.isConnected || !host.clientWidth) return;
     W = host.clientWidth; H = host.clientHeight; const top = 70, see = H - top - 40;
     gl.setSize(W, H, false); cam.aspect = W / see; cam.setViewOffset(W, see, 0, -top, W, H); };
@@ -522,15 +543,20 @@ function makeRoad(host) {
     /* 카메라 — 뒤에서 따라가고, 「앞길 보기」면 끝까지 훑고 돌아온다 */
     const u = man.position.z / -SP; camU += (u - camU) * Math.min(1, dt * 4);
     if (lookT !== null) { lookT += dt; const far = Math.max(0, m.goals.length - camU - .35), k = lookT / (1.4 + far * .75); look = far * (k < .45 ? .5 - .5 * Math.cos(k / .45 * Math.PI) : k < .6 ? 1 : k < 1 ? .5 + .5 * Math.cos((k - .6) / .4 * Math.PI) : 0); if (k >= 1) { lookT = null; look = 0; } }
+    if (hop && look && lookT === null && T - held > .6) homing = true;      // 걷기 시작하면 회원에게 돌아온다
+    if (homing) { vel = 0; look *= Math.exp(-dt * 5); if (Math.abs(look) < .01) { look = 0; homing = false; } }
+    else if (vel) { slide(vel * dt); vel *= Math.exp(-dt * 3.4); if (Math.abs(vel) < 12) vel = 0; }
+    const say = away() ? '내 자리로' : '앞길 보기'; if (say !== lab || !built) { lab = say; const el = document.querySelector('[data-rd-look] span'); if (el) el.textContent = say; }
     const z = uz(camU + look), x = cx(z); cam.position.set(cx(z + 6) * .75 + .5, 12.97, z + 14.24); cam.lookAt(cx(z - 10) * .8, -.6, z - 10.6);
     sky.position.set(cam.position.x * .9, 0, cam.position.z); sun.target.position.set(x, 0, z - 6); sun.position.set(x - 11, 19, z + 4);
     if (W) { gl.render(sc, cam); drawTags(); } };
+  const away = () => lookT === null && !homing && Math.abs(look) > .2;
   const remember = () => { const m = me(); if (!m.empty) rdSeen.put(m.id, { cur: shown, at, day: rdToday() }); };
 
   return {
     enter() { const m = me();
       if (built !== m.id) { const seen = rdSeen.get(m.id); build(seen); if (seen && seen.day < rdToday()) roadNight(); }
-      fit(); retag(); placeFlags(true); pop.classList.remove('on'); clearTimeout(tagT); tags.style.opacity = 1; remember();
+      fit(); retag(); placeFlags(true); lab = ''; pop.classList.remove('on'); clearTimeout(tagT); tags.style.opacity = 1; remember();
       if (!run) { run = true; last = performance.now(); requestAnimationFrame(frame); } },
     sync(rebuild) { fit(); if (rebuild || built !== me().id) build(rebuild ? null : rdSeen.get(me().id)); else { shown = Math.min(shown, me().cur); retag(); placeFlags(); } remember(); },
     /* (x, y) 가 프로 몸이나 이름표 위인가 */
@@ -543,6 +569,8 @@ function makeRoad(host) {
       const [sx, sy, sz] = at(.3), [, ty] = at(2.6), r = Math.max(24, 900 / (cam.position.z - z)); return sz < 1 && Math.abs(x - sx) < r && y > ty - 14 && y < sy + r * .5; }); },
     /* 시험이 자리를 재는 창구 */
     spots() { const { x, z } = pro.position, u = z / -SP; return { pro: { side: x - cx(z), dry: edge(z, 1) - .9 - 1.1 - x, gap: u - Math.floor(u), ahead: man.position.z - z }, flags: flags.filter(f => f.visible).map(f => f.position.x - cx(f.position.z)) }; },
-    peek() { lookT = 0; }, step, get at() { return at; },
+    peek() { vel = 0; homing = false; look = 0; lookT = 0; }, step,
+    drag(dy) { lookT = null; homing = false; vel = 0; held = T; slide(dy); }, fling(v) { vel = calm ? 0 : v; if (v) homing = false; held = T; },
+    home() { homing = true; }, get away() { return away(); }, get look() { return look; }, get at() { return at; },
   };
 }
