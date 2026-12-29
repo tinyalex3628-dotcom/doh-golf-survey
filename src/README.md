@@ -31,7 +31,7 @@ cp nextswing-admin.html ../docs/admin.html
 | `admin-inbox.js` | 관리자 「도착함」 — 영상 작업대(확대·선 긋기·캡처)와 답장 |
 | `admin-crm.js` | 회원 명부(상태·등급) + 주간 지표 다섯 + CSV — 전부 서버 데이터에서 계산 |
 | `road-core.js` | 나의 코스 셈(날짜·걸음·통과). 회원 앱과 관리자가 **같은 파일**을 쓴다 |
-| `admin-road.js` | 관리자 「나의 코스」 — 목표·기간·통과 승인, 도착함의 작은 칸. `shelf.js` 의 `road` 를 켜야 보인다 |
+| `admin-road.js` | 관리자 「나의 코스」 — 목표·기간·통과 승인, 도착함의 작은 칸. `shelf.js` 의 `road` 에서 `admin` 이 켜져 있어야 보인다 (회원 앱 탭은 `on`) |
 | `admin-review.js` | 월간 요약 — 숫자·반복 주제는 기계가 세고, 마지막 한 줄은 프로가 쓴다 |
 | `admin-runtime.js` | 관리자 나머지 화면(아직 설계도) |
 | `shelf.js` | **보관함** — 꺼둔 기능의 스위치. 되살리는 법은 `SHELF.md` |

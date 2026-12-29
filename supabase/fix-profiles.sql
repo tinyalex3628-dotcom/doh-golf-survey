@@ -6,6 +6,9 @@
 -- 프로만 고치는 세 칸(is_pro · plan · research)은 회원이 보내도 원래 값으로 둔다.
 -- SQL Editor 에서 프로를 지정하는 것은 그대로 된다. 여러 번 돌려도 된다.
 -- ============================================================
+alter table public.profiles add column if not exists plan text not null default '베타';
+alter table public.profiles add column if not exists research jsonb;
+
 create or replace function public.guard_profile() returns trigger
 language plpgsql security definer set search_path = public as $$
 begin

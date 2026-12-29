@@ -8,6 +8,7 @@
    켜고 끄기: shelf.js 의 road 한 줄 — build_admin.py 가 그것을 읽어 ROAD_ON 으로 넣는다. */
 const CW = { ready: false, busy: false, err: null, missing: false, map: {}, sel: null, open: false, f: 'all', q: '', say: {}, ord: null, nav: null,
   dirty: {}, fly: {}, bad: {}, timer: {}, undo: null, undoT: 0 };
+const cwLive = () => typeof ROAD_APP === 'undefined' || ROAD_APP;   // 회원 앱에도 열렸나
 const cwOn = () => typeof ROAD_ON !== 'undefined' && ROAD_ON;
 const cwx = t => String(t == null ? '' : t).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
 const cwDays = [7, 14, 21, 30, 60, 90, 120, 180];
@@ -147,7 +148,7 @@ function cwKnown() {
 }
 const cwWaitBox = t => '<div class="cw-wait">' + t + '</div>';
 function cwSetup() {
-  return '<div class="cw-wait"><div class="cw-setup"><b>한 번만 해두면 됩니다</b><p>회원들 목표를 담을 자리가 서버에 아직 없어요. 아래를 복사해서 Supabase 의 SQL Editor 에 붙여넣고 실행한 뒤 「다시 불러오기」를 눌러주세요.</p>'
+  return '<div class="cw-wait"><div class="cw-setup"><b>한 번만 해두면 됩니다</b><p>회원들 목표를 담을 자리를 만들고, 회원이 자기 계정을 프로로 바꾸지 못하게 막습니다. 아래를 복사해서 Supabase 의 SQL Editor 에 붙여넣고 실행한 뒤 「다시 불러오기」를 눌러주세요.</p>'
     + '<textarea readonly aria-label="붙여넣을 내용">' + cwx(typeof ROAD_SQL === 'undefined' ? '' : ROAD_SQL) + '</textarea><div><button type="button" class="go" data-cw-copy>복사하기</button><button type="button" data-cw-reload>다시 불러오기</button></div></div></div>';
 }
 function cwPage() {
@@ -164,7 +165,7 @@ function cwPage() {
   const n = all.filter(x => x.todo).length;
   return '<div class="cw' + (mo ? ' mo' : '') + '"><div class="cw-main"><div class="cw-head"><div><h2>' + (n ? '챙길 회원 ' + n + '명' : '챙길 회원이 없어요') + '</h2><span>전체 ' + all.length + '명</span></div>'
     + '<input type="search" data-cw-q value="' + cwx(CW.q) + '" placeholder="이름으로 찾기" aria-label="회원 이름으로 찾기"><button type="button" data-cw-reload>새로고침</button></div>'
-    + '<div class="cw-chips" data-cw-chips>' + cwChipsIn(all) + '</div><div class="cw-list" data-cw-list>' + cwListIn(all) + '</div></div>' + (mo ? '' : side) + names + '</div>';
+    + (cwLive() ? '' : '<p class="cw-note">회원 앱에는 아직 안 보여요. 미리 채워 두는 중이고, 기간은 목표를 적은 날부터 흘러가요.</p>') + '<div class="cw-chips" data-cw-chips>' + cwChipsIn(all) + '</div><div class="cw-list" data-cw-list>' + cwListIn(all) + '</div></div>' + (mo ? '' : side) + names + '</div>';
 }
 
 /* 도착함 — 스윙을 보고 답한 자리에서 바로 보낸다 */
@@ -213,7 +214,7 @@ function cwAsk(id, all) {
   const old = document.getElementById('askcw'); if (old) old.remove();
   const box = document.createElement('div'); box.id = 'askcw';
   box.innerHTML = '<form class="as-card" role="dialog" aria-label="앞으로 보내기"><span class="as-t">' + cwx(cwName(id)) + '님 ' + (all ? '「' + cwx(g.t) + '」 통과시킬까요?' : '한 걸음 보낼까요?') + '</span>'
-    + '<p class="as-p">' + (all ? (fast > 0 ? '회원 화면에 <b>예상보다 ' + fast + '일 빨리 왔어요</b>가 뜹니다. ' : '') + (!nx ? '마지막 목표예요.' : nx.t ? '다음 목표 「' + cwx(nx.t) + '」는 오늘부터 시작해요.' : '<b>다음 칸이 비어 있어요.</b> 회원은 거기서 기다리게 됩니다.') : '회원 화면에서 바로 한 걸음 나아갑니다.') + '</p>'
+    + '<p class="as-p">' + (all ? (fast > 0 ? (cwLive() ? '회원 화면에 <b>예상보다 ' + fast + '일 빨리 왔어요</b>가 뜹니다. ' : '예상보다 <b>' + fast + '일 빨라요.</b> ') : '') + (!nx ? '마지막 목표예요.' : nx.t ? '다음 목표 「' + cwx(nx.t) + '」는 오늘부터 시작해요.' : '<b>다음 칸이 비어 있어요.</b> 회원은 거기서 기다리게 됩니다.') : (cwLive() ? '회원 화면에서 바로 한 걸음 나아갑니다.' : '한 걸음 앞으로 보냅니다.')) + '</p>'
     + '<input name="t" maxlength="60" value="' + cwx(CW.say[id] || '') + '" placeholder="같이 남길 한 줄 (안 적어도 돼요)" aria-label="같이 남길 한 줄">'
     + (pend ? '<label><input type="checkbox" name="stamp" checked> 안 본 스윙 ' + pend + '개도 「확인했어요」로 알리기</label>' : '')
     + '<button class="as-go" type="submit">' + (all ? '통과시키기' : '한 걸음 보내기') + '</button><button class="as-alt" type="button" data-no>취소</button></form>';
@@ -300,6 +301,7 @@ document.head.insertAdjacentHTML('beforeend', `<style>
 .cw-chips{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}
 .cw .cw-chips button{min-height:36px;font-weight:600;color:var(--ns-ink2)}.cw-chips b{font-weight:800}
 .cw .cw-chips [aria-pressed=true]{background:var(--ns-ink);border-color:var(--ns-ink);color:#fff}
+.cw .cw-note{margin:0 0 12px;padding:10px 14px;border-radius:10px;background:var(--ns-sand);color:var(--ns-bronze);font-size:13px;font-weight:600;line-height:1.5}
 .cw-list{background:var(--ns-card);border:1px solid var(--ns-line);border-radius:14px;overflow:hidden}
 .cw-row{display:grid;grid-template-columns:36px minmax(120px,1fr) minmax(150px,1.35fr) 142px;gap:13px;align-items:center;padding:12px 14px;border-bottom:1px solid var(--ns-line);cursor:pointer}
 .cw-row:last-child{border:0}.cw-row:hover{background:#FBF8F1}.cw-row.on{background:var(--ns-soft);box-shadow:inset 3px 0 0 var(--ns-green)}

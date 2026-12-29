@@ -21,13 +21,17 @@ inbox = open(os.path.join(HERE, 'admin-inbox.js'), encoding='utf-8').read()
 crm = open(os.path.join(HERE, 'admin-crm.js'), encoding='utf-8').read()
 # 월간 요약 — 숫자와 반복 주제는 기계가, 마지막 한 줄은 프로가
 rev = open(os.path.join(HERE, 'admin-review.js'), encoding='utf-8').read()
-# 나의 코스 — 스위치는 회원 앱과 같은 shelf.js 의 road 한 줄이다. 한쪽만 켜지는 일이 없게
+# 나의 코스 — shelf.js 의 road 한 줄에서 admin(관리자 메뉴)과 on(회원 앱 탭)을 읽는다.
+# 회원 앱이 아직이면 관리자 화면이 「회원에게는 아직 안 보인다」고 알려준다
 road_core = open(os.path.join(HERE, 'road-core.js'), encoding='utf-8').read()
 road = open(os.path.join(HERE, 'admin-road.js'), encoding='utf-8').read()
 shelf = open(os.path.join(HERE, 'shelf.js'), encoding='utf-8').read()
-road_on = PREVIEW or re.search(r"road:\s*\{ on: (true|false)", shelf).group(1) == 'true'
-road_sql = open(os.path.join(HERE, '..', 'supabase', 'road.sql'), encoding='utf-8').read()
-road_flag = f"const ROAD_ON = {'true' if road_on else 'false'}, ROAD_SQL = {json.dumps(road_sql, ensure_ascii=False)};"
+sw = re.search(r"road:\s*\{ on: (true|false), admin: (true|false)", shelf)
+road_app = PREVIEW or sw.group(1) == 'true'
+road_on = road_app or sw.group(2) == 'true'
+# 한 번에 붙여넣게 둘을 잇는다 — 표 만들기 + 회원이 스스로 프로가 되는 구멍 막기
+road_sql = '\n'.join(open(os.path.join(HERE, '..', 'supabase', f), encoding='utf-8').read() for f in ('road.sql', 'fix-profiles.sql'))
+road_flag = f"const ROAD_ON = {'true' if road_on else 'false'}, ROAD_APP = {'true' if road_app else 'false'}, ROAD_SQL = {json.dumps(road_sql, ensure_ascii=False)};"
 
 CSS = """
 /* 회원 앱과 같은 토큰을 쓴다. 프로가 보는 화면과 회원이 보는 화면의 색이

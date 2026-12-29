@@ -4,6 +4,8 @@
    ⑦ 표가 없으면 할 일을 알려준다  ⑧ 여기서 저장한 것이 회원 앱에 그대로 뜬다 */
 import { chromium } from 'playwright-core';
 import path from 'node:path';
+import fs from 'node:fs';
+import os from 'node:os';
 const HERE = path.dirname(new URL(import.meta.url).pathname), errs = []; let bad = 0;
 const check = (n, ok, more) => { if (!ok) bad++; console.log(ok ? '  ✓' : '  ✗', n, more === undefined ? '' : JSON.stringify(more)); };
 const b = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium', args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
@@ -11,7 +13,21 @@ const open = async (f, w = 1440, h = 900) => { const p = await (await b.newConte
   await p.route(/^https?:/, r => r.abort()); await p.goto('file://' + path.join(HERE, '..', f), { waitUntil: 'domcontentloaded' }); await p.waitForTimeout(400); return p; };
 const row = id => '[data-cw-list] [data-cw-sel="u-' + id + '"]', saved = (p, id) => p.evaluate(async id => (await NS.roads())['u-' + id], id), rest = p => p.waitForTimeout(1000);
 
-let p = await open('nextswing-admin.html');
+/* 배포본에 가짜 서버만 끼운다 */
+const real = fs.readFileSync(path.join(HERE, '..', 'nextswing-admin.html'), 'utf8'), stub = fs.readFileSync(path.join(HERE, '..', 'preview', 'admin-stub.js'), 'utf8'), T = fs.mkdtempSync(path.join(os.tmpdir(), 'cw-'));
+const cutIn = h => { const z = 'window.NS = NS;', i = h.indexOf('const SB_URL'); return h.slice(0, i) + stub + h.slice(h.indexOf(z, i) + z.length); };
+fs.writeFileSync(T + '/off.html', cutIn(real.replace('const ROAD_ON = true', 'const ROAD_ON = false')));
+fs.writeFileSync(T + '/new.html', cutIn(real).replace('roads: () => ok(roads)', "roads: () => window.__made ? ok({}) : Promise.reject(Object.assign(new Error('x'), { code: 'PGRST205' }))"));
+const at = f => path.relative(path.join(HERE, '..'), T + '/' + f);
+let p = await open(at('new.html'));
+for (const n of ['home', 'inbox', 'members', 'stats']) { await p.evaluate(n => { S.nav = n; render(); }, n); await p.waitForTimeout(120); }
+check('표를 만들기 전에도 다른 화면은 멀쩡하다', await p.evaluate(() => !document.querySelector('[data-cw-ib]') && !!document.querySelector('[data-nav=road]') && document.getElementById('frame').textContent.length > 200));
+await p.evaluate(() => { document.querySelectorAll('#askseen').forEach(e => e.remove()); S.nav = 'road'; render(); }); await p.waitForTimeout(150);
+const sql = await p.inputValue('.cw-setup textarea'); check('첫 화면이 표 만들기 · 구멍 막기를 한 번에 준다', /public\.roads/.test(sql) && /guard_profile/.test(sql));
+await p.evaluate(() => { window.__made = 1; }); await p.click('[data-cw-reload]'); await p.waitForTimeout(400);
+check('다시 불러오면 목록이 열리고, 회원에게 아직 안 보인다고 말한다', await p.evaluate(() => document.querySelectorAll('.cw-row').length === 9 && /아직 안 보여요/.test(document.querySelector('.cw-note').textContent)));
+await p.screenshot({ path: process.env.SHOT || T + '/a.png' }); await p.close();
+p = await open(at('off.html'));
 check('꺼져 있으면 메뉴에 없다', await p.evaluate(() => !document.querySelector('[data-nav=road]') && cwInboxBox('x') === ''));
 await p.close();
 
