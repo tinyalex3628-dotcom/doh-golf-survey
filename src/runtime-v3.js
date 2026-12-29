@@ -2605,6 +2605,7 @@ function remotePoster(r) {
 window.__COMMENTS = [];
 function loadComments() {
   if (!window.NS) return Promise.resolve([]);
+  loadRoad();
   return NS.mine().then(list => {
     syncRemote(list);
     const out = [];

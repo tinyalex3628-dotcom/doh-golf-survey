@@ -24,41 +24,20 @@
 const roadName = () => '나의 코스';
 const roadOn = () => SHELF.road.on;
 
-/* ── 날짜 ── */
-const rdDay = d => Math.round(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 864e5);
-const rdToday = () => rdDay(new Date()) + (window.__ROADSKIP || 0);
-
-const RD_P = 6;                                  // 칸과 칸 사이 작은 돌
 const RD_EMPTY = { id: 'empty', empty: true, cur: 0, since: 0, fields: [],
   goals: [] };
-/* 큰 징검다리는 늘 일곱 개. 프로가 두세 개만 정했으면 나머지는 빈 칸으로 깔아 둔다 */
-const RD_BIG = 7, rdPad = m => { while (m.goals.length < RD_BIG) m.goals.push({ t: '', memo: '', d: 30 }); return m; };
 const rdData = () => { const r = window.__ROAD; return rdSettle(rdPad(r && r.goals && r.goals.some(g => g.t) ? r : RD_EMPTY)); };
-const rdBlank = (m, i) => !(m.goals[i] && m.goals[i].t);
-const RD_NONE = '아직 목표가 설정되지 않았어요';
-const rdSpent = m => m.empty ? 0 : Math.max(0, rdToday() - m.since);
-/* 걸음 — 목표마다 정한 기간(d 일)을 일곱 걸음으로 나눠 저절로 걷는다. 기간이 다 되면 다음 목표로 저절로 넘어간다.
-   프로가 더 보내준 만큼(step) 앞당겨지고, 통과를 승인하면 그 자리에서 넘어간다.
-   fix = 기간을 중간에 바꿨을 때 서 있던 자리를 지키는 값. 목표가 빈 칸이면 안 간다 */
-const RD_S = RD_P + 1;
-const rdAuto = m => m.empty || m.cur >= m.goals.length || rdBlank(m, m.cur) ? 0 : Math.floor(rdSpent(m) * RD_S / m.goals[m.cur].d);
-const rdStep = m => Math.max(0, Math.min(RD_P, (m.step || 0) + (m.fix || 0) + rdAuto(m)));
-const rdDue = (m, n) => m.since + Math.max(0, Math.ceil((RD_S - n) * m.goals[m.cur].d / RD_S));
-const rdLand = m => rdDue(m, (m.step || 0) + (m.fix || 0));   // 이대로면 다음 목표에 닿는 날
-const rdPlan = m => rdDue(m, m.fix || 0);                     // 처음 예상한 날 — 얼마나 빨라졌는지는 여기서 잰다
-/* 기간이 다 된 목표를 넘긴다. 날짜만으로 정해지므로 언제 몇 번을 열어도 같은 자리가 나온다 */
-function rdSettle(m) {
-  while (!m.empty && m.cur < m.goals.length && !rdBlank(m, m.cur) && rdToday() >= rdLand(m)) {
-    const on = rdLand(m); m.goals[m.cur].pass = { on, auto: 1, early: rdPlan(m) - on }; m.cur++; m.step = m.fix = 0; m.since = on; }
-  return m;
+/* 서버에서 내 길을 읽는다. 프로가 고친 것이 앱을 켜 둔 채로도 들어오게 답변을 확인할 때 같이 부른다 */
+let rdRaw = null;
+function loadRoad() {
+  if (!roadOn() || !window.NS || !NS.road) return Promise.resolve();
+  return NS.road().then(d => { const raw = JSON.stringify(d); if (raw === rdRaw) return; rdRaw = raw;
+    const was = window.__ROAD, me = NS.who && NS.who(); window.__ROAD = d ? rdRead((me && me.id) || 'me', d) : null;
+    roadSync(!!was && !!d && was.fields.length !== window.__ROAD.fields.length); }).catch(() => {});   // 못 읽었으면 보던 길 그대로
 }
-/* i 번째 목표가 끝날 것으로 보이는 날 */
-const rdEnd = (m, i) => { let e = rdLand(m); for (let k = m.cur + 1; k <= i; k++) e += m.goals[k].d; return e; };
-const rdSpan = d => d % 30 === 0 ? d / 30 + '개월' : d % 7 ? d + '일' : d / 7 + '주';
-const rdEarly = p => p && p.early > 0 ? p.early + '일 빨리' : '';
+const RD_NONE = '아직 목표가 설정되지 않았어요';
 /* 보낸 스윙 가운데 프로가 아직 안 본 것이 있나 — 관리자 화면의 「확인했어요」 도장이 지운다 */
 const rdPending = () => (window.__SWINGS || []).some(r => r.remoteId && !(window.__SEEN || {})[r.remoteId] && !(window.__ANSWERED || {})[r.remoteId]);
-const rdN = n => n < 5 ? ['', '한', '두', '세', '네'][n] + ' 걸음' : n + '걸음';
 /* 지금 어디쯤인지 한 줄 */
 function rdLine(m) {
   if (m.empty) return '이도형 프로가 목표를 정하면 시작해요';
@@ -214,9 +193,6 @@ function wireRoad() {
 const roadTold = () => (rdData().says || []).map((s, i) => ({ on: s.on, i, t: s.t }))
   .concat((window.__COMMENTS || []).map(c => ({ on: rdDay(new Date(c.at)), i: -1, at: +new Date(c.at), t: c.body || '사진으로 답했어요', c })))
   .sort((a, b) => b.on - a.on || b.i - a.i || (b.at || 0) - (a.at || 0));
-const rdAgo = n => { const d = rdToday() - n; return d <= 0 ? '오늘' : d === 1 ? '어제' : d + '일 전'; };
-const rdMd = n => { const d = new Date(n * 864e5); return (d.getUTCMonth() + 1) + '/' + d.getUTCDate(); };
-
 /* 프로가 챙긴 기록 — 목표·통과·한 줄에, 앱에 이미 있는 「스윙 확인」과 「답변」을 합친다 */
 function roadLog() {
   const m = rdData(), out = [], day = t => rdDay(new Date(t));

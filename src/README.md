@@ -30,6 +30,8 @@ cp nextswing-admin.html ../docs/admin.html
 | `runtime-v3.js` | 회원 앱 런타임(~2700줄). 화면 배선·상태·서버 연동 전부 |
 | `admin-inbox.js` | 관리자 「도착함」 — 영상 작업대(확대·선 긋기·캡처)와 답장 |
 | `admin-crm.js` | 회원 명부(상태·등급) + 주간 지표 다섯 + CSV — 전부 서버 데이터에서 계산 |
+| `road-core.js` | 나의 코스 셈(날짜·걸음·통과). 회원 앱과 관리자가 **같은 파일**을 쓴다 |
+| `admin-road.js` | 관리자 「나의 코스」 — 목표·기간·통과 승인, 도착함의 작은 칸. `shelf.js` 의 `road` 를 켜야 보인다 |
 | `admin-review.js` | 월간 요약 — 숫자·반복 주제는 기계가 세고, 마지막 한 줄은 프로가 쓴다 |
 | `admin-runtime.js` | 관리자 나머지 화면(아직 설계도) |
 | `shelf.js` | **보관함** — 꺼둔 기능의 스위치. 되살리는 법은 `SHELF.md` |
@@ -87,6 +89,7 @@ node test/_xshot.mjs          # 관리자 영상 캡처 — 다른 출처 / 확�
 node test/_beta_overlap.mjs   # 55개 화면 전수 — JS 오류·「베타」표식 겹침
 node test/_gallery_remote.mjs # 폰을 바꿔도 갤러리가 서버에서 보이는가
 node test/_road.mjs           # 나의 코스(징검다리) — 시안 빌드로 본다: build_v3.py --preview 먼저
+node test/_crm_road.mjs       # 관리자 나의 코스 — build_admin.py --preview 와 build_v3.py --preview 먼저
 node test/_ask.mjs            # 프로에게 질문하기 — 주 2회 · 질문 글 · 취소
 node test/_home_hero.mjs      # 홈 첫 화면이 답변 한 바퀴를 따라가는가
 node test/_shots.mjs          # 프로가 붙인 사진 — 글이 먼저 · 스크롤 없이 · 눌러서 크게

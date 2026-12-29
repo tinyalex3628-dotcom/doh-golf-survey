@@ -69,13 +69,11 @@ const soft = () => { put(); paint(); roadSync(); loadComments().then(() => { pai
 const full = () => { put(); paint(); forms(); loadComments().then(() => { if (S.route === 'rd') roadSync(true); else render(); }); };
 
 /* 앞으로 보내기 — 적어둔 한 줄이 있으면 같이 간다. n 걸음, all 이면 이 칸을 통째로 통과 */
-const send = (n, all) => { const m = me(), g = m.goals[m.cur], on = rdToday(), t = line(), sw = m.sent ? 1 : 0; if (!g) return; see(); roadPlop();
-  const left = RD_P + 1 - rdStep(m); if (all) n = left;
-  m.moves.push({ on, sw, n, t }); if (t) m.says.push({ on, mv: 1, t }); m.sent = 0;
-  if (n >= left) { g.pass = { on, t, early: rdPlan(m) - on }; m.cur++; m.step = m.fix = 0; m.since = on; } else m.step += n;
+const send = (n, all) => { const m = me(), g = m.goals[m.cur], t = line(), sw = m.sent ? 1 : 0; if (!g) return; see(); roadPlop();
+  rdMove(m, n, { all, sw, t }); m.sent = 0;
   forms(); soft(); };
 $('p-open').onclick = () => send(0, 1); $('p-one').onclick = () => send(1); $('p-two').onclick = () => send(2);
-$('p-back').onclick = () => { const m = me(); see(); if (rdStep(m)) m.step = rdStep(m) - 1 - rdAuto(m) - (m.fix || 0); else if (m.cur) { m.cur--; delete m.goals[m.cur].pass; m.since = rdToday(); m.step = 0; m.fix = RD_P; } const v = m.moves[m.moves.length - 1]; if (v && v.on === rdToday()) { if (v.n > 1) v.n--; else m.moves.pop(); } forms(); soft(); };
+$('p-back').onclick = () => { const m = me(); see(); rdUndoStep(m); forms(); soft(); };
 $('p-send').onclick = () => { const t = line(); if (!t) return $('p-say').focus(); me().says.push({ on: rdToday(), t }); me().sent = 0; see();   // 답을 했으면 스윙은 확인한 것이다
   soft(); };
 /* 폰의 「스윙 보내기」 — 시안이라 영상 고르기는 건너뛴다 */
@@ -86,8 +84,8 @@ $('p-who').onclick = e => { const b = e.target.closest('[data-w]'); if (b) { D.w
 $('p-addf').onclick = () => { me().fields.push({ on: rdToday() + 14, at: '필드' }); full(); };
 $('p-reset').onclick = () => { D = seed(); full(); render(); scrollTo({ top: 0 }); };
 const ctl = document.querySelector('.ctl');
-ctl.addEventListener('input', e => { const { g, f, k } = e.target.dataset, v = e.target.value; if (g !== undefined) { const m = me(); if (k === 'd') { const at = rdStep(m); m.goals[g].d = +v; if (+g === m.cur) m.fix = at - (m.step || 0) - rdAuto(m); return soft(); }   // 기간을 바꿔도 서 있는 자리는 그대로
-    if (k === 't') { if (!m.goals[g].t && v.trim() && +g === m.cur) { m.since = rdToday(); m.step = m.fix = 0; } $(`g${g}m`).hidden = $(`g${g}d`).hidden = !v.trim(); } m.goals[g][k] = k === 't' ? v.trimStart() : v; }
+ctl.addEventListener('input', e => { const { g, f, k } = e.target.dataset, v = e.target.value; if (g !== undefined) { const m = me(); if (k === 'd') { rdSetDays(m, +g, v); return soft(); }   // 기간을 바꿔도 서 있는 자리는 그대로
+    if (k === 't') { rdSetGoal(m, +g, v); $(`g${g}m`).hidden = $(`g${g}d`).hidden = !v.trim(); } else m.goals[g][k] = v; }
   else if (f !== undefined) { if (k === 'on') { if (!v) return; me().fields[f].on = uniso(v); } else me().fields[f].at = v; } else return; soft(); });
 ctl.addEventListener('click', e => { const { delf } = e.target.dataset, m = me();
   if (delf !== undefined) { m.fields.splice(+delf, 1); full(); } });

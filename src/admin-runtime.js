@@ -419,6 +419,7 @@ function qmini(q, on) {
 function sidebar() {
   const badge = k => k === 'queue' ? waiting().length
                    : k === 'members' ? crmCallN()
+                   : k === 'road' ? cwTodoN()
                    : k === 'fb' ? 1 : 0;
   const item = ([k, name, d]) => {
     const on = S.nav === k;
@@ -461,7 +462,7 @@ function sidebar() {
 
 /* 위 줄은 얇게 — 지금 어디인지 · 검색 · 알림만 */
 function topbar() {
-  const TITLE = { home: '대시보드', queue: '답변 요청함', members: '회원 관리',
+  const TITLE = { road: '나의 코스', home: '대시보드', queue: '답변 요청함', members: '회원 관리',
                   stats: '통계', member: '회원 카드', fb: '정기 피드백', sched: '일정 · 예약',
                   pay: '쿠폰 · 결제', set: '설정' };
   return `<div style="flex:none;height:56px;display:flex;align-items:center;gap:12px;padding:0 22px 0 14px;
@@ -474,7 +475,7 @@ function topbar() {
         stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 5-7 7 7 7"/></svg></span>
     <span style="font-size:15px;font-weight:700;letter-spacing:-.02em;color:var(--ns-ink)">
       ${TITLE[S.nav] || ''}</span>
-    <span data-search style="flex:1;max-width:380px;display:flex;align-items:center;gap:8px;
+    <span data-search style="flex:1;max-width:380px;display:${S.nav === 'road' ? 'none' : 'flex'};align-items:center;gap:8px;
       background:var(--ns-bg);border:1px solid var(--ns-line);border-radius:9px;padding:8px 12px;
       cursor:pointer">
       <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="var(--ns-ink3)"
@@ -614,6 +615,7 @@ function pageHome() {
   const badge = k => k === 'queue' ? (w ? w + '건 대기' : '다 답했어요')
                    : k === 'members' ? Object.keys(M).length + '명'
                    : k === 'stats' ? STAT.month + ' 기준'
+                   : k === 'road' ? (cwTodoN() ? '챙길 회원 ' + cwTodoN() + '명' : '바로 가기')
                    : k === 'fb' ? 'D-5' : '준비 중';
   const tile = x => {
     const soon = !!SOON[x.k] && x.k !== 'fb';
@@ -1017,6 +1019,7 @@ function pageQueue() {
 
 function renderPC() {
   const page = S.nav === 'inbox' ? pageInbox()
+             : S.nav === 'road' && cwOn() ? cwPage()
              : S.nav === 'home' ? pageHome()
              : S.nav === 'queue' ? pageQueue()
              : S.nav === 'members' ? crmMembers()
@@ -1037,6 +1040,7 @@ function moTabs() {
              ['queue', '요청함', 'M20 14.5A2.5 2.5 0 0 1 17.5 17H9l-4 3.5V7A2.5 2.5 0 0 1 7.5 4.5h10A2.5 2.5 0 0 1 20 7z'],
              ['members', '회원', 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 20c1-4 4-6 8-6s7 2 8 6'],
              ['stats', '통계', 'M5 20V10M12 20V4M19 20v-7']];
+  if (cwOn()) T.splice(1, 0, ['road', '코스', 'M12 15V3.5l6 2.6-6 2.6M4.5 17.5a7.5 3 0 1 0 15 0 7.5 3 0 1 0-15 0']);
   return `<div style="flex:none;display:flex;border-top:1px solid var(--ns-line);background:var(--ns-card)">
     ${T.map(([k, n, d]) => {
       const on = S.nav === k;
@@ -1166,6 +1170,7 @@ function renderMO() {
   }
 
   if (S.nav === 'inbox') return pageInbox();
+  if (S.nav === 'road' && cwOn()) return page((CW.open ? '' : bar('나의 코스')) + cwPage());
   if (!['queue'].includes(S.nav)) {
     const [t, d] = SOON[S.nav] || ['준비 중', ''];
     return page(`${bar(t)}
@@ -1540,7 +1545,7 @@ function putScroll() {
 
 function render() {
   // 도착함·회원 관리·대시보드가 같은 서버 데이터를 본다
-  if (['inbox', 'members', 'home', 'stats', 'fb'].includes(S.nav)) inLoad();
+  if (['inbox', 'members', 'home', 'stats', 'fb', 'road'].includes(S.nav)) inLoad();
   keepScroll();
   const pc = S.view === 'pc';
   document.documentElement.classList.toggle('pcmode', pc);
@@ -1551,6 +1556,7 @@ function render() {
   document.querySelectorAll('.vtab').forEach(b => b.classList.toggle('on', b.dataset.v === S.view));
   wire();
   putScroll();
+  cwAfter();
 }
 
 /* 화면을 옮길 때는 위에서부터 읽어야 한다 — 기억한 위치를 버린다 */
@@ -1610,7 +1616,7 @@ function wire() {
     delete SCROLLS[e.currentTarget.dataset.nav];
     const to = e.currentTarget.dataset.nav;
     if (to !== S.nav) S.back.push({ nav: S.nav, card: S.card, mtab: S.mtab });
-    S.nav = to; S.card = null; S.more = false; S.bell = false;
+    S.nav = to; S.card = null; S.more = false; S.bell = false; CW.open = false;
     if (S.view === 'mo' && S.nav === 'queue') S.mo = 'q';
     render();
   });

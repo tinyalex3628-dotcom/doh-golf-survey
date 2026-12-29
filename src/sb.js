@@ -244,6 +244,33 @@ const NS = (() => {
     return r.data;
   }
 
+  /* ── 나의 코스 ─────────────────────────────────────────────────────
+     회원 한 사람에 한 줄. 목표·기간·필드 날짜·남긴 말이 data 한 덩어리에 들어간다.
+     쓰는 사람은 프로뿐이다(접근 규칙이 막는다) — 회원 앱은 읽기만 한다. */
+  async function road() {
+    const c = client();
+    const u = await ready();
+    if (!c || !u) return null;
+    const r = await c.from('roads').select('data').eq('owner', u.id).maybeSingle();
+    if (r.error) throw r.error;
+    return (r.data && r.data.data) || null;
+  }
+  async function roads() {
+    const c = client();
+    await ready();
+    if (!c) return {};
+    const r = await c.from('roads').select('owner,data');
+    if (r.error) throw r.error;
+    return Object.fromEntries((r.data || []).map(x => [x.owner, x.data]));
+  }
+  async function saveRoad(owner, data) {
+    const c = client();
+    await ready();
+    const r = await c.from('roads')
+      .upsert({ owner: owner, data: data, updated_at: new Date().toISOString() }, { onConflict: 'owner' });
+    if (r.error) throw r.error;
+  }
+
   async function readReview(id) {
     const c = client();
     await ready();
@@ -379,6 +406,7 @@ const NS = (() => {
     ready, push, mine, all, comment, markRead, seen, link, remove, people, profiles,
     setName, setPlan, setResearch, note, want, wipe,
     reviews, sendReview, readReview,
+    road, roads, saveRoad,
     saveOpen, refresh,
     signUp, signIn, signOut,
     nick: () => nickname,

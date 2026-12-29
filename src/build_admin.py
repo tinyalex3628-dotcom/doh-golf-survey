@@ -1,10 +1,13 @@
 # -*- coding: utf-8 -*-
 """NEXT SWING 관리자 콘솔 → 단일 HTML"""
-import os
+import os, re, sys, json
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 SRC = os.path.join(HERE, 'handoff-v3', 'design_handoff_next_swing')
 OUT = os.path.join(HERE, 'nextswing-admin.html')
+# --preview: 아직 안 연 「나의 코스」 관리를 켜고 예시 회원으로 채운 시안. 서버에 안 붙고 docs/ 로도 안 간다
+PREVIEW = '--preview' in sys.argv
+if PREVIEW: OUT = os.path.join(HERE, 'nextswing-admin-preview.html')
 
 fonts = open(os.path.join(SRC, 'board-fonts.css'), encoding='utf-8').read()
 patch = open(os.path.join(HERE, 'font-patch.css'), encoding='utf-8').read()
@@ -18,6 +21,13 @@ inbox = open(os.path.join(HERE, 'admin-inbox.js'), encoding='utf-8').read()
 crm = open(os.path.join(HERE, 'admin-crm.js'), encoding='utf-8').read()
 # 월간 요약 — 숫자와 반복 주제는 기계가, 마지막 한 줄은 프로가
 rev = open(os.path.join(HERE, 'admin-review.js'), encoding='utf-8').read()
+# 나의 코스 — 스위치는 회원 앱과 같은 shelf.js 의 road 한 줄이다. 한쪽만 켜지는 일이 없게
+road_core = open(os.path.join(HERE, 'road-core.js'), encoding='utf-8').read()
+road = open(os.path.join(HERE, 'admin-road.js'), encoding='utf-8').read()
+shelf = open(os.path.join(HERE, 'shelf.js'), encoding='utf-8').read()
+road_on = PREVIEW or re.search(r"road:\s*\{ on: (true|false)", shelf).group(1) == 'true'
+road_sql = open(os.path.join(HERE, '..', 'supabase', 'road.sql'), encoding='utf-8').read()
+road_flag = f"const ROAD_ON = {'true' if road_on else 'false'}, ROAD_SQL = {json.dumps(road_sql, ensure_ascii=False)};"
 
 CSS = """
 /* 회원 앱과 같은 토큰을 쓴다. 프로가 보는 화면과 회원이 보는 화면의 색이
@@ -143,8 +153,21 @@ if (/[?&]demo(=|&|$)/.test(location.search)) document.documentElement.classList.
 {rev}
 </script>
 <script>
+{road_flag}
+{road_core}
+</script>
+<script>
+{road}
+</script>
+<script>
 {rt}
 </script>"""
 
+if PREVIEW:
+    a, b = 'const SB_URL', 'window.NS = NS;'
+    i = html.index(a); j = html.index(b, i) + len(b)
+    html = html[:i] + open(os.path.join(HERE, 'preview', 'admin-stub.js'), encoding='utf-8').read() + html[j:]
+    html = html.replace("nav: 'home',  ", "nav: 'road',  ", 1).replace('<title>NEXT SWING · 관리자 콘솔 (베타)</title>', '<title>나의 코스 관리 시안</title>\n<meta name="claude:search" content="골프 코치가 회원별 목표와 기간을 정하고 통과를 승인하는 관리자 화면 시안. 왼쪽은 챙길 회원 목록, 오른쪽은 목표 일곱 칸 편집칸이고, 예시 회원으로 채워져 있다. Golf coach admin console prototype for member goals.">', 1)
+    html = '<!DOCTYPE html>\n<html lang="ko">\n' + html + '\n</html>'
 open(OUT, 'w', encoding='utf-8').write(html)
 print(f'관리자 콘솔 · {os.path.getsize(OUT)/1024:.0f} KB → {os.path.basename(OUT)}')

@@ -271,6 +271,7 @@ function inDetail() {
           background:var(--ns-green);color:#fff;font-size:12.5px;font-weight:700;cursor:pointer">
           보내기</span>
       </div>
+      ${typeof cwInboxBox === 'function' ? cwInboxBox(s.owner) : ''}
       ${past.map(cm => `<div style="padding:12px 14px;border-radius:11px;
         border:1px solid var(--ns-line);background:var(--ns-card);display:flex;
         flex-direction:column;gap:6px">

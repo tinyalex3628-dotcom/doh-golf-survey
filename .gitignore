@@ -11,6 +11,7 @@ next-env.d.ts
 src/nextswing-v3.html
 src/nextswing-admin.html
 src/nextswing-preview.html
+src/nextswing-admin-preview.html
 
 # 테스트가 남기는 화면 사진
 src/_*.png
