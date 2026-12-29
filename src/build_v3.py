@@ -1,12 +1,17 @@
 # -*- coding: utf-8 -*-
 """핸드오프 v3 → 동작 프로토타입 단일 HTML 빌드"""
-import json, os, re
+import json, os, re, sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 SRC = os.path.join(HERE, 'handoff-v3', 'design_handoff_next_swing')
 OUT = os.path.join(HERE, 'nextswing-v3.html')
+# --preview: 아직 안 연 기능을 켜서 프로와 같이 다듬는 시안. 서버에 안 붙고 docs/ 로도 안 간다
+PREVIEW = '--preview' in sys.argv
+if PREVIEW: OUT = os.path.join(HERE, 'nextswing-preview.html')
 
 screens = json.load(open(os.path.join(HERE, 'screens-v3.json'), encoding='utf-8'))
+# 나의 코스 — 디자인 핸드오프에 없던 화면이라 따로 둔다
+screens.append({'id': 'rd', 'title': '나의 코스', 'group': '', 'html': open(os.path.join(HERE, 'road-screen.html'), encoding='utf-8').read()})
 fonts = open(os.path.join(SRC, 'board-fonts.css'), encoding='utf-8').read()
 # 연습기록 재설계가 쓰는 글자 중 board-fonts.css 서브셋에 없던 9자를 보강한 패치.
 # 같은 family·weight 로 두 번째 @font-face 를 선언하면, 브라우저가 앞 얼굴에 없는
@@ -26,6 +31,7 @@ sb_lib = open(os.path.join(HERE, 'supabase-umd.js'), encoding='utf-8').read()
 sb_app = open(os.path.join(HERE, 'sb.js'), encoding='utf-8').read()
 # 보관함 — 꺼둔 기능의 스위치. 런타임이 첫 화면을 그리기 전에 있어야 한다
 shelf = open(os.path.join(HERE, 'shelf.js'), encoding='utf-8').read()
+road = open(os.path.join(HERE, 'road.js'), encoding='utf-8').read()
 runtime = open(os.path.join(HERE, 'runtime-v3.js'), encoding='utf-8').read()
 # 여는 화면 — 오늘의 한 장. 런타임의 quota()·S 를 쓰므로 런타임 뒤에 실린다
 opening = open(os.path.join(HERE, 'opening.js'), encoding='utf-8').read()
@@ -610,6 +616,9 @@ window.__PRACTICE = {json.dumps(practice_data, ensure_ascii=False)};
 {shelf}
 </script>
 <script>
+{road}
+</script>
+<script>
 {runtime}
 </script>
 <script>
@@ -620,5 +629,14 @@ window.__PRACTICE = {json.dumps(practice_data, ensure_ascii=False)};
 {beta}
 </script>"""
 
+if PREVIEW:
+    pv = lambda n: open(os.path.join(HERE, 'preview', n), encoding='utf-8').read()
+    cut = lambda t, a, b, put: t[:t.index(a)] + put + t[t.index(b, t.index(a)) + len(b):]
+    html = cut(html, 'const SB_URL', 'window.NS = NS;', pv('stub.js'))                 # 서버 대신 예시 자료
+    html = html.replace("road:   { on: false", "road:   { on: true", 1)
+    html = html.replace(f'<script>\n{opening}\n</script>', '').replace(beta, '')        # 여는 화면·베타 안내는 건너뛴다
+    html = html.replace('</style>\n<div class="wrap">', pv('panel.css') + '</style>\n<div class="wrap">', 1)
+    html = html.replace('<title>NEXT SWING (베타)</title>', pv('head.html'), 1)
+    html = '<!DOCTYPE html>\n<html lang="ko">\n<meta charset="utf-8">\n' + html + '\n<script>\n' + pv('three.min.js') + '\n</script>\n<script>\n' + pv('panel.js') + '\n</script>\n</html>'
 open(OUT, 'w', encoding='utf-8').write(html)
 print(f'화면 {len(screens)}개 · {os.path.getsize(OUT)/1024:.0f} KB → {os.path.basename(OUT)}')

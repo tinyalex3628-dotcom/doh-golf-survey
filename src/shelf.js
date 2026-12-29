@@ -18,6 +18,8 @@ const SHELF = {
   coupon: { on: false, name: '쿠폰함',                 screens: ['cp'] },
   /* 등급 자체를 끈다. 이 앱은 돈 받고 파는 앱이 아니라 내 회원을 관리하는 앱이 됐다 */
   plan:   { on: false, name: '구독 · 결제 · 등급',     screens: ['17', '18', '22', '23', '24'] },
+  /* 아직 안 연 것 — 시안에서만 켜서 다듬는 중이다. 켜면 하단 탭에 한 칸이 생긴다 (road.js) */
+  road:   { on: false, name: '나의 코스 (징검다리 길)', screens: ['rd'] },
 };
 const shelved = id => Object.values(SHELF).find(f => !f.on && f.screens.includes(id)) || null;
 
@@ -58,6 +60,7 @@ const shelfDrop = sel => root().querySelectorAll(sel).forEach(e => e.remove());
 const shelfText = (from, to) => byText(from).forEach(e => { e.textContent = to; });
 
 const SHELF_HIDE = {
+  road() {},                       // 켜져 있을 때만 탭을 넣으니 걷을 것이 없다
   dict() {
     shelfTile('골프 사전');
     shelfRow('골프 사전');

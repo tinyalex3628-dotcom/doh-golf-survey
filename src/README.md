@@ -8,6 +8,7 @@
 ```bash
 cd src
 python3 build_v3.py      # 회원 앱   → src/nextswing-v3.html
+python3 build_v3.py --preview  # 시안 → src/nextswing-preview.html (안 연 기능 + 조종판, 서버에 안 붙음. docs/ 로 안 보낸다)
 python3 build_admin.py   # 관리자    → src/nextswing-admin.html
 
 cp nextswing-v3.html    ../docs/index.html
@@ -85,6 +86,7 @@ node test/_arrive.mjs         # 프로 답변이 회원에게 닿는가 (7단계
 node test/_xshot.mjs          # 관리자 영상 캡처 — 다른 출처 / 확대 / 선
 node test/_beta_overlap.mjs   # 55개 화면 전수 — JS 오류·「베타」표식 겹침
 node test/_gallery_remote.mjs # 폰을 바꿔도 갤러리가 서버에서 보이는가
+node test/_road.mjs           # 나의 코스(징검다리) — 시안 빌드로 본다: build_v3.py --preview 먼저
 node test/_ask.mjs            # 프로에게 질문하기 — 주 2회 · 질문 글 · 취소
 node test/_home_hero.mjs      # 홈 첫 화면이 답변 한 바퀴를 따라가는가
 node test/_shots.mjs          # 프로가 붙인 사진 — 글이 먼저 · 스크롤 없이 · 눌러서 크게

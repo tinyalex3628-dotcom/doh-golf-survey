@@ -4,7 +4,7 @@
    여기서는 렌더 후 텍스트·아이콘 매칭으로 클릭을 배선한다.               */
 
 const GROUPS = [
-  ['메인 5탭',      ['2a', '2b', '2c', '2d', '2h', '2e']],
+  ['메인 5탭',      ['2a', '2b', '2c', '2d', '2h', '2e', 'rd']],
   ['알림',          ['ar', 'nt', 'ns']],
   ['상태',          ['uf', 'ge']],
   ['스윙',          ['09', '2g']],
@@ -2161,6 +2161,7 @@ function render() {
   }
   const tpl = document.querySelector('template[data-scr="' + S.route + '"]');
   if (swHost && swHost.parentElement) swHost.remove();   // 지우지 말고 떼어만 둔다
+  if (rdHost && rdHost.parentElement) rdHost.remove();   // 나의 코스의 3D 무대도 마찬가지 (road.js)
   stage.innerHTML = '';
   stage.appendChild(tpl.content.cloneNode(true));
   /* 한 층이 터져도 다음 층은 돈다.
@@ -2201,6 +2202,7 @@ function wireCommon() {
   // 아직 한 개도 안 올린 사람에게 남의 스윙 12개를 보여줄 이유가 없다.
   // 신규 계정은 늘 ge 다. 09 는 남의 스윙 12개가 박혀 있는 화면이라
   // 내가 올린 것과 섞이면 어느 게 내 것인지 알 수 없다.
+  addRoadTab();        // 켜져 있으면 홈 옆에 「나의 코스」 한 칸 (road.js)
   const swTab = () => S.acct === 'new' ? 'ge' : '09';
   const TABS = { '홈': '2a', '연습기록': '2b', '스윙': swTab, '레슨기록': '2f', '마이': '2e' };
   const dest = d => (typeof d === 'function' ? d() : d);
@@ -3364,6 +3366,7 @@ function quitSheet(signed) {
 }
 
 const WIRE = {
+  rd() { wireRoad(); },            // 나의 코스 — road.js
   '2a'() {
     /* 글래스 워시 홈. 히어로는 applyFresh 가 통째로 다시 쓴다 —
        여기서 거는 배선은 원본 히어로(정기 피드백)의 것이라 그때 같이 지워진다. */

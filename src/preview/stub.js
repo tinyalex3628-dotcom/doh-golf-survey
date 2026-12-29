@@ -1,0 +1,15 @@
+/* 시안용 가짜 서버 — 예시 회원 한 사람의 스윙과 답변 */
+const __day = n => new Date(Date.now() - n * 864e5).toISOString();
+const __swings = [
+  { id: 's1', view: '정면', path: 'x', club: '7번 아이언', note: '백스윙 때 왼팔이 자꾸 접혀요', want_comment: true, seen_at: __day(1), created_at: __day(2),
+    comments: [{ id: 'c1', body: '하체는 좋아졌어요. 톱에서 왼팔만 조금 더 펴 보세요. 거울 앞에서 천천히 10번이면 충분합니다.', photos: [], created_at: __day(1), read_at: __day(1) }] },
+  { id: 's2', view: '측면', path: 'x', club: '드라이버', note: null, want_comment: false, seen_at: __day(5), created_at: __day(6), comments: [] },
+  { id: 's3', view: '정면', path: 'x', club: '7번 아이언', note: null, want_comment: true, seen_at: __day(9), created_at: __day(10),
+    comments: [{ id: 'c3', body: '그립이 훨씬 편해 보입니다. 이대로 가세요.', photos: [], created_at: __day(9), read_at: __day(9) }] },
+];
+const NS = { ready: () => Promise.resolve({ id: 'u-1' }), isPro: () => false, mine: () => Promise.resolve(JSON.parse(JSON.stringify(__swings))),
+  push: () => Promise.reject(new Error('시안')), link: () => Promise.resolve(null), remove: () => Promise.resolve(), markRead: () => Promise.resolve(),
+  want: (id, on) => { __swings.forEach(s => { if (s.id === id) s.want_comment = on !== false; }); return Promise.resolve(); },
+  people: () => Promise.resolve({}), note: () => Promise.resolve(), setName: () => Promise.resolve(''), reviews: () => Promise.resolve([]), readReview: () => Promise.resolve(),
+  saveOpen: () => Promise.resolve(), refresh: () => Promise.resolve(), signOut: () => Promise.resolve(), down: () => false, named: () => true, nick: () => '주말골퍼', who: () => ({ id: 'u-1' }) };
+window.NS = NS;
