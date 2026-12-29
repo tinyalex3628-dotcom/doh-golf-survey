@@ -34,6 +34,12 @@ await p.close();
 p = await open('nextswing-admin-preview.html');
 let r = await p.evaluate(() => [...document.querySelectorAll('[data-cw-list] .who b')].map(e => e.textContent));
 check('스윙 볼 사람 → 목표 정할 사람 → 잘 가는 사람', r.length === 9 && r.slice(0, 2).sort().join() === '백돌이탈출,아이언맨' && r.slice(-2).every(n => ['퍼팅장인', '주말골퍼'].includes(n)), r);
+await p.click('[data-cw-f=new]'); r = await p.evaluate(() => [...document.querySelectorAll('[data-cw-list] .who')].map(e => e.textContent));
+check('신규 회원 — 최근 가입한 사람부터, 열기만 한 계정은 빠진다', r.length === 2 && /^새벽티업1일 전 가입/.test(r[0]) && /^공좀맞자12일 전/.test(r[1]), r);
+await p.evaluate(() => { const s = IN.list.find(x => x.id === 's2'); s.want_comment = true; s.note = '<i>거리</i>가 줄었어요'; s.created_at = new Date(Date.now() - 3 * 864e5).toISOString(); }); await p.click('[data-cw-f=ask]');
+r = await p.evaluate(() => [...document.querySelectorAll('[data-cw-list] .cw-row')].map(e => e.querySelector('.who b').textContent + '|' + e.querySelector('.ask').textContent + '|' + e.querySelector('.act').textContent));
+check('답변 요청 — 오래 기다린 사람부터, 남긴 말이 바로 보인다', r.length === 2 && r[0] === '백돌이탈출|<i>거리</i>가 줄었어요3일째 기다림|답하러 가기' && /^아이언맨/.test(r[1]), r);
+await p.click('[data-cw-list] [data-cw-swing="u-b"]'); check('답하러 가면 그 요청이 열린다', await p.evaluate(() => S.nav === 'inbox' && IN.sel === 's2')); await p.evaluate(() => { document.querySelectorAll('#askseen').forEach(e => e.remove()); const s = IN.list.find(x => x.id === 's2'); s.want_comment = false; IN.sel = null; S.nav = 'road'; render(); });
 await p.click('[data-cw-f=goal]'); check('거르개', await p.evaluate(() => document.querySelectorAll('[data-cw-list] .cw-row').length === 4)); await p.click('[data-cw-f=all]');
 await p.fill('[data-cw-q]', '한지우'); check('실명으로도 찾는다', await p.evaluate(() => document.querySelectorAll('[data-cw-list] .cw-row').length === 1 && document.activeElement.dataset.cwQ !== undefined)); await p.fill('[data-cw-q]', '');
 

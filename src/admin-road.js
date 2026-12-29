@@ -53,6 +53,12 @@ function cwStat() {
 addEventListener('beforeunload', e => { const left = Object.keys(CW.dirty).filter(k => CW.dirty[k] || CW.fly[k]); if (!left.length) return; left.forEach(cwFlush); e.preventDefault(); e.returnValue = ''; });
 document.addEventListener('visibilitychange', () => { if (document.hidden) Object.keys(CW.dirty).filter(k => CW.dirty[k]).forEach(cwFlush); });
 
+/* 앱을 열기만 해도 이름 없는 임시 계정이 하나 생긴다(배포할 때 들르는 점검 프로그램도 그렇다).
+   이름도 스윙도 없으면 회원이 아니다 — 여기서 걸러야 「신규 회원」이 진짜 가입한 사람만 남는다 */
+const cwRoster = () => crmRoster().filter(m => m.nick || m.real || m.n || (CW.map[m.id] && rdHas(CW.map[m.id])));
+const CW_NEW = 14;                                    // 가입하고 이만큼까지 신규
+/* 아직 답을 못 받은 요청 — 오래 기다린 것부터 */
+const cwReq = id => (IN.list || []).filter(s => s.owner === id && s.want_comment && !(s.comments || []).length).sort((a, b) => new Date(a.created_at) - new Date(b.created_at));
 /* ── 회원 한 사람의 지금 ── */
 const cwPend = id => (IN.list || []).filter(s => s.owner === id && !s.seen_at && !(s.comments || []).length);
 function cwInfo(m) {
@@ -70,31 +76,33 @@ function cwInfo(m) {
   if (has && quiet >= 7) tags.push({ k: 'quiet', t: '연락한 지 ' + quiet + '일' });
   if (left != null && left <= 7) tags.push({ k: 'soon', t: left + '일 뒤 넘어감', soft: nextNo });
   const RANK = { swing: 0, goal: 1, field: 2, quiet: 3, soon: 4 };
-  return { m, r, done, no, has, left, tags, todo: tags.some(t => t.k !== 'soon' && t.k !== 'field'), rank: tags.length ? RANK[tags[0].k] : 9 };
+  return { fresh: m.joinDays != null && m.joinDays <= CW_NEW, req: cwReq(m.id), m, r, done, no, has, left, tags, todo: tags.some(t => t.k !== 'soon' && t.k !== 'field'), rank: tags.length ? RANK[tags[0].k] : 9 };
 }
-const CW_F = [['all', '전체'], ['swing', '스윙 볼 것'], ['goal', '목표 정할 것'], ['quiet', '연락한 지 7일 넘음'], ['field', '필드 7일 안'], ['soon', '곧 넘어감']];
-const cwHit = (i, f) => f === 'all' || i.tags.some(t => t.k === f);
+const CW_F = [['all', '전체'], ['new', '신규 회원'], ['ask', '답변 요청'], ['swing', '스윙 볼 것'], ['goal', '목표 정할 것'], ['quiet', '연락한 지 7일 넘음'], ['field', '필드 7일 안'], ['soon', '곧 넘어감']];
+const cwHit = (i, f) => f === 'all' || (f === 'new' ? i.fresh : f === 'ask' ? i.req.length > 0 : false) || i.tags.some(t => t.k === f);
 /* 누를 때마다 줄이 뛰면 다음 사람을 놓친다 — 순서는 들어올 때 · 새로고침할 때만 다시 세운다 */
 function cwAll() {
-  const all = crmRoster().map(cwInfo);
+  const all = cwRoster().map(cwInfo);
   if (!CW.ord) CW.ord = all.slice().sort((a, b) => a.rank - b.rank || (a.left == null ? 999 : a.left) - (b.left == null ? 999 : b.left) || a.m.name.localeCompare(b.m.name, 'ko')).map(i => i.m.id);
   const at = id => { const k = CW.ord.indexOf(id); return k < 0 ? 1e6 : k; };
   return all.sort((a, b) => at(a.m.id) - at(b.m.id));
 }
-const cwShown = all => all.filter(i => cwHit(i, CW.f) && (!CW.q || (i.m.name + ' ' + (i.m.real || '')).toLowerCase().includes(CW.q.toLowerCase())));
-const cwTodoN = () => !cwOn() || !CW.ready || !IN.ready || IN.err || CW.err ? 0 : crmRoster().map(cwInfo).filter(i => i.todo).length;
+const cwShown = all => all.filter(i => cwHit(i, CW.f) && (!CW.q || (i.m.name + ' ' + (i.m.real || '')).toLowerCase().includes(CW.q.toLowerCase())))
+  .sort((a, b) => CW.f === 'new' ? a.m.joinDays - b.m.joinDays : CW.f === 'ask' ? new Date(a.req[0].created_at) - new Date(b.req[0].created_at) : 0);
+const cwTodoN = () => !cwOn() || !CW.ready || !IN.ready || IN.err || CW.err ? 0 : cwRoster().map(cwInfo).filter(i => i.todo).length;
 
 /* ── 그리기 ── */
 const cwTrack = r => '<div class="cw-track">' + r.goals.map((g, i) => i < r.cur ? '<i class="ok"></i>' : i === r.cur && g.t ? '<i class="on"><u style="width:' + Math.round(rdStep(r) / RD_S * 100) + '%"></u></i>' : '<i class="' + (g.t ? 'set' : '') + '"></i>').join('') + '</div>';
 const cwNow = i => i.done ? '일곱 칸을 다 건넜어요' : !i.has ? '아직 목표가 없어요' : i.no ? (i.r.cur + 1) + '번 칸이 비어 있어요' : (i.r.cur + 1) + ' ' + i.r.goals[i.r.cur].t;
 function cwRow(i) {
-  const { m, r } = i, go = !i.done && !i.no;
+  const { m, r } = i, go = !i.done && !i.no, q = CW.f === 'ask' ? i.req[0] : null, qd = q && crmDays(new Date(q.created_at).getTime());
   return '<div class="cw-row' + (CW.sel === m.id ? ' on' : '') + '" data-cw-sel="' + cwx(m.id) + '"><span class="av">' + cwx(m.name[0]) + '</span>'
-    + '<div class="who"><b>' + cwx(m.name) + '</b><div class="tags">' + (i.tags.slice(0, 2).map(t => '<em class="' + (t.hot ? 'hot' : t.k) + '">' + cwx(t.t) + '</em>').join('') || '<em class="fine">잘 가고 있어요</em>') + '</div></div>'
-    + '<div class="mid"><p><b>' + cwx(cwNow(i)) + '</b>' + (go ? '<span>' + rdMd(rdLand(r)) + '까지</span>' : '') + '</p>' + cwTrack(r) + '</div>'
-    + '<div class="act">' + (go ? '<button type="button" data-cw-step="' + cwx(m.id) + '"' + (rdStep(r) >= RD_P ? ' disabled' : '') + '>한 걸음</button><button type="button" class="go" data-cw-pass="' + cwx(m.id) + '">통과</button>' : '<button type="button" class="wide" data-cw-sel="' + cwx(m.id) + '">목표 정하기</button>') + '</div></div>';
+    + '<div class="who"><b>' + cwx(m.name) + '</b><div class="tags">' + (i.fresh ? '<em class="new">' + (m.joinDays ? m.joinDays + '일 전 가입' : '오늘 가입') + '</em>' : '') + (i.tags.slice(0, 2).map(t => '<em class="' + (t.hot ? 'hot' : t.k) + '">' + cwx(t.t) + '</em>').join('') || '<em class="fine">잘 가고 있어요</em>') + '</div></div>'
+    + (q ? '<div class="mid ask"><p><b>' + cwx(q.note || '남긴 말 없이 스윙만 보냈어요') + '</b></p><span>' + (qd ? qd + '일째 기다림' : '오늘 옴') + (i.req.length > 1 ? ' · 요청 ' + i.req.length + '개' : '') + '</span></div><div class="act"><button type="button" class="go wide" data-cw-swing="' + cwx(m.id) + '">답하러 가기</button></div></div>'
+    : '<div class="mid"><p><b>' + cwx(cwNow(i)) + '</b>' + (go ? '<span>' + rdMd(rdLand(r)) + '까지</span>' : '') + '</p>' + cwTrack(r) + '</div>'
+    + '<div class="act">' + (go ? '<button type="button" data-cw-step="' + cwx(m.id) + '"' + (rdStep(r) >= RD_P ? ' disabled' : '') + '>한 걸음</button><button type="button" class="go" data-cw-pass="' + cwx(m.id) + '">통과</button>' : '<button type="button" class="wide" data-cw-sel="' + cwx(m.id) + '">목표 정하기</button>') + '</div></div>');
 }
-const cwListIn = all => { const l = cwShown(all); return l.map(cwRow).join('') || '<p class="cw-none">' + (CW.q ? '그 이름의 회원이 없어요' : '여기 해당하는 회원이 없어요') + '</p>'; };
+const cwListIn = all => { const l = cwShown(all); return l.map(cwRow).join('') || '<p class="cw-none">' + (CW.q ? '그 이름의 회원이 없어요' : CW.f === 'new' ? '최근 2주 안에 가입한 회원이 없어요' : CW.f === 'ask' ? '답을 기다리는 요청이 없어요' : '여기 해당하는 회원이 없어요') + '</p>'; };
 const cwChipsIn = all => CW_F.map(([k, n]) => '<button type="button" data-cw-f="' + k + '" aria-pressed="' + (CW.f === k) + '">' + n + ' <b>' + all.filter(i => cwHit(i, k)).length + '</b></button>').join('');
 
 /* 지금 목표 · 보내기 */
@@ -129,7 +137,7 @@ function cwLogIn(r) {
   return out.map((o, i) => [o, i]).sort((a, b) => b[0][0] - a[0][0] || b[1] - a[1]).slice(0, 10).map(([o]) => '<div><time>' + rdAgo(o[0]) + '</time><span>' + cwx(o[1]) + '</span></div>').join('') || '<p>아직 없어요</p>';
 }
 function cwDetailIn(i) {
-  const { m, r } = i, others = crmRoster().filter(x => x.id !== m.id && rdHas(cwGet(x.id)));
+  const { m, r } = i, others = cwRoster().filter(x => x.id !== m.id && rdHas(cwGet(x.id)));
   return '<header>' + (S.view === 'mo' ? '<button type="button" class="bk" data-cw-close aria-label="목록으로">‹</button>' : '') + '<div><b>' + cwx(m.name) + '</b><span>' + cwx([m.real, m.joinDays != null ? '가입 ' + m.joinDays + '일째' : '', '스윙 ' + m.n].filter(Boolean).join(' · ')) + '</span></div>'
     + (m.n ? '<button type="button" data-cw-swing="' + cwx(m.id) + '">스윙 보기</button>' : '') + '<button type="button" data-cw-next>다음 사람 ›</button></header>'
     + '<div class="cw-act" data-cw-act>' + cwActIn(i) + '</div>'
@@ -171,7 +179,7 @@ function cwPage() {
 /* 도착함 — 스윙을 보고 답한 자리에서 바로 보낸다 */
 function cwInboxBox(id) {
   if (!cwOn() || !CW.ready || CW.err) return '';
-  const m = crmRoster().find(x => x.id === id); if (!m) return '';
+  const m = cwRoster().find(x => x.id === id); if (!m) return '';
   const i = cwInfo(m), go = !i.done && !i.no;
   return '<div class="cw-ib" data-cw-ib="' + cwx(id) + '"><div><span>나의 코스</span><b>' + cwx(cwNow(i)) + '</b>' + (go ? '<small>' + rdStep(i.r) + '/' + RD_S + '걸음 · ' + rdMd(rdLand(i.r)) + '까지</small>' : '') + '</div>'
     + (go ? '<button type="button" data-cw-step="' + cwx(id) + '"' + (rdStep(i.r) >= RD_P ? ' disabled' : '') + '>한 걸음</button><button type="button" class="go" data-cw-pass="' + cwx(id) + '">통과</button>' : '') + '<button type="button" data-cw-open="' + cwx(id) + '">' + (go ? '목표 보기' : '목표 정하기') + '</button></div>';
@@ -192,7 +200,7 @@ function cwPatch(form) {
 }
 
 /* ── 하는 일 ── */
-const cwName = id => { const m = crmRoster().find(x => x.id === id); return m ? m.name : '회원'; };
+const cwName = id => { const m = cwRoster().find(x => x.id === id); return m ? m.name : '회원'; };
 /* 되돌리기 — 회원에게 바로 뜨는 일이라 잘못 눌렀을 때 물릴 수 있어야 한다 */
 function cwUndoBar(id, was, text) {
   let b = document.getElementById('cwundo'); if (!b) { b = document.createElement('div'); b.id = 'cwundo'; b.setAttribute('role', 'status'); document.body.appendChild(b); }
@@ -241,7 +249,7 @@ document.addEventListener('click', e => {
   if (at('pass')) return cwAsk(d('pass'), true);
   if (at('undo1')) { const id = d('undo1'), was = JSON.stringify(r = cwGet(id)); rdUndoStep(r); cwSave(id); cwPatch(true); return cwUndoBar(id, was, cwName(id) + '님 한 걸음 뒤로'); }
   if (at('revert')) { const u = CW.undo; cwUndoOff(); if (!u) return; CW.map[u.id] = JSON.parse(u.was); cwSave(u.id); cwPatch(true); return toast('되돌렸어요'); }
-  if (at('swing')) { const s = IN.list.find(x => x.owner === d('swing') && !(x.comments || []).length) || IN.list.find(x => x.owner === d('swing')); if (!s) return; IN.sel = s.id; S.back.push({ nav: S.nav, card: S.card, mtab: S.mtab }); S.nav = 'inbox'; return render(); }
+  if (at('swing')) { const s = cwReq(d('swing'))[0] || IN.list.find(x => x.owner === d('swing') && !(x.comments || []).length) || IN.list.find(x => x.owner === d('swing')); if (!s) return; IN.sel = s.id; S.back.push({ nav: S.nav, card: S.card, mtab: S.mtab }); S.nav = 'inbox'; return render(); }
   if (at('open')) return cwGoTo(d('open'));
   if (at('close')) { CW.open = false; return render(); }
   if (at('next')) { const l = cwShown(cwAll()), k = l.findIndex(i => i.m.id === CW.sel); if (!l.length) return; return cwGoTo(l[(k + 1) % l.length].m.id); }
@@ -309,8 +317,9 @@ document.head.insertAdjacentHTML('beforeend', `<style>
 .cw-row .who{min-width:0}.cw-row .who>b{display:block;font-size:14.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .cw .tags{display:flex;flex-wrap:wrap;gap:4px;margin-top:4px}
 .cw .tags em{font-style:normal;font-size:11.5px;font-weight:700;border-radius:6px;padding:2px 7px;white-space:nowrap;background:var(--ns-sand);color:var(--ns-bronze)}
-.cw .tags .hot{background:var(--ns-danger);color:#fff}.cw .tags .soon{background:var(--ns-soft);color:var(--ns-green)}.cw .tags .field{background:#F9E7E3;color:#A83325}.cw .tags .fine{background:none;padding-left:0;font-weight:500;color:var(--ns-ink3)}
+.cw .tags .hot{background:var(--ns-danger);color:#fff}.cw .tags .new{background:var(--ns-ink);color:#fff}.cw .tags .soon{background:var(--ns-soft);color:var(--ns-green)}.cw .tags .field{background:#F9E7E3;color:#A83325}.cw .tags .fine{background:none;padding-left:0;font-weight:500;color:var(--ns-ink3)}
 .cw-row .mid{min-width:0}.cw-row .mid p{display:flex;gap:8px;align-items:baseline;font-size:13px;margin-bottom:7px}.cw-row .mid b{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600}.cw-row .mid span{flex:none;margin-left:auto;font-size:12px;color:var(--ns-ink3)}
+.cw-row .ask b{white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;line-height:1.45}.cw-row .ask p{margin-bottom:3px}.cw-row .ask span{margin:0}
 .cw-track{display:flex;gap:3px}.cw-track i{flex:1;height:7px;border-radius:9px;background:#EFEBE2;overflow:hidden}.cw-track .set{background:#CFC8B8}.cw-track .ok{background:var(--ns-green)}.cw-track .on{background:#BFD3C5}.cw-track u{display:block;height:100%;background:var(--ns-green)}
 .cw-row .act{display:grid;grid-template-columns:1fr 1fr;gap:6px}.cw .cw-row .act button{padding:0}.cw-row .act .wide{grid-column:1/-1}
 .cw-none{padding:36px 16px!important;text-align:center;color:var(--ns-ink3)}

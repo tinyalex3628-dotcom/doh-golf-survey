@@ -3,6 +3,8 @@ const NS = (() => {
   const ago = d => new Date(Date.now() - d * 864e5).toISOString(), t0 = (() => { const d = new Date(); return Math.round(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 864e5); })();
   const P = [['a', '주말골퍼', '김민준', 21], ['b', '백돌이탈출', '박서연', 62], ['c', '아이언맨', '최지훈', 48], ['d', '싱글가자', '정하늘', 90], ['e', '버디한번만', '이수아', 34], ['f', '새벽티업', '오태양', 1], ['g', '퍼팅장인', '한지우', 75], ['h', '드라이버250', '윤도현', 55], ['i', '공좀맞자', null, 12]];
   const people = P.map(([id, nickname, real_name, d]) => ({ id: 'u-' + id, nickname, real_name, is_pro: false, plan: '베타', created_at: ago(d) }));
+  /* 열기만 하고 간 임시 계정 — 목록에 나오면 안 된다 */
+  people.push({ id: 'u-z', nickname: null, real_name: null, is_pro: false, plan: '베타', created_at: ago(.1) });
   const sw = (id, who, d, o) => Object.assign({ id, owner: 'u-' + who, path: 'x', view: '정면', club: '7번 아이언', size: 9e6, note: null, want_comment: false, seen_at: d > 2 ? ago(d - 1) : null, created_at: ago(d), comments: [] }, o);
   const cm = (d, body) => [{ id: 'c' + d + body.length, body, photos: [], created_at: ago(d), read_at: ago(d) }];
   const swings = [sw('s1', 'c', .2, { want_comment: true, note: '정타가 조금 늘었는데 아직 오른쪽으로 가요' }), sw('s2', 'b', .9, {}), sw('s3', 'a', 2.5, { seen_at: ago(2), comments: cm(2, '하체는 좋아졌어요. 톱에서 왼팔만 조금 더 펴 보세요.') }),
