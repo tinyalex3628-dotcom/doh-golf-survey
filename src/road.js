@@ -35,6 +35,7 @@ function loadRoad() {
     const was = window.__ROAD, me = NS.who && NS.who(); window.__ROAD = d ? rdRead((me && me.id) || 'me', d) : null;
     roadSync(!!was && !!d && was.fields.length !== window.__ROAD.fields.length); }).catch(() => {});   // 못 읽었으면 보던 길 그대로
 }
+const RD_FIRST = .72;                             // 출발하는 첫 돌 — 바로 눈앞이라 다른 큰 돌만 하면 화면을 다 차지한다
 const RD_NONE = '아직 목표가 설정되지 않았어요';
 /* 보낸 스윙 가운데 프로가 아직 안 본 것이 있나 — 관리자 화면의 「확인했어요」 도장이 지운다 */
 const rdPending = () => (window.__SWINGS || []).some(r => r.remoteId && !(window.__SEEN || {})[r.remoteId] && !(window.__ANSWERED || {})[r.remoteId]);
@@ -415,7 +416,7 @@ function makeRoad(host) {
     road.clear(); pebs = []; stones = []; flags = []; const m = me(), n = m.goals.length;
     shown = Math.min(from ? from.cur : m.cur, m.cur);
     m.goals.forEach((g, i) => { const z = uz(i), x = cx(z), q = new THREE.Group(), a = mesh(stoneG, mat('#fff'), 0, -.12, 0), b = mesh(turfG, mat('#fff'), 0, .36, 0), op = i <= shown;
-      q.position.set(x, 0, z); q.rotation.y = i * 1.7; a.material.color.copy(op ? ON : OFF); b.material.color.copy(op ? GRASS : DULL); q.add(a, b, flat(foamG, 0, 0)); road.add(q);
+      q.position.set(x, 0, z); q.rotation.y = i * 1.7; if (!i) q.scale.set(RD_FIRST, 1, RD_FIRST); a.material.color.copy(op ? ON : OFF); b.material.color.copy(op ? GRASS : DULL); q.add(a, b, flat(foamG, 0, 0)); road.add(q);
       const lk = lockOf(); lk.position.set(x, 1.9, z); lk.visible = !op && !!g.t; road.add(lk); stones.push({ a, b, lk, open: op, t: 1 }); });
     for (let s = 1; s < n * (P + 1); s++) if (s % (P + 1)) { const v = posOf(s), o = mesh(pebG, mat(s % 2 ? '#cfc7b4' : '#dbd3c0'), v.x, -.15, v.z); o.rotation.y = s * 2.1; pebs[s] = o; road.add(o, flat(foamS, v.x, v.z)); }
     fin = isle(3.1, '#e2a834'); fin.position.set(cx(uz(n)), 0, uz(n) - .6); road.add(fin);
