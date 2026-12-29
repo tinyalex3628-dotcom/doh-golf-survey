@@ -2818,13 +2818,16 @@ function goCm(id) {
   const c = (id && all.find(x => x.id === id))
          || all.find(x => !x.read) || all[0];
   S.pcCm = c.id;
-  if (!c.read) {
-    c.read = new Date().toISOString();
-    if (window.NS) NS.markRead(c.id);
-    S.unread = all.filter(x => !x.read).length;
-    if (!S.unread) S.stripOff = true;
-  }
+  seeCm(c);
   go('pc1');
+}
+/* 읽음으로 적는다 — 여는 자리가 둘이다 (pc1 · 나의 코스의 답변 창) */
+function seeCm(c) {
+  if (c.read) return;
+  c.read = new Date().toISOString();
+  if (window.NS) NS.markRead(c.id);
+  S.unread = (window.__COMMENTS || []).filter(x => !x.read).length;
+  if (!S.unread) S.stripOff = true;
 }
 window.__goCm = goCm;
 

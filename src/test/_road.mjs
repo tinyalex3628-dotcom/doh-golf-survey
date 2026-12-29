@@ -37,7 +37,10 @@ check('여섯 칸이 다 제자리로 간다', r['홈'] === '2a' && r['연습기
 const from = await run(1);
 await p.evaluate(() => { __ROADSKIP = 60; roadSync(); });
 check('오래 지나도 다음 칸 앞에서 멈춘다', (await run(6)) === 6, { 처음: from });
-check('회원에게 왜 멈췄는지 말한다', /프로가 열어주면/.test(await p.textContent('[data-rd-m]')));
+await p.click('[data-rd-more]');
+check('회원에게 왜 멈췄는지 말한다', /프로 확인을 기다려요/.test(await p.textContent('.rd-g.on')));
+await p.goBack(); await p.waitForTimeout(150);
+check('폰 뒤로가기로도 창만 걷힌다', await p.evaluate(() => S.route === 'rd' && !document.querySelector('.rd-sheet')));
 
 await p.evaluate(() => { jump('2a'); __ROAD.cur = 1; __ROAD.since = rdToday(); });
 await p.evaluate(() => jump('rd'));
@@ -53,7 +56,27 @@ await p.evaluate(() => { __ROAD.goals[0].pass = { on: rdToday(), t: '<b>좋아�
 r = await p.textContent('.rd-sheet');
 check('목표는 정해둔 칸 전부 보인다', await p.evaluate(() => __ROAD.goals.every(g => document.querySelector('.rd-sheet').textContent.includes(g.t))));
 check('프로의 통과 한마디와 챙긴 기록이 있다', r.includes('<b>좋아요</b>') && r.includes('올린 스윙을 확인했어요') && r.includes('통과시켰어요'));
-await p.click('.rd-sheet button');
+await p.click('[data-rd-back]'); await p.waitForTimeout(150);
+check('뒤로 누르면 나의 코스로', await p.evaluate(() => S.route === 'rd' && !document.querySelector('.rd-sheet')));
+
+/* 프로를 누르면 답변 창 */
+r = await p.evaluate(() => { window.__COMMENTS[0].read = null; S.unread = 1; roadSync(); rdWorld.step(1 / 30);
+  const t = document.querySelector('.rd-tag.pro').getBoundingClientRect(), h = rdHost.getBoundingClientRect(); return { x: t.left + t.width / 2, y: t.top + t.height / 2, t: document.querySelector('.rd-tag.pro').textContent, far: rdWorld.onPro(h.width / 2, h.height - 20) }; });
+check('안 읽은 답변이 있으면 이름표가 말한다', r.t === '새 답변 ›' && !r.far, r);
+await p.mouse.click(r.x, r.y); await p.waitForTimeout(450);
+r = await p.evaluate(() => { const s = document.querySelector('.rd-sheet>div'), f = document.querySelector('#stage>div').getBoundingClientRect(); return s && { top: +((s.getBoundingClientRect().top - f.top) / f.height).toFixed(2), txt: s.textContent, unread: S.unread, route: S.route }; });
+check('프로를 누르면 답변이 덮이고 위로 10~15% 가 남는다', r && r.route === 'rd' && r.top >= .1 && r.top <= .16, r && r.top);
+check('지금 할 연습과 받은 답변이 다 있다', /지금 할 연습/.test(r.txt) && /하체는 좋아졌어요/.test(r.txt) && /그립이 훨씬/.test(r.txt) && /왼팔 많이/.test(r.txt));
+check('열면 읽음이 된다', r.unread === 0);
+await p.evaluate(() => render());
+check('읽는 중에 다시 그려져도 안 닫힌다', await p.evaluate(() => !!document.querySelector('.rd-sheet')));
+await p.click('[data-rd-cm]'); await p.waitForTimeout(150);
+check('내 스윙이랑 같이 보기', await p.evaluate(() => S.route === 'pc1'));
+await p.evaluate(() => back()); await p.waitForTimeout(100);
+check('돌아오면 읽던 창 그대로', await p.evaluate(() => S.route === 'rd' && !!document.querySelector('.rd-sheet')));
+await p.click('[data-rd-back]'); await p.waitForTimeout(150);
+r = await p.evaluate(() => { const c = document.querySelector('[data-rd-card]'), t = document.querySelector('[data-rd-p]'); return { h: c.offsetHeight, one: getComputedStyle(t).textOverflow === 'ellipsis' && t.offsetHeight < 24 }; });
+check('아래 카드는 작고 답변은 한 줄', r.h < 130 && r.one, r);
 await p.evaluate(() => { document.querySelector('[data-rd-ask]').click(); });
 check('질문하기가 진짜로 이어진다', await p.evaluate(() => !!document.querySelector('[data-ask-sheet]') || /스윙|질문/.test(document.getElementById('toastbox').textContent)), await p.textContent('#toastbox'));
 await p.evaluate(() => { __ROAD = null; jump('2a'); jump('rd'); }); await run(1);
