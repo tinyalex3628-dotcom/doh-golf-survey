@@ -12,4 +12,8 @@ const NS = { ready: () => Promise.resolve({ id: 'u-1' }), isPro: () => false, mi
   want: (id, on) => { __swings.forEach(s => { if (s.id === id) s.want_comment = on !== false; }); return Promise.resolve(); },
   people: () => Promise.resolve({}), note: () => Promise.resolve(), setName: () => Promise.resolve(''), reviews: () => Promise.resolve([]), readReview: () => Promise.resolve(),
   saveOpen: () => Promise.resolve(), refresh: () => Promise.resolve(), signOut: () => Promise.resolve(), down: () => false, named: () => true, nick: () => '주말골퍼', who: () => ({ id: 'u-1' }) };
+/* 조종판이 쓰는 두 손잡이 — 회원이 보냈다 / 프로가 확인했다 */
+window.__pvSent = on => { const w = __swings.filter(s => !s.seen_at && !s.comments.length);
+  if (on && !w.length) __swings.unshift({ id: 'n' + Date.now(), view: '정면', path: 'x', club: '7번 아이언', note: null, want_comment: false, seen_at: null, created_at: new Date().toISOString(), comments: [] });
+  if (!on) w.forEach(s => { s.seen_at = new Date().toISOString(); }); };
 window.NS = NS;

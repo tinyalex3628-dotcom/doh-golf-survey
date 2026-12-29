@@ -2,7 +2,7 @@
      python3 build_v3.py && python3 build_v3.py --preview 를 먼저 돌린다
    ① 배포본에는 탭이 안 생긴다 (꺼져 있다)
    ② 켜면 탭바가 있는 화면 전부에 홈 옆 한 칸이 생기고, 다른 다섯 칸은 그대로 눌린다
-   ③ 날이 가면 걷다가 다음 칸 앞에서 멈춘다
+   ③ 날짜로는 안 움직인다. 회원이 보내고 프로가 확인해야 한 걸음 간다
    ④ 프로가 열면 건너간다 — 회원이 딴 화면에 있었어도 들어올 때 그 순간을 본다
    ⑤ 목표가 아직 없는 회원에게는 「준비 중」으로 선다
    ⑥ 질문하기는 진짜 질문 창을 연다 */
@@ -36,17 +36,31 @@ check('여섯 칸이 다 제자리로 간다', r['홈'] === '2a' && r['연습기
 
 const from = await run(1);
 await p.evaluate(() => { __ROADSKIP = 60; roadSync(); });
-check('오래 지나도 다음 칸 앞에서 멈춘다', (await run(6)) === 6, { 처음: from });
+check('날짜만 지나서는 안 움직인다', (await run(3)) === from, from);
+/* 보내기 → 확인 → 한 걸음 */
+const line = () => p.textContent('[data-rd-l]'), btn = () => p.textContent('[data-rd-send]');
+check('처음엔 「스윙 보내기」', (await btn()) === '스윙 보내기' && /다음 목표까지/.test(await line()), await line());
+await p.click('[data-rd-send]'); await p.waitForTimeout(250);
+check('보내면 확인을 기다린다', (await btn()) === '확인 중' && /확인을 기다려요/.test(await line()) && (await run(2)) === from, await line());
+check('조종판에 스윙이 왔다고 뜬다', /스윙을 보냈어요/.test(await p.textContent('#p-in')) && (await p.textContent('#p-open')) === '스윙 확인하고 한 걸음 앞으로');
+await p.fill('#p-say', '톱 자세 좋아요'); await p.click('#p-open'); await p.waitForTimeout(250);
+check('확인하면 한 걸음 나아간다', (await run(3)) === from + 1 && (await p.textContent('.rd-pop')).startsWith('확인!한 걸음 앞으로'), await p.textContent('.rd-pop'));
+check('같이 남긴 말이 최근 답변에 뜬다', (await p.textContent('[data-rd-p]')) === '톱 자세 좋아요' && (await btn()) === '스윙 보내기' && /오늘 한 걸음 전진/.test(await line()), await line());
+await p.click('#p-two'); await p.waitForTimeout(200);
+check('두 걸음도 된다', (await run(4)) === from + 3 && /두 걸음 앞으로/.test(await p.textContent('.rd-pop i')));
+await p.evaluate(() => { __ROAD.step = 6; roadSync(); });
+check('다음 목표 바로 앞에서 멈춘다', (await run(5)) === 6);
 await p.click('[data-rd-more]');
-check('회원에게 왜 멈췄는지 말한다', /프로 확인을 기다려요/.test(await p.textContent('.rd-g.on')));
+r = await p.textContent('.rd-sheet');
+check('얼마나 왔는지 센다', /6걸음 왔어요/.test(r) && /이번 주/.test(r) && /한 걸음 남았어요/.test(r) && /스윙을 확인하고 한 걸음 앞으로 보냈어요/.test(r));
 await p.goBack(); await p.waitForTimeout(150);
 check('폰 뒤로가기로도 창만 걷힌다', await p.evaluate(() => S.route === 'rd' && !document.querySelector('.rd-sheet')));
 
-await p.evaluate(() => { jump('2a'); __ROAD.cur = 1; __ROAD.since = rdToday(); });
+await p.evaluate(() => { jump('2a'); __ROAD.cur = 1; __ROAD.step = 0; __ROAD.since = rdToday(); });
 await p.evaluate(() => jump('rd'));
 const before = await p.evaluate(() => rdWorld.at), after = await run(4);
 check('딴 화면에 있을 때 열어도 들어오면 건너간다', before === 6 && after === 7, { before, after });
-check('무엇을 통과했는지 뜬다', (await p.textContent('.rd-pop i')) === '백스윙 수정 통과이제 하체 먼저 내려오기');
+check('무엇을 통과했는지 뜬다', (await p.textContent('.rd-pop i')) === '백스윙 수정 통과다음 목표를 향해 나아가세요');
 
 await p.evaluate(() => { localStorage.setItem('ns-road-z', JSON.stringify({ cur: 0, at: 3, day: rdToday() - 2 })); __ROAD = Object.assign({}, __ROAD, { id: 'z', cur: 1 }); jump('2a'); jump('rd'); });
 const b2 = await p.evaluate(() => rdWorld.at);
@@ -76,16 +90,16 @@ await p.evaluate(() => back()); await p.waitForTimeout(100);
 check('돌아오면 읽던 창 그대로', await p.evaluate(() => S.route === 'rd' && !!document.querySelector('.rd-sheet')));
 await p.click('[data-rd-back]'); await p.waitForTimeout(150);
 r = await p.evaluate(() => { const c = document.querySelector('[data-rd-card]'), t = document.querySelector('[data-rd-p]'); return { h: c.offsetHeight, one: getComputedStyle(t).textOverflow === 'ellipsis' && t.offsetHeight < 24 }; });
-r = await p.evaluate(() => { const at = [], keep = [__ROAD.cur, __ROAD.since, window.__ROADSKIP]; window.__ROADSKIP = 0;
-  for (let c = 0; c <= __ROAD.goals.length; c++) for (const d of [0, 5, 13]) { __ROAD.cur = c; __ROAD.since = rdToday() - d; roadSync(true); for (let i = 0; i < 6; i++) rdWorld.step(.5); at.push(rdWorld.spots()); }
-  [__ROAD.cur, __ROAD.since, window.__ROADSKIP] = keep; roadSync(true); return at; });
+r = await p.evaluate(() => { const at = [], keep = [__ROAD.cur, __ROAD.step, window.__ROADSKIP]; window.__ROADSKIP = 0;
+  for (let c = 0; c <= __ROAD.goals.length; c++) for (const d of [0, 2, 4, 6]) { __ROAD.cur = c; __ROAD.step = d; roadSync(true); for (let i = 0; i < 6; i++) rdWorld.step(.5); at.push(rdWorld.spots()); }
+  [__ROAD.cur, __ROAD.step, window.__ROADSKIP] = keep; roadSync(true); return at; });
 check('프로는 늘 오른쪽 강, 큰 돌 사이에 있다', r.every(q => q.pro.side > 0 && q.pro.dry > 0 && q.pro.gap >= .29 && q.pro.gap <= .71 && q.pro.ahead > 0), r.find(q => !(q.pro.side > 0 && q.pro.dry > 0 && q.pro.gap >= .29 && q.pro.gap <= .71 && q.pro.ahead > 0)));
 check('필드 깃발은 왼쪽 물에 선다', r.every(q => q.flags.every(f => f < 0)));
 r = await p.evaluate(() => { const c = document.querySelector('[data-rd-card]'), t = document.querySelector('[data-rd-p]'); return { h: c.offsetHeight, one: getComputedStyle(t).textOverflow === 'ellipsis' && t.offsetHeight < 24 }; });
 check('아래 카드는 작고 답변은 한 줄', r.h < 130 && r.one, r);
-await p.evaluate(() => { document.querySelector('[data-rd-ask]').click(); });
+await p.click('[data-rd-say]'); await p.waitForTimeout(350); await p.click('[data-rd-ask2]');
 check('질문하기가 진짜로 이어진다', await p.evaluate(() => !!document.querySelector('[data-ask-sheet]') || /스윙|질문/.test(document.getElementById('toastbox').textContent)), await p.textContent('#toastbox'));
-await p.evaluate(() => { __ROAD = null; jump('2a'); jump('rd'); }); await run(1);
+await p.evaluate(() => { rdShut(); __ROAD = null; jump('2a'); jump('rd'); }); await run(1);
 check('목표가 없으면 준비 중', (await p.textContent('[data-rd-t]')) === '길을 만들고 있어요' && await p.evaluate(() => !document.querySelector('.rd-tag')));
 check('빠진 배선 없음', await p.evaluate(() => !window.__MISS.length), await p.evaluate(() => window.__MISS.slice(0, 4)));
 console.log('JS 오류', errs.length ? errs : '없음'); if (errs.length) bad++;

@@ -19,11 +19,13 @@ html.demo .wrap{padding:24px 20px 48px;gap:36px;align-items:flex-start}
 .ctl .open{width:100%;background:#21402F;color:#fff;border-radius:16px;min-height:62px;padding:10px 16px;font-size:18px;font-weight:800;letter-spacing:-.03em}
 .ctl .open:disabled{opacity:.45;cursor:default}
 .ctl .row{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:8px}
+.ctl .row.two{grid-template-columns:repeat(2,minmax(0,1fr))}
+.ctl .row button:disabled{opacity:.45;cursor:default}
 .ctl .row button,.ctl .add{border:1.5px solid var(--bd);border-radius:13px;font-weight:700;font-size:15px;padding:0 6px}
 .ctl .when{margin-top:10px;font-size:15px;color:var(--cs)}.ctl .when b{color:var(--ct)}
 .ctl .say{display:grid;grid-template-columns:minmax(0,1fr) 84px;gap:8px}.ctl .say button{background:#21402F;color:#fff;border-radius:11px;font-weight:700}
 .goal,.field{display:grid;gap:8px;align-items:center;padding:12px 0;border-top:1.5px solid var(--bd)}
-.goal{grid-template-columns:34px minmax(0,1fr) 76px 40px}
+.goal{grid-template-columns:34px minmax(0,1fr) 40px}
 .goal .n{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;font-weight:800;border:1.5px solid var(--bd)}
 .goal.done .n{background:var(--bd)}.goal.now .n{background:#21402F;color:#fff;border-color:#21402F}
 .goal .memo{grid-column:2/-1}
@@ -35,7 +37,7 @@ html.demo .wrap{padding:24px 20px 48px;gap:36px;align-items:flex-start}
 .ctl .add{width:100%;margin-top:4px}
 .ctl .foot{margin-top:26px;padding-top:14px;border-top:1.5px solid var(--bd);font-size:14px;color:var(--cs)}
 .ctl .foot button{color:var(--ct);font-weight:700;text-decoration:underline;text-underline-offset:3px}
-@media(min-width:660px) and (max-width:859px){ html.demo .wrap{gap:20px;padding:24px 14px 48px} .goal{grid-template-columns:34px minmax(0,1fr) 40px}.goal .memo{order:2}.goal select{order:3;grid-column:2/-1} .field{grid-template-columns:minmax(0,1fr) 40px}.field [type=date]{grid-column:1/-1} }
-@media(max-width:659px){ .ctl{width:100%;max-width:440px;display:flex;flex-direction:column} .ctl .open{order:-3}.ctl .row{order:-2}.ctl .when{order:-1;margin-bottom:22px} }
+@media(min-width:660px) and (max-width:859px){ html.demo .wrap{gap:20px;padding:24px 14px 48px} .field{grid-template-columns:minmax(0,1fr) 40px}.field [type=date]{grid-column:1/-1} }
+@media(max-width:659px){ .ctl{width:100%;max-width:440px;display:flex;flex-direction:column} .ctl .open{order:-3}.ctl .row:not(.two){order:-2}.ctl .when{order:-1;margin-bottom:22px} }
 @media(max-width:440px){ html.demo .wrap{padding:0 0 40px;gap:14px} .ctl{padding:0 16px}
   html.demo #stage>div{height:calc(100dvh - 142px) !important;min-height:560px;border-radius:0 0 26px 26px !important} }
