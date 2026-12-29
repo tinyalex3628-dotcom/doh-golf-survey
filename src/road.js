@@ -296,7 +296,7 @@ function makeRoad(host) {
   gl.setPixelRatio(Math.min(devicePixelRatio || 1, 2));
   gl.shadowMap.enabled = true; gl.shadowMap.type = THREE.PCFSoftShadowMap;
   const sc = new THREE.Scene();
-  sc.fog = new THREE.Fog(0xd9efe9, 30, 105);
+  sc.fog = new THREE.Fog(0xd9efe9, 34, 110);
   const cam = new THREE.PerspectiveCamera(52, 1, .1, 400);
   sc.add(new THREE.HemisphereLight(0xffffff, 0x86b59a, .72));
   const sun = new THREE.DirectionalLight(0xfff0d0, .62);
@@ -522,7 +522,7 @@ function makeRoad(host) {
     /* 카메라 — 뒤에서 따라가고, 「앞길 보기」면 끝까지 훑고 돌아온다 */
     const u = man.position.z / -SP; camU += (u - camU) * Math.min(1, dt * 4);
     if (lookT !== null) { lookT += dt; const far = Math.max(0, m.goals.length - camU - .35), k = lookT / (1.4 + far * .75); look = far * (k < .45 ? .5 - .5 * Math.cos(k / .45 * Math.PI) : k < .6 ? 1 : k < 1 ? .5 + .5 * Math.cos((k - .6) / .4 * Math.PI) : 0); if (k >= 1) { lookT = null; look = 0; } }
-    const z = uz(camU + look), x = cx(z); cam.position.set(cx(z + 6) * .75 + .5, 11.2, z + 11); cam.lookAt(cx(z - 10) * .8, -.6, z - 10.6);
+    const z = uz(camU + look), x = cx(z); cam.position.set(cx(z + 6) * .75 + .5, 12.97, z + 14.24); cam.lookAt(cx(z - 10) * .8, -.6, z - 10.6);
     sky.position.set(cam.position.x * .9, 0, cam.position.z); sun.target.position.set(x, 0, z - 6); sun.position.set(x - 11, 19, z + 4);
     if (W) { gl.render(sc, cam); drawTags(); } };
   const remember = () => { const m = me(); if (!m.empty) rdSeen.put(m.id, { cur: shown, at, day: rdToday() }); };
