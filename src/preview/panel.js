@@ -6,9 +6,6 @@ document.querySelector('.wrap').insertAdjacentHTML('beforeend', `<section class=
   <button class="open" id="p-open"></button>
   <div class="row"><button id="p-d1">하루 뒤</button><button id="p-d7">일주일 뒤</button><button id="p-back">한 칸 뒤로</button></div>
   <p class="when" id="p-when"></p>
-  <h3>탭 이름</h3><p>눌러보면 폰의 하단 탭과 제목이 바로 바뀝니다.</p>
-  <div class="pick" id="p-names"></div>
-  <input id="p-name" maxlength="6" aria-label="탭 이름 직접 쓰기" placeholder="직접 쓰기 (여섯 글자까지)">
   <h3>회원</h3><p>사람마다 목표와 날짜가 다릅니다. 셋 다 예시예요.</p>
   <div class="pick" id="p-who"></div>
   <h3>징검다리 칸</h3><p>순서대로 하나씩 열립니다. 잠긴 칸도 이름은 회원에게 보입니다.</p>
@@ -24,8 +21,8 @@ const KEY = 'ns-road-preview', real = rdDay(new Date());
 const nd = n => new Date(n * 864e5), iso = n => nd(n).toISOString().slice(0, 10);
 const kor = n => { const d = nd(n); return `${d.getUTCMonth() + 1}월 ${d.getUTCDate()}일 (${'일월화수목금토'[d.getUTCDay()]})`; };
 const uniso = s => { const [y, m, d] = s.split('-').map(Number); return Math.round(Date.UTC(y, m - 1, d) / 864e5); };
-const NAMES = ['나의 코스', '나의 길', '징검다리', '로드맵'], DAYS = [[7, '1주'], [14, '2주'], [21, '3주'], [28, '4주']];
-const seed = () => ({ who: 0, skip: 0, name: NAMES[0], list: [
+const DAYS = [[7, '1주'], [14, '2주'], [21, '3주'], [28, '4주']];
+const seed = () => ({ who: 0, skip: 0, list: [
   { id: 'a', name: '주말골퍼', shirt: '#ee6a4a', cur: 0, since: real - 5, goals: [
     { t: '백스윙 수정', memo: '톱에서 왼팔이 접히지 않게', d: 14 }, { t: '하체 먼저 내려오기', memo: '손보다 왼쪽 골반이 먼저', d: 14 },
     { t: '임팩트 잡기', memo: '공을 먼저 치고 땅을 치기', d: 14 }, { t: '피니시 버티기', memo: '끝까지 서서 3초', d: 7 }, { t: '드라이버 방향', memo: '페어웨이 안에 떨어뜨리기', d: 21 }],
@@ -46,14 +43,13 @@ if (!D || !Array.isArray(D.list) || !D.list.length) D = seed();
 window.claude?.hot?.snapshot?.(() => D);
 const me = () => D.list[D.who];
 /* 조종판의 값을 앱이 읽는 자리에 놓는다 — 실제로는 서버가 이 자리에 놓는다 */
-const put = () => { const m = me(); window.__ROAD = m; window.__ROADSKIP = D.skip; window.__ROADNAME = D.name; S.nick = m.name; try { localStorage.setItem(KEY, JSON.stringify(D)); } catch (e) {} };
+const put = () => { const m = me(); window.__ROAD = m; window.__ROADSKIP = D.skip; S.nick = m.name; try { localStorage.setItem(KEY, JSON.stringify(D)); } catch (e) {} };
 const see = () => { if (S.route !== 'rd') jump('rd'); const r = $('stage').getBoundingClientRect(); if (r.bottom < innerHeight * .5) scrollTo({ top: 0, behavior: 'smooth' }); };
 
 const paint = () => { const m = me(), n = m.goals.length, done = m.cur >= n, nx = m.goals[m.cur + 1];
   $('p-open').disabled = done; $('p-open').textContent = done ? '길을 다 건넜습니다' : nx ? `「${nx.t || '이름 없음'}」 칸 열어주기` : '마지막 칸 통과시키기';
   $('p-back').disabled = !m.cur; $('p-back').style.opacity = m.cur ? 1 : .45;
   $('p-when').innerHTML = `오늘을 <b>${kor(real + D.skip)}</b>로 보고 있어요${D.skip ? ` (${D.skip}일 뒤)` : ''}`;
-  $('p-names').innerHTML = NAMES.map(t => `<button data-n="${t}" aria-pressed="${t === D.name}">${t}</button>`).join('');
   $('p-who').innerHTML = D.list.map((q, i) => `<button data-w="${i}" aria-pressed="${i === D.who}">${h(q.name)}</button>`).join(''); };
 const forms = () => { const m = me();
   $('p-goals').innerHTML = m.goals.map((g, i) => `<div class="goal ${i < m.cur ? 'done' : i === m.cur ? 'now' : ''}"><span class="n">${i + 1}</span>
@@ -72,14 +68,10 @@ $('p-open').onclick = () => { const m = me(); if (m.cur >= m.goals.length) retur
 $('p-back').onclick = () => { const m = me(); if (!m.cur) return; see(); m.cur--; m.since = real + D.skip - m.goals[m.cur].d; forms(); soft(); };
 const pass = k => { see(); D.skip += k; roadNight(); soft(); const f = me().fields.find(q => q.on === rdToday()); if (f) toast('오늘은 ' + (f.at || '필드') + ' 가는 날!'); };
 $('p-d1').onclick = () => pass(1); $('p-d7').onclick = () => pass(7);
-const rename = t => { D.name = t || NAMES[0]; put(); paint(); render(); };
-$('p-names').onclick = e => { const b = e.target.closest('[data-n]'); if (b) { $('p-name').value = ''; rename(b.dataset.n); see(); } };
-$('p-name').oninput = e => rename(e.target.value.trim());
-if (!NAMES.includes(D.name)) $('p-name').value = D.name;
 $('p-who').onclick = e => { const b = e.target.closest('[data-w]'); if (b) { D.who = +b.dataset.w; full(); see(); } };
 $('p-addg').onclick = () => { me().goals.push({ t: '새 목표', memo: '', d: 14 }); full(); };
 $('p-addf').onclick = () => { me().fields.push({ on: rdToday() + 14, at: '필드' }); full(); };
-$('p-reset').onclick = () => { D = seed(); $('p-name').value = ''; full(); render(); scrollTo({ top: 0 }); };
+$('p-reset').onclick = () => { D = seed(); full(); render(); scrollTo({ top: 0 }); };
 const ctl = document.querySelector('.ctl');
 ctl.addEventListener('input', e => { const { g, f, k } = e.target.dataset, v = e.target.value; if (g !== undefined) me().goals[g][k] = k === 'd' ? +v : v;
   else if (f !== undefined) { if (k === 'on') { if (!v) return; me().fields[f].on = uniso(v); } else me().fields[f].at = v; } else return; soft(); });

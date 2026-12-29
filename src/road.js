@@ -10,7 +10,7 @@
    자료: window.__ROAD = { id, cur, since, goals:[{t, memo, d}], fields:[{on, at}] }
          since · on 은 「1970년부터 며칠째」 숫자다. 없으면 「준비 중」으로 선다.
    3D 그림은 three.js 가 그린다. 이 화면에 처음 들어올 때만 불러온다. */
-const roadName = () => window.__ROADNAME || '나의 코스';
+const roadName = () => '나의 코스';
 const roadOn = () => SHELF.road.on;
 
 /* ── 날짜 ── */
