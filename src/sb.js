@@ -228,7 +228,7 @@ const NS = (() => {
     let q = c.from('reviews')
       .select('id,owner,month,stats,theme,picks,photos,pro_line,created_at,read_at');
     if (!everyone) q = q.eq('owner', u.id);
-    const r = await q
+    const r = await q.order('month', { ascending: false }).limit(400);
     return r.error ? [] : (r.data || []);
   }
 
@@ -315,6 +315,19 @@ const NS = (() => {
     return me;
   }
 
+  /* 이 기기에서만 나간다. 기본값(global)은 다른 폰의 로그인까지 다 끊는다. */
+  async function signOut() {
+    const c = client();
+    if (!c) throw new Error('offline');
+    const r = await c.auth.signOut({ scope: 'local' });
+    if (r.error) {
+      // 서버가 답을 못 해도 기기의 로그인은 지워지는 경우가 있다 — 남아 있을 때만 실패다
+      const g = await c.auth.getSession();
+      if (g.data && g.data.session) throw r.error;
+    }
+    me = null; pro = false; nickname = null;
+  }
+
   /* 한마디 요청 표시 — CRM 이 「답 기다림」과 「그냥 올림」을 가른다 */
   async function want(swingId) {
     const c = client();
@@ -367,7 +380,7 @@ const NS = (() => {
     setName, setPlan, setResearch, note, want, wipe,
     reviews, sendReview, readReview,
     saveOpen, refresh,
-    signUp, signIn,
+    signUp, signIn, signOut,
     nick: () => nickname,
     named: () => !!(me && !me.is_anonymous),
     who: () => me,

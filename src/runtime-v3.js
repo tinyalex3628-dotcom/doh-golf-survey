@@ -16,7 +16,7 @@ const GROUPS = [
   ['스윙분석 엔진',   ['sw', 'e1', 'e2', 'e3']],
   ['영상 분석',      ['08', '11', 'cg']],
   ['프로와 비교',    ['12', '13']],
-  ['구독',          ['fx', 'cx', '17', '18', '19', 'cp', 'cs', 'tm']],
+  ['사전 · 구독',    ['16', 'fx', 'cx', '17', '18', '19', 'cp', 'cs', 'tm']],
   ['구독 결제',      ['22', '23', '24']],
   ['피드백 도착',    ['6d']],
 ];
@@ -1393,8 +1393,8 @@ function applyFresh() {
   }
 
   /* 홈 바로가기 — 「구독 안내」는 여기서 제일 덜 누르는 칸이다.
-     안내라는 말을 떼면 나머지 둘(스윙 분석 · 프로와 비교)과
-     길이가 맞아 눈이 한 번에 읽는다. */
+     안내라는 말을 떼면 나머지 셋(스윙 분석 · 프로와 비교 · 골프 사전)과
+     길이가 맞아 눈이 한 번에 넷을 읽는다. */
   if (S.route === '2a') {
     const subTile = byText('구독 안내')[0];
     if (subTile) subTile.textContent = '구독';
@@ -1973,7 +1973,9 @@ function restoreScroll() {
   if (b) b.scrollTop = y;
 }
 
-function go(id) { keepScroll(); S.hist.push(S.route); S.route = id; render(); }
+function go(id) {
+  if (shelved(id)) return toast('지금은 쓰지 않는 기능이에요');   // shelf.js 에서 꺼둔 화면
+  keepScroll(); S.hist.push(S.route); S.route = id; render(); }
 /* 결과지는 로딩 화면을 거쳐 들어간다 */
 function goResult(id) { S.viaLoading = id; go('r5'); }
 function jump(id) { keepScroll(); S.hist = []; S.route = id; render(); }
@@ -2083,6 +2085,7 @@ function render() {
   layer('등급 표시', applyPlanMarks);
   layer('내 사실', applyMyFacts);
   layer('잠금', applyLock);
+  layer('보관함', applyShelf);      // 꺼둔 기능의 입구를 걷는다 (shelf.js)
   layer('터치 영역', applyHits);
   layer('범례', renderLegend);
 }
@@ -3182,6 +3185,32 @@ function tmQuit() {
   tap(el, () => quitSheet(signed));
 }
 
+/* 이 기기에 남은 영상을 비운다. VAULT 는 최상위 const 라 window.VAULT 로는
+   안 잡힌다 — 그걸 보고 있던 탓에 탈퇴해도 기기 영상이 그대로 남았었다. */
+const clearVault = () => VAULT.clear().catch(() => {});
+
+/* 로그아웃 — 서버 연결을 끊고 이 기기에 남은 것도 비운다.
+   안 비우면 다음에 로그인한 사람 갤러리에 앞사람 영상이 섞이고, 아직 안 간
+   영상은 그 사람 이름으로 올라간다.
+   계정이 없는 사람은 나가면 돌아올 길이 없다 — 계정부터 만들게 한다. */
+function logoutSheet() {
+  if (!window.NS || NS.down()) return toast('서버에 연결되지 않아 지금은 할 수 없어요');
+  if (!NS.named()) { toast('계정을 먼저 만들어주세요 · 그래야 다시 들어올 수 있어요'); return joinSheet(); }
+  const left = (window.__SWINGS || []).filter(r => !r.remote && !r.sent).length;
+  confirmSheet('로그아웃할까요?', left
+    ? '아직 프로에게 안 간 영상이 <b>' + left + '개</b> 있어요. 지금 나가면 그 영상은 사라져요.'
+    : '다시 로그인하면 기록과 리포트는 그대로 있어요.',
+    left ? '지우고 로그아웃' : '로그아웃', () => {
+      NS.signOut().then(clearVault).then(() => {
+        try { localStorage.removeItem('ns-open'); } catch (e) {}
+        toast('로그아웃 되었어요');
+        setTimeout(() => location.reload(), 900);
+      }).catch(e => toast('로그아웃하지 못했어요 · ' + ((e && e.message) || '잠시 뒤 다시 해주세요')));
+    });
+}
+
+const openLink = url => window.open(url, '_blank', 'noopener');
+
 function quitSheet(signed) {
   const old = document.getElementById('quit');
   if (old) old.remove();
@@ -3227,7 +3256,7 @@ function quitSheet(signed) {
       toast('탈퇴했어요 · 그동안 감사했습니다');
       setTimeout(() => location.reload(), 1200);
     };
-    const wipeLocal = () => (window.VAULT ? VAULT.clear().catch(() => {}) : Promise.resolve());
+    const wipeLocal = clearVault;
     if (!window.NS || NS.down()) return wipeLocal().then(done);
     NS.wipe()
       .then(() => wipeLocal())
@@ -3260,6 +3289,7 @@ const WIRE = {
     onGroup({
       'AI · 업로드 · 갤러리': () => go('03'),
       '나란히 보기':        goCompare,
+      '용어 찾아보기':      () => go('16'),
       '혜택 · 결제':        () => go('17'),
     });
     root().querySelectorAll('[data-bell]').forEach(b => tap(b, () => go('nt')));
@@ -4045,11 +4075,10 @@ const WIRE = {
     onRow('쿠폰함', () => go('cp'));
     onRow('구독 안내', () => go('17'));
     onRow('오프라인 레슨 예약', () => go('19'));
+    onRow('골프 사전', () => go('16'));
     onRow('1:1 문의', () => go('cs'));
     onRow('설정', () => go('2e'));
-    onText('로그아웃 · v2.4.1', () => confirmSheet('로그아웃할까요?',
-      '다시 로그인하면 기록과 리포트는 그대로 있어요.', '로그아웃',
-      () => toast('로그아웃 되었어요')));
+    onText('로그아웃 · v2.4.1', logoutSheet);
   },
 
   '2e'() {
@@ -4084,10 +4113,11 @@ const WIRE = {
       '한마디': () => (S.acct === 'new' && S.cm !== 'arrived')
         ? toast('아직 받은 한마디가 없어요') : go('pc1'),
     });
-    // 퀵메뉴 3칸은 grid 하나에 들어 있다. 층수로 올라가면 격자를 통째로 잡아
-    // 첫 칸만 살고 나머지가 죽는다 → 칸의 '면'까지만 올라간다.
+    // 퀵메뉴 4칸은 grid 하나에 들어 있다. 층수로 올라가면 격자를 통째로 잡아
+    // 첫 칸(골프 사전)만 살고 나머지 셋이 죽는다 → 칸의 '면'까지만 올라간다.
     onGroup({
-      '유튜브':    () => toast('youtube.com/@Hyeong_golf 로 연결돼요'),
+      '골프 사전': () => go('16'),
+      '유튜브':    () => openLink('https://www.youtube.com/@Hyeong_golf'),
       '구독 안내': () => go('17'),
       '문의':      () => go('cs'),
     });
@@ -4432,6 +4462,13 @@ const WIRE = {
 
 
 
+  '16'() {
+    selectGroup(['전체', '스윙 동작', '장비', '규칙'], ON);
+    ['임팩트', '릴리즈', '템포', '레깅 (래그)', '캐스팅', '스웨이', '스윙 플레인'].forEach(t =>
+      onCard(t, 2, () => toast('"' + t + '" 상세는 준비 중이에요')));
+    onText('용어 검색', () => toast('검색은 준비 중이에요'));
+  },
+
   /* ── 못 쓰는 등급이 '이게 뭔지' 알아보는 두 장 ────────────────────
      끝에 실물(예시)과 가격을 나란히 둔다. 궁금 → 실물 → 가격 순서다. */
   fx() {
@@ -4500,9 +4537,9 @@ const WIRE = {
 
   '19'() {
     onGroup({
-      '유튜브':     () => toast('youtube.com/@Hyeong_golf 로 연결돼요'),
-      '인스타그램': () => toast('instagram.com/hyeong_golf 로 연결돼요'),
-      '블로그':     () => toast('blog.naver.com/alex3628 로 연결돼요'),
+      '유튜브':     () => openLink('https://www.youtube.com/@Hyeong_golf'),
+      '인스타그램': () => openLink('https://www.instagram.com/hyeong_golf'),
+      '블로그':     () => openLink('https://blog.naver.com/alex3628'),
     });
     const SHOPS = ['서초 TPZ', '판교 TPZ', '양재 TPZ', '남영골프클럽', '숏게임힐스'];
     onGroup(Object.fromEntries(SHOPS.map(t =>

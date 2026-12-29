@@ -14,7 +14,7 @@ cp nextswing-v3.html    ../docs/index.html
 cp nextswing-admin.html ../docs/admin.html
 ```
 
-두 HTML은 폰트·CSS·JS·54개 화면을 통째로 담은 단일 파일이다. 외부 요청이 없다
+두 HTML은 폰트·CSS·JS·55개 화면을 통째로 담은 단일 파일이다. 외부 요청이 없다
 (Supabase 만 예외). Vercel 은 `docs/` 를 그대로 서빙한다 — 빌드 명령은 `echo static`.
 
 > `vercel.json` 에 주석 키(`"//"`)를 넣으면 **배포가 깨진다**. JSON 스키마 검사에
@@ -31,10 +31,11 @@ cp nextswing-admin.html ../docs/admin.html
 | `admin-crm.js` | 회원 명부(상태·등급) + 주간 지표 다섯 + CSV — 전부 서버 데이터에서 계산 |
 | `admin-review.js` | 월간 요약 — 숫자·반복 주제는 기계가 세고, 마지막 한 줄은 프로가 쓴다 |
 | `admin-runtime.js` | 관리자 나머지 화면(아직 설계도) |
+| `shelf.js` | **보관함** — 꺼둔 기능의 스위치. 되살리는 법은 `SHELF.md` |
 | `sb.js` | 서버 층. 회원 앱과 관리자가 **같은 파일**을 쓴다 |
 | `vault.js` | 기기 보관함(IndexedDB). 영상은 여기 먼저 들어가고 그다음 서버로 |
 | `beta-gate.js` | 첫 진입 베타 안내 두 장 + 상시 「베타」 표식 |
-| `screens-v3.json` | 54개 화면 HTML (파이썬 생성기들이 만든 것) |
+| `screens-v3.json` | 55개 화면 HTML (파이썬 생성기들이 만든 것) |
 | `font_patch_beta.py` | 한글 글리프 부분집합. 새 한글 문구를 많이 넣었으면 다시 돌린다 |
 | `swbuild/`, `engine/` | **스윙 분석 엔진 정본 — 절대 수정 금지** (아래) |
 
@@ -48,7 +49,7 @@ cp nextswing-admin.html ../docs/admin.html
 ## 설계 원칙 두 가지
 
 **① 화면은 아무것도 기억하지 않는다.**
-54개 화면 HTML 에는 설계 때 넣은 예시 인물의 기록이 곳곳에 박혀 있다.
+55개 화면 HTML 에는 설계 때 넣은 예시 인물의 기록이 곳곳에 박혀 있다.
 사실의 전부는 상태(`S`)와 보관함과 서버다. `applyMyFacts()` 가 매 렌더마다
 그 사실을 화면에 찍는다. 화면마다 지우러 다니면 반드시 하나를 빠뜨린다.
 
@@ -61,7 +62,7 @@ cp nextswing-admin.html ../docs/admin.html
 `render()` 의 층 순서 — 앞 층이 만든 것을 뒤 층이 지울 수 있다:
 
 ```
-공통 배선 → 화면 배선 → 등급 표시(applyFresh 포함) → 내 사실 → 잠금 → 터치 영역 → 범례
+공통 배선 → 화면 배선 → 등급 표시(applyFresh 포함) → 내 사실 → 잠금 → 보관함 → 터치 영역 → 범례
 ```
 
 각 층은 try/catch 로 감싸져 있다. 한 층이 터져도 다음 층은 돈다 —
@@ -82,7 +83,7 @@ cp nextswing-admin.html ../docs/admin.html
 cd src && python3 build_v3.py && python3 build_admin.py
 node test/_arrive.mjs         # 프로 한마디가 회원에게 닿는가 (7단계)
 node test/_xshot.mjs          # 관리자 영상 캡처 — 다른 출처 / 확대 / 선
-node test/_beta_overlap.mjs   # 54개 화면 전수 — JS 오류·「베타」표식 겹침
+node test/_beta_overlap.mjs   # 55개 화면 전수 — JS 오류·「베타」표식 겹침
 node test/_gallery_remote.mjs # 폰을 바꿔도 갤러리가 서버에서 보이는가
 node test/_home_hero.mjs      # 홈 첫 화면이 한마디 한 바퀴를 따라가는가
 node test/_shots.mjs          # 프로가 붙인 사진 — 글이 먼저 · 스크롤 없이 · 눌러서 크게
@@ -93,6 +94,7 @@ node test/_crm_stats.mjs      # 주간 지표 다섯 — 주 경계 · 지난주
 node test/_quit.mjs           # 회원 탈퇴 — 관문 두 개 · 서버·기기 다 지움 · 실패 되돌림
 node test/_review.mjs         # 월간 요약 — 셈 · 한 줄 없이 못 보냄 · 회원 수신
 node test/_practice.mjs       # 연습기록 — 달력이 스크롤 없이 보이는가
+node test/_shelf.mjs          # 보관함 — 꺼둔 기능의 입구가 없는가 · 켜면 그대로 돌아오는가 · 로그아웃
 node test/_gallery.mjs        # 갤러리 — 날짜 묶음 · 필터 칩 · 클럽이 끝까지 가는가
 ```
 

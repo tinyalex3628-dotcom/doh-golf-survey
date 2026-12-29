@@ -115,8 +115,12 @@ const failed = await p.evaluate(() => ({
   스윙남음: (window.__SWINGS || []).length,
 }));
 
-// ⑤ 제대로 지워진다
-await p.evaluate(() => { window.__FAIL = false; });
+// ⑤ 제대로 지워진다 — 기기에 진짜 영상을 하나 넣어두고 그것까지 없어지는지 본다
+const kept = await p.evaluate(async () => {
+  window.__FAIL = false;
+  await VAULT.add(new File(['x'], 'a.mp4', { type: 'video/mp4' }), '정면', null);
+  return (await VAULT.list()).length;
+});
 await p.click('[data-q-go]');
 await p.waitForTimeout(900);
 const done = await p.evaluate(() => ({
@@ -131,6 +135,9 @@ const before = navs;
 await p.waitForTimeout(1400);          // 새로고침은 1.2초 뒤에 걸린다
 const reloaded = navs - before;
 
+const vault = await p.evaluate(async () => (await VAULT.list()).length);
+console.log('⑤ 기기 영상  ', kept, '→', vault);
+if (!kept || vault) { console.log('실패 — 기기에 영상이 남았다'); process.exitCode = 1; }
 console.log('① 입구      ', JSON.stringify(entry));
 console.log('② 시트      ', JSON.stringify(sheet));
 console.log('③ 닉네임 틀림', JSON.stringify(wrong));

@@ -24,6 +24,8 @@ vault = open(os.path.join(HERE, 'vault.js'), encoding='utf-8').read()
 # CDN 을 못 쓰는 자리(아티팩트)가 있어 통째로 싣는다.
 sb_lib = open(os.path.join(HERE, 'supabase-umd.js'), encoding='utf-8').read()
 sb_app = open(os.path.join(HERE, 'sb.js'), encoding='utf-8').read()
+# 보관함 — 꺼둔 기능의 스위치. 런타임이 첫 화면을 그리기 전에 있어야 한다
+shelf = open(os.path.join(HERE, 'shelf.js'), encoding='utf-8').read()
 runtime = open(os.path.join(HERE, 'runtime-v3.js'), encoding='utf-8').read()
 # 여는 화면 — 오늘의 한 장. 런타임의 quota()·S 를 쓰므로 런타임 뒤에 실린다
 opening = open(os.path.join(HERE, 'opening.js'), encoding='utf-8').read()
@@ -599,6 +601,9 @@ window.__PRACTICE = {json.dumps(practice_data, ensure_ascii=False)};
 </script>
 <script>
 {vault}
+</script>
+<script>
+{shelf}
 </script>
 <script>
 {runtime}
