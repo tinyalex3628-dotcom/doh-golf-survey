@@ -19,7 +19,7 @@ function inAskSeen(s) {
   <div class="as-card">
     <span class="as-t">${esc(inName(s.owner))}님에게 「확인했습니다」를 보낼까요?</span>
     <p class="as-p">보내면 회원 앱에 <b>「이도형 프로가 확인했어요」</b>가 바로 뜹니다.
-      한마디는 나중에 쓰셔도 돼요 — 답이 언제 갈지는 약속하지 않습니다.</p>
+      답변은 나중에 쓰셔도 돼요 — 답이 언제 갈지는 약속하지 않습니다.</p>
     <button class="as-go" type="button" data-as-yes>확인했다고 알리고 열기</button>
     <button class="as-alt" type="button" data-as-no>알리지 않고 보기</button>
   </div>`;
@@ -160,7 +160,7 @@ function inRow(s, on) {
     <span style="display:flex;align-items:center;gap:6px">
       <span style="font-size:10.5px;font-weight:600;color:var(--ns-ink2);background:var(--ns-sand);
         border-radius:6px;padding:2px 7px">${esc(s.view)}</span>
-      ${c ? `<span style="font-size:10.5px;font-weight:700;color:var(--ns-green)">한마디 ${c}</span>`
+      ${c ? `<span style="font-size:10.5px;font-weight:700;color:var(--ns-green)">답변 ${c}</span>`
         : s.want_comment
           ? `<span style="font-size:10.5px;font-weight:700;color:var(--ns-bronze)">답 기다림</span>`
           : `<span style="font-size:10.5px;font-weight:600;color:var(--ns-ink3)">새 스윙</span>`}
@@ -242,10 +242,11 @@ function inDetail() {
     </div>
     ${s.note ? `<div style="flex:none;margin:14px 20px 0;padding:12px 14px;border-radius:11px;
       background:var(--ns-sand);font-size:12.5px;line-height:1.7;color:var(--ns-ink2);
-      white-space:pre-wrap">${esc(s.note)}</div>` : ''}
+      white-space:pre-wrap"><b style="display:block;font-size:11px;color:var(--ns-ink3);
+      margin-bottom:3px">${s.want_comment ? '회원 질문' : '회원 메모'}</b>${esc(s.note)}</div>` : ''}
     <div style="flex:none;padding:14px 20px 20px;display:flex;flex-direction:column;gap:9px">
-      <span style="font-size:12px;font-weight:700;color:var(--ns-ink2)">프로 한마디</span>
-      <textarea data-in-txt rows="6" placeholder="이 스윙에 대해 한마디 남겨주세요"
+      <span style="font-size:12px;font-weight:700;color:var(--ns-ink2)">프로 답변</span>
+      <textarea data-in-txt rows="6" placeholder="이 스윙에 답변을 남겨주세요"
         style="width:100%;padding:13px 14px;border:1px solid var(--ns-line);border-radius:11px;
         background:var(--ns-card);font-family:inherit;font-size:13px;line-height:1.75;
         color:var(--ns-ink);resize:vertical">${esc(IN.draft[s.id] || '')}</textarea>
@@ -620,7 +621,7 @@ function inWire() {
     if (!s) return;
     const body = (IN.draft[s.id] || '').trim();
     const shots = IN.photos[s.id] || [];
-    if (!body && !shots.length) return toast('한마디나 사진을 넣어주세요');
+    if (!body && !shots.length) return toast('답변이나 사진을 넣어주세요');
     NS.comment(s.id, body || '(사진)', shots).then(() => {
       IN.draft[s.id] = ''; IN.photos[s.id] = [];
       toast(inName(s.owner) + '님에게 보냈어요');

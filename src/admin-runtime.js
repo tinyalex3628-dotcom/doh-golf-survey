@@ -29,7 +29,7 @@ const S = {
   card: null,          // 회원 카드로 연 사람 (요청과 별개로 열 수 있다)
   mark: null,          // 장면 편집 중 {qid, at, i}
   tool: '#C0392B',
-  open: {},            // 펼쳐 본 지난 한마디
+  open: {},            // 펼쳐 본 지난 답변
 };
 
 const $ = s => document.querySelector(s);
@@ -209,14 +209,14 @@ function memo(q, side) {
     </div>
     ${side ? `<div style="padding-top:4px;display:flex;flex-direction:column;gap:5px">
       <span style="font-size:${z(9.5, 10.5)}px;font-weight:700;letter-spacing:.14em;
-        color:var(--ns-ink3)">이번 달 한마디</span>
+        color:var(--ns-ink3)">이번 달 답변</span>
       <span style="font-size:${z(12, 13)}px;font-weight:600;color:var(--ns-ink2)">
         ${m.quota[0]}/${m.quota[1]}회 썼어요</span></div>` : ''}
   </div>`;
 }
 
 /* 이 화면의 심장 — 내가 이 사람에게 지금까지 뭐라고 했는지.
-   프로가 쓰는 한마디는 실제로 서너 문단이다. 잘라 놓으면 매번 눌러서 열어야 하고,
+   프로가 쓰는 답변은 실제로 서너 문단이다. 잘라 놓으면 매번 눌러서 열어야 하고,
    그러면 안 읽고 쓰게 된다. 통째로 보여주고 칸이 스크롤되게 한다. */
 function history(q) {
   const m = mem(q);
@@ -243,7 +243,7 @@ function history(q) {
         <span style="font-size:${z(13.5, 16)}px;font-weight:700;color:var(--ns-ink)">${esc(m.name)}
           <span style="font-size:${z(11, 12.5)}px;font-weight:500;color:var(--ns-ink3)">${esc(m.real)}</span></span>
         <span style="font-size:${z(11, 12.5)}px;font-weight:500;color:var(--ns-ink3)">
-          ${esc(m.plan)} · ${m.months}개월째 · 한마디 ${m.quota[0]}/${m.quota[1]}회</span></span></div>
+          ${esc(m.plan)} · ${m.months}개월째 · 답변 ${m.quota[0]}/${m.quota[1]}회</span></span></div>
     <div style="display:flex;gap:${z(10, 14)}px;background:var(--ns-sand);border-radius:11px;
       padding:${z(11, 13)}px ${z(12, 15)}px">
       ${fact('처음 온 날', esc(m.join), '가입')}
@@ -264,7 +264,7 @@ function history(q) {
       </div>`
     : `<div style="background:var(--ns-sand);border-radius:11px;padding:${z(11, 14)}px ${z(12, 15)}px;
         font-size:${z(11.5, 13)}px;font-weight:500;color:var(--ns-ink3);line-height:1.7">
-        정기 피드백을 안 받는 등급이에요. 이번 한마디가 이 사람이 받는 전부입니다.</div>`;
+        정기 피드백을 안 받는 등급이에요. 이번 답변이 이 사람이 받는 전부입니다.</div>`;
 
   /* 다섯 개를 통째로 펼쳐 놓으면 스크롤만 길어져서 오히려 안 읽는다.
      첫 두 줄만 보이고, 필요한 것만 눌러서 연다. */
@@ -311,7 +311,7 @@ function history(q) {
 
   return `<div style="display:flex;flex-direction:column;gap:${z(16, 20)}px">
     ${who}
-    ${box('이번 달 한마디를 쓰고 있나', usageBar(m, 1))}
+    ${box('이번 달 답변을 쓰고 있나', usageBar(m, 1))}
     ${box('지금 하는 것', prog)}
     ${box(`내가 지난번에 한 말 ${m.past.length}개`,
       `<div style="display:flex;flex-direction:column;gap:${z(8, 10)}px">${past}</div>`)}
@@ -664,7 +664,7 @@ function pageHome() {
         <div style="display:flex;align-items:baseline;gap:9px">
           <span style="font-size:15px;font-weight:700;color:var(--ns-ink)">먼저 연락할 사람</span>
           <span style="font-size:12px;font-weight:500;color:var(--ns-ink3)">
-            돈은 내는데 이번 달 한마디를 한 번도 안 썼어요</span></div>
+            돈은 내는데 이번 달 답변을 한 번도 안 썼어요</span></div>
         <div style="background:var(--ns-card);border:1px solid var(--ns-line);border-radius:13px;
           overflow:hidden">
           ${sleeping().map(([id, m]) => `<div data-mem="${id}" style="display:flex;align-items:center;
@@ -750,7 +750,7 @@ function pageStats() {
           ${big('평균 답변까지', S1.avgH + '시간', '빠를수록 다음 달에 또 올립니다')}
           ${big('돌려준 횟수', (S1.keep.all - S1.keep.hit) + '회',
             '48시간을 넘겨 횟수를 반환한 건')}
-          ${big('한마디 소진율', Math.round(S1.cmUsed / S1.cmGiven * 100) + '%',
+          ${big('답변 소진율', Math.round(S1.cmUsed / S1.cmGiven * 100) + '%',
             `준 ${S1.cmGiven}회 중 ${S1.cmUsed}회 씀`)}
         </div>`)}
 
@@ -791,8 +791,8 @@ function pageStats() {
    순서는 최신 등록순 — 새로 온 사람이 맨 위다. */
 const TIERS = [
   ['무료', '결제로 넘어올 사람들'],
-  ['Basic', '프로 한마디 월 2회'],
-  ['Coaching', '프로 한마디 월 5회'],
+  ['Basic', '프로 답변 월 2회'],
+  ['Coaching', '프로 답변 월 5회'],
   ['Elite', '정기 피드백 + 월 6회'],
 ];
 const byJoin = arr => arr.slice().sort((a, b) => b[1].join.localeCompare(a[1].join));
@@ -909,7 +909,7 @@ function pageMembers() {
                letter-spacing:.06em;color:var(--ns-ink3)">
                <span style="flex:none;width:40px"></span><span style="flex:2">회원</span>
                <span style="flex:1">지금 하는 것</span>
-               <span style="flex:none;width:190px">이번 달 한마디를 쓰고 있나</span>
+               <span style="flex:none;width:190px">이번 달 답변을 쓰고 있나</span>
                <span style="flex:none;width:104px;text-align:right">기다리는 것</span>
              </div>${rows}</div>
            <span style="font-size:12px;font-weight:500;color:var(--ns-ink3);line-height:1.7">
@@ -1213,7 +1213,7 @@ function renderMO() {
           ${shots(q.id).length ? `<div style="display:flex;gap:7px">${shots(q.id).map((x, i) => shotChip(x, i, 1)).join('')}</div>` : ''}
         </div>
         <span style="font-size:11.5px;font-weight:500;color:var(--ns-ink3);line-height:1.6">
-          회원 앱에 바로 뜨고, 알림도 함께 갑니다. 이번 달 ${esc(m.name)} 님 한마디는
+          회원 앱에 바로 뜨고, 알림도 함께 갑니다. 이번 달 ${esc(m.name)} 님 답변은
           ${m.quota[0] + 1}/${m.quota[1]}회가 됐어요.</span>
         <span data-next style="text-align:center;font-size:13.5px;font-weight:600;color:#FFF;
           background:var(--ns-green);border-radius:11px;padding:13px;cursor:pointer">
@@ -1294,8 +1294,8 @@ function renderMark() {
    머리(이름 · 지금 상태 · 할 수 있는 것)만 늘 붙여 두고,
    나머지는 부제목으로 갈라서 필요한 것만 연다. */
 /* 세 번째 칸은 모바일용 짧은 이름이다. 폰에서 한 칸이 72px 밖에 안 되는데
-   `한마디 · 피드백` 을 그대로 쓰면 `한마디 · …` 로 잘려서 뭘 누르는지 모른다. */
-const MTABS = [['sum', '요약'], ['act', '활동'], ['cm', '한마디 · 피드백', '한마디'],
+   `답변 · 피드백` 을 그대로 쓰면 `답변 · …` 로 잘려서 뭘 누르는지 모른다. */
+const MTABS = [['sum', '요약'], ['act', '활동'], ['cm', '답변 · 피드백', '답변'],
                ['pay', '결제'], ['memo', '내 메모', '메모']];
 
 function pageMember() {
@@ -1366,7 +1366,7 @@ function pageMember() {
       ${open ? `<span data-cardgo="${open.id}" style="${B() ? '' : 'flex:1;text-align:center;'}
         font-size:${z(12.5, 13)}px;font-weight:700;color:#FFF;
         background:var(--ns-green);border-radius:10px;padding:11px 18px;cursor:pointer">
-        한마디 쓰러 가기</span>` : ''}
+        답변 쓰러 가기</span>` : ''}
       <span data-poke style="${B() ? '' : 'flex:1;text-align:center;'}
         font-size:${z(12.5, 13)}px;font-weight:600;color:var(--ns-ink2);
         border:1px solid var(--ns-line);background:var(--ns-card);border-radius:10px;
@@ -1412,9 +1412,9 @@ function pageMember() {
   const lastCm = m.past.length
     ? sect('내가 마지막으로 한 말', esc(m.past[0].d), cmCard(m.past[0], 0)
         + `<span data-mtab="cm" style="align-self:flex-start;font-size:12px;font-weight:700;
-            color:var(--ns-green);cursor:pointer;padding-top:2px">한마디 ${m.past.length}개 전부 보기 ›</span>`)
+            color:var(--ns-green);cursor:pointer;padding-top:2px">답변 ${m.past.length}개 전부 보기 ›</span>`)
     : '';
-  const sum = `${sect('이번 달 한마디를 쓰고 있나', '',
+  const sum = `${sect('이번 달 답변을 쓰고 있나', '',
       card(`<div style="padding:18px">${usageBar(m, 1)}</div>`))}
     ${sect('언제부터 · 얼마를 냈나', '', paySum)}
     ${lastCm}`;
@@ -1436,7 +1436,7 @@ function pageMember() {
       }).join('')}
     </div>
     <div style="border-top:1px solid #F2ECE2;padding-top:13px;display:flex;flex-direction:column;gap:7px">
-      ${[['연습한 날', 1, '일'], ['올린 영상', 2, '개'], ['쓴 한마디', 3, '회'], ['앱을 연 날', 4, '일']]
+      ${[['연습한 날', 1, '일'], ['올린 영상', 2, '개'], ['쓴 답변', 3, '회'], ['앱을 연 날', 4, '일']]
         .map(([lab, ix, unit]) => `<div style="display:flex;align-items:center;gap:8px">
           <span style="flex:none;width:${z(62, 76)}px;font-size:11.5px;font-weight:600;
             color:var(--ns-ink3)">${lab}</span>
@@ -1458,11 +1458,11 @@ function pageMember() {
   const act = `${sect('달마다 얼마나 썼나', '연습한 날이 뚝 떨어지면 빨강입니다', bars)}
     ${sect('올린 스윙', m.vids.length + '개 · 마지막 ' + esc(m.lastUp), vids)}`;
 
-  /* ── 한마디 · 피드백 ── */
+  /* ── 답변 · 피드백 ── */
   const past = m.past.length
     ? `<div style="display:flex;flex-direction:column;gap:10px">${m.past.map(cmCard).join('')}</div>`
     : card(`<div style="padding:22px;text-align:center;font-size:12.5px;font-weight:500;
-        color:var(--ns-ink3);line-height:1.7">아직 한마디를 보낸 적이 없어요.<br>
+        color:var(--ns-ink3);line-height:1.7">아직 답변을 보낸 적이 없어요.<br>
         이 사람에게 첫 말이 무엇이 될지가 남습니다.</div>`);
   const fbRows = fbs.length ? card(fbs.map((x, i) => `<div style="display:flex;align-items:center;gap:14px;
     padding:13px 18px;${i === fbs.length - 1 ? '' : 'border-bottom:1px solid #F2ECE2'}">
@@ -1472,8 +1472,8 @@ function pageMember() {
     <span style="flex:none;font-size:11.5px;font-weight:500;color:var(--ns-ink3);
       font-family:var(--font-num)">${esc(x[1])}</span></div>`).join(''))
     : card(`<div style="padding:20px;text-align:center;font-size:12.5px;font-weight:500;color:var(--ns-ink3);
-        line-height:1.7">정기 피드백을 안 받는 등급이에요.<br>프로 한마디가 이 사람이 받는 전부입니다.</div>`);
-  const cm = `${sect('내가 달아준 한마디', m.past.length + '개', past)}
+        line-height:1.7">정기 피드백을 안 받는 등급이에요.<br>프로 답변이 이 사람이 받는 전부입니다.</div>`);
+  const cm = `${sect('내가 달아준 답변', m.past.length + '개', past)}
     ${sect('정기 피드백', fbs.length ? fbs.length + '개' : '', fbRows)}`;
 
   /* ── 결제 ── */

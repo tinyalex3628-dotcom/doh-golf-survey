@@ -1,7 +1,7 @@
 /* 홈 첫 화면이 Coaching 회원의 지금 상태를 보여주는가.
    전에는 몇 개를 올리든 「스윙 올리기」 카드가 계속 박혀 있었다.
 
-   한 바퀴: 안 올림 → 올림 → 한마디 요청 → 도착 → 읽음 */
+   한 바퀴: 안 올림 → 올림 → 질문 보냄 → 도착 → 읽음 */
 import { chromium } from 'playwright-core';
 import http from 'node:http';
 import fs from 'node:fs';
@@ -104,7 +104,7 @@ const day = n => new Date(Date.now() - n * 864e5).toISOString();
 // ① 아직 한 개도 안 올림
 const s1 = await hero();
 
-// ② 스윙을 올렸다 — 오늘 2개. 「오늘 올렸어요 → 한마디 요청」이 돼야 한다
+// ② 스윙을 올렸다 — 오늘 2개. 「오늘 올렸어요 → 질문 보냄」이 돼야 한다
 await p.evaluate(async () => {
   window.__SW = [
     { id: 'rw-1', view: '정면', path: 'a', size: 10, note: null, want_comment: false,
@@ -117,15 +117,17 @@ await p.evaluate(async () => {
 await p.waitForTimeout(400);
 const s2 = await hero();
 
-// ③ 한마디를 요청했다 — 서버에 표시가 가고 홈은 「보고 있어요」
+// ③ 답변을 요청했다 — 서버에 표시가 가고 홈은 「보고 있어요」
 await p.evaluate(() => jump('2b'));
 await p.waitForTimeout(300);
 const asked = await p.evaluate(() => {
   const btn = [...document.querySelectorAll('#stage *')].filter(e =>
-    !e.childElementCount && e.textContent.trim() === '프로 한마디 요청하기').pop();
+    !e.childElementCount && e.textContent.trim() === '프로에게 질문하기').pop();
   if (!btn) return false;
   btn.click();
-  return true;
+  const go = document.querySelector('[data-ask-go]');   // 무엇이 궁금한지 묻는 창
+  if (go) go.click();
+  return !!go;
 });
 await p.waitForTimeout(400);
 const 요청함 = await p.evaluate(() => window.__WANT.slice());
@@ -134,7 +136,7 @@ await p.waitForTimeout(300);
 const s3 = await hero();
 
 // ④ 프로가 답했다 — 홈에 프로가 쓴 글이 그대로.
-//    한마디 없이 앱을 연 사람이라, 이건 「쓰는 도중 도착」이다 —
+//    답변 없이 앱을 연 사람이라, 이건 「쓰는 도중 도착」이다 —
 //    시트가 화면을 끊으면 안 되고 아래쪽 알림으로 와야 한다.
 await p.evaluate(async () => {
   window.__SW[0].comments = [{ id: 'cm-1',
@@ -171,11 +173,11 @@ await p.screenshot({ path: '_hh_record.png' });
 
 console.log('① 안 올렸을 때 ', JSON.stringify(s1));
 console.log('② 오늘 2개 올림 ', JSON.stringify(s2));
-console.log('③ 한마디 요청  ', JSON.stringify(s3), '· 버튼 찾음', asked,
+console.log('③ 질문 보냄  ', JSON.stringify(s3), '· 버튼 찾음', asked,
             '· 서버로 간 요청', JSON.stringify(요청함));
-console.log('④ 한마디 도착  ', JSON.stringify(s4), '· 쓰는 도중', JSON.stringify(도중));
+console.log('④ 답변 도착  ', JSON.stringify(s4), '· 쓰는 도중', JSON.stringify(도중));
 console.log('⑤ 읽은 뒤·3일 전', JSON.stringify(s5));
-/* ⑦ 프로 한마디는 하루 한 번 — 오늘 이미 썼으면 버튼이 작아지고,
+/* ⑦ 프로 답변은 하루 한 번 — 오늘 이미 썼으면 버튼이 작아지고,
       눌러도 내일 다시 하라고만 말한다 */
 await p.evaluate(async () => {
   const now = new Date().toISOString();
@@ -205,7 +207,7 @@ await p.evaluate(() => jump('2b'));
 await p.waitForTimeout(300);
 const 두번째요청 = await p.evaluate(async () => {
   const btn = [...document.querySelectorAll('#stage *')].filter(e =>
-    !e.childElementCount && e.textContent.trim() === '프로 한마디 요청하기').pop();
+    !e.childElementCount && e.textContent.trim() === '프로에게 질문하기').pop();
   if (!btn) return { 버튼없음: true };
   btn.click();
   await new Promise(r => setTimeout(r, 300));

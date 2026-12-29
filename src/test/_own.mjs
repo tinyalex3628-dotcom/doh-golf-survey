@@ -1,11 +1,11 @@
 /* 「내 것」이 정말 내 것인가, 그리고 못 보낸 요청은 안 깎이는가.
 
    두 가지가 같이 터졌다 —
-   ① 프로가 회원 앱을 열면 남의 스윙과 남이 받은 한마디가 「내 것」으로
+   ① 프로가 회원 앱을 열면 남의 스윙과 남이 받은 답변이 「내 것」으로
       들어왔다. mine() 이 조건 없이 긁고 접근 규칙(RLS)에 맡겼는데,
       프로에게는 그 규칙이 전부 열려 있기 때문이다. 그래서 회원에게
-      답을 써주고 나면 자기 홈에 「프로 한마디 도착」이 떴다.
-   ② 스윙을 한 편도 안 올린 사람이 「프로 한마디 요청하기」를 누르면
+      답을 써주고 나면 자기 홈에 「프로 답변 도착」이 떴다.
+   ② 스윙을 한 편도 안 올린 사람이 「프로에게 질문하기」를 누르면
       화면은 「기다리는 중」이 되고 횟수는 깎이는데, 서버에 붙일 스윙이
       없어서 프로 도착함에는 아무것도 안 갔다. 시늉만 나고 차감만 됐다. */
 import { chromium } from 'playwright-core';
@@ -105,7 +105,7 @@ await p.click('[data-bgate-next]');
 await p.click('[data-bgate-close]');
 await p.waitForTimeout(900);
 
-/* 연습기록(2b)으로 간다 — 「프로 한마디 요청하기」 버튼이 있는 자리다.
+/* 연습기록(2b)으로 간다 — 「프로에게 질문하기」 버튼이 있는 자리다.
    올린 스윙은 하나도 없다. */
 await p.evaluate(() => { window.__SWINGS = []; jump('2b'); });
 await p.waitForTimeout(400);
@@ -113,7 +113,7 @@ await p.waitForTimeout(400);
 const before = await p.evaluate(() => ({ used: S.cmUsed, cm: S.cm, wait: (window.__WAIT || []).length }));
 const btn = await p.evaluate(() => {
   const e = [...document.querySelectorAll('#stage *')]
-    .find(x => !x.children.length && /프로 한마디 요청하기/.test(x.textContent || ''));
+    .find(x => !x.children.length && /프로에게 질문하기/.test(x.textContent || ''));
   if (!e) return false;
   (e.closest('button,[role=button]') || e).click();
   return true;
@@ -129,7 +129,7 @@ const after = await p.evaluate(() => ({
 console.log('② 스윙 0개에서 요청 · 버튼찾음', btn);
 console.log('   누르기 전', JSON.stringify(before));
 console.log('   누른 뒤  ', JSON.stringify(after));
-ok(btn, '「프로 한마디 요청하기」 버튼을 못 찾았다');
+ok(btn, '「프로에게 질문하기」 버튼을 못 찾았다');
 ok(after.used === before.used, '올린 스윙이 없는데 횟수가 깎였다');
 ok(after.보낸것 === 0, '붙일 스윙이 없는데 서버로 요청이 갔다');
 ok(after.cm !== 'wait', '보내지도 않고 「기다리는 중」이 됐다');
@@ -145,8 +145,9 @@ await p.evaluate(() => {
 await p.waitForTimeout(400);
 await p.evaluate(() => {
   const e = [...document.querySelectorAll('#stage *')]
-    .find(x => !x.children.length && /프로 한마디 요청하기/.test(x.textContent || ''));
+    .find(x => !x.children.length && /프로에게 질문하기/.test(x.textContent || ''));
   if (e) (e.closest('button,[role=button]') || e).click();
+  document.querySelector('[data-ask-go]').click();
 });
 await p.waitForTimeout(500);
 const good = await p.evaluate(() => ({

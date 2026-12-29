@@ -28,20 +28,18 @@
   </div>
 
   <div class="bgate-plan">
-    <div class="bgate-pt">베타는 <b>Coaching 모드</b>로 열립니다</div>
+    <div class="bgate-pt"><b>이도형 프로 회원</b>을 위한 앱입니다</div>
     <ul class="bgate-ul bgate-ul-p">
-      <li>올리신 스윙에 <b>이도형 프로가 직접 한마디</b>를 남깁니다</li>
-      <li>한 달에 <b>5번</b>까지 요청하실 수 있어요</li>
+      <li>스윙을 올리고 궁금한 걸 물어보면 <b>이도형 프로가 직접 답합니다</b></li>
+      <li>질문은 <b>일주일에 2번</b>까지, 월요일마다 다시 채워져요</li>
       <li>스윙 갤러리 &middot; 연습 기록 &middot; <b>직접 분석</b> 도구가 열려 있어요</li>
-      <li><b>원포인트 레슨 할인권 20%</b> 매월 증정</li>
     </ul>
   </div>
 
   <div class="bgate-sect">
-    <div class="bgate-st bgate-st-x">아직 안 되는 것</div>
+    <div class="bgate-st bgate-st-x">알아두실 것</div>
     <ul class="bgate-ul bgate-ul-x">
-      <li><b>AI 분석 &middot; 프로와 비교 &middot; 정기 피드백</b> &mdash; 베타 이후에 열립니다</li>
-      <li><b>결제</b> &mdash; 눌러도 돈이 안 나갑니다</li>
+      <li><b>비용</b> &mdash; 없습니다. 결제하는 곳도 없어요</li>
       <li><b>올린 영상</b> &mdash; 이도형 프로만 봅니다 · 베타가 끝나면 지웁니다</li>
       <li><b>&lsquo;예시&rsquo; 표시</b> &mdash; 미리 넣어둔 화면입니다</li>
     </ul>
@@ -50,7 +48,7 @@
   <p class="bgate-ask">다음 화면에서 계정을 만들고 시작합니다.<br>
     이상한 곳이 보이면 그대로 알려주세요.</p>
 
-  <button class="bgate-btn" type="button" data-bgate-next>구독 안내 보기</button>
+  <button class="bgate-btn" type="button" data-bgate-next>어떻게 쓰나요</button>
   <div class="bgate-foot">이도형 프로</div>`;
 
   const planCard = ([id, nm]) => {
@@ -65,7 +63,21 @@
     </div>`;
   };
 
-  const TWO = () => `
+  const HOW = `
+  <div class="bgate-nav">
+    <button class="bgate-back" type="button" data-bgate-prev>&lsaquo; 뒤로</button>
+    <span class="bgate-h2">이렇게 씁니다</span>
+  </div>
+  <div class="bgate-plans">${[
+    ['1. 스윙을 올려요', '정면이든 측면이든 한 각도면 됩니다.'],
+    ['2. 프로에게 질문해요', '무엇이 궁금한지 적어서 보내요. 안 적어도 괜찮아요.'],
+    ['3. 답변을 받아요', '이도형 프로가 영상을 보고 글과 사진으로 답합니다.'],
+  ].map(([t, d]) => `<div class="bplan how"><div class="bplan-top"><span class="bplan-nm">${t}</span></div>
+    <ul class="bplan-ul"><li>${d}</li></ul></div>`).join('')}</div>
+  <button class="bgate-btn" type="button" data-bgate-close>시작하기</button>`;
+
+  /* 등급을 다시 켜면(shelf.js) 둘째 장도 구독 안내로 돌아간다 */
+  const TWO = () => !SHELF.plan.on ? HOW : `
   <div class="bgate-nav">
     <button class="bgate-back" type="button" data-bgate-prev>&lsaquo; 뒤로</button>
     <span class="bgate-h2">구독 안내</span>
@@ -163,7 +175,7 @@
     window.__openScreen(gate);
     unboot();
   };
-  /* 스윙·한마디가 와 있어야 카드가 제대로 갈린다. 그 신호를 기다리되
+  /* 스윙·답변이 와 있어야 카드가 제대로 갈린다. 그 신호를 기다리되
      1.2초까지만 — 데이터가 늦는다고 흰 화면을 계속 보여줄 수는 없다.
      늦게 오면 그냥 응원 카드가 나온다. 틀린 말은 아니다. */
   const t0 = Date.now();

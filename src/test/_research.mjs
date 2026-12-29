@@ -1,5 +1,5 @@
 /* 수요조사 칸 — 베타의 목적(내용·양·빈도 답)이 CRM 한 자리에 쌓이는가.
-   ① 한마디 2번 이상 + 아직 안 물어봄 → 「조사 때 됐음」 배지
+   ① 답변 2번 이상 + 아직 안 물어봄 → 「조사 때 됐음」 배지
       1번뿐이거나 이미 답이 있으면 안 뜬다
    ② 배지를 눌러도 도착함으로 안 넘어가고 시트가 뜬다
    ③ 답을 적고 저장 → 서버로 가고 배지가 「조사 ✓」로 바뀐다 · 창립 ★
@@ -21,10 +21,10 @@ if (A < 0 || B < 15) throw new Error('sb.js 자리를 못 찾았어요');
 const STUB = `
 const D = 864e5;
 const ago = d => new Date(Date.now() - d * D).toISOString();
-/* u-two   한마디 2번 → 조사 때 됐음
-   u-one   한마디 1번 → 아직 아니다
-   u-done  한마디 3번 + 답 있음 → 조사 ✓ */
-const cm = (i, d) => ({ id: 'c' + i, body: '한마디', photos: [], created_at: ago(d) });
+/* u-two   답변 2번 → 조사 때 됐음
+   u-one   답변 1번 → 아직 아니다
+   u-done  답변 3번 + 답 있음 → 조사 ✓ */
+const cm = (i, d) => ({ id: 'c' + i, body: '답변', photos: [], created_at: ago(d) });
 const SW = [
   { id: 's1', owner: 'u-two', view: '정면', created_at: ago(3), want_comment: false,
     seen_at: ago(3), comments: [cm(1, 3)] },

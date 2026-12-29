@@ -2,7 +2,7 @@
    이 앱이 파는 건 이도형 프로가 봐준다는 것 하나다. 홈에서 그게 안 보이면
    영상 올려두는 앱과 구별이 안 된다.
 
-   보는 것 — 횟수 카드의 프로 상태 줄 · 「새 프로 한마디」머리말 ·
+   보는 것 — 횟수 카드의 프로 상태 줄 · 「새 프로 답변」머리말 ·
              안 읽은 것의 NEW 배지 · 바로가기 「구독」 */
 import { chromium } from 'playwright-core';
 import http from 'node:http';
@@ -62,10 +62,10 @@ await p.waitForTimeout(900);
 const look = () => p.evaluate(() => {
   const q = document.querySelector('[data-h-quota]');
   const pro = q && q.querySelector('[data-h-pro]');
-  // 「최근 프로 한마디」자리. 횟수 카드의 「이번 달 프로 한마디」와 헷갈리지 않게 정확히 본다
+  // 「최근 프로 답변」자리. 횟수 카드의 「이번 달 프로 답변」과 헷갈리지 않게 정확히 본다
   const head = [...document.querySelectorAll('span,div')]
     .filter(e => !e.childElementCount
-      && /^(최근|새|받은) 프로 한마디$|^프로 한마디$/.test(e.textContent.trim())
+      && /^(최근|새|받은) 프로 답변$|^프로 답변$/.test(e.textContent.trim())
       && !/이번 달/.test((e.parentElement || {}).textContent || ''))
     .map(e => e.textContent.trim());
   const rows = [...document.querySelectorAll('[data-cm-row]')];
@@ -75,7 +75,7 @@ const look = () => p.evaluate(() => {
     머리말: head,
     옆숫자: (() => {
       const h = [...document.querySelectorAll('span,div')]
-        .find(e => !e.childElementCount && /^(새|받은) 프로 한마디$/.test(e.textContent.trim()));
+        .find(e => !e.childElementCount && /^(새|받은) 프로 답변$/.test(e.textContent.trim()));
       const n = h && h.nextElementSibling;
       return n ? n.textContent.trim() : null;
     })(),
@@ -111,7 +111,7 @@ const a = await look();
 await set([sw('s1', { want_comment: true }), sw('s2', { want_comment: true })]);
 const c = await look();
 
-// ③ 한마디가 왔고 아직 안 읽었다
+// ③ 답변이 왔고 아직 안 읽었다
 await set([
   sw('s1', { comments: [{ id: 'c1', body: '어깨 회전이 덜 돌아서예요.',
     photos: [], created_at: ago(14), read_at: null }] }),
@@ -169,7 +169,7 @@ const f = await p.evaluate(() => {
   };
 });
 await p.screenshot({ path: '/tmp/_pro_rich.png' });
-// 사진을 누르면 크게, 카드를 누르면 한마디
+// 사진을 누르면 크게, 카드를 누르면 답변
 await p.click('.cm-wall img');
 await p.waitForTimeout(400);
 const big = await p.evaluate(() => ({ 큰화면: !!document.getElementById('shotbig'),
@@ -183,11 +183,11 @@ const sheet = await p.evaluate(() => ({ 화면: S.route,
 
 console.log('① 아무것도 없을 때', JSON.stringify(a, null, 0));
 console.log('② 답 기다리는 중  ', JSON.stringify(c, null, 0));
-console.log('③ 안 읽은 한마디  ', JSON.stringify(d, null, 0));
+console.log('③ 안 읽은 답변  ', JSON.stringify(d, null, 0));
 console.log('④ 읽은 뒤        ', JSON.stringify(e, null, 0));
 console.log('⑤ 긴 글 + 사진 3장', JSON.stringify(f));
 console.log('   사진 누름', JSON.stringify(big), '· 카드 누름', JSON.stringify(sheet));
-/* ⑤ 홈 카드는 늘 「제일 새 한마디」다 — 새 스윙에 답이 달리면 그걸로 바뀐다.
+/* ⑤ 홈 카드는 늘 「제일 새 답변」다 — 새 스윙에 답이 달리면 그걸로 바뀐다.
       그리고 머리줄에 답이 온 때와 「어느 날 스윙인지」가 같이 적힌다. */
 const 머리 = () => p.evaluate(() => {
   const row = document.querySelector('[data-cm-row]');

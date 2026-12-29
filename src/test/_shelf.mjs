@@ -2,8 +2,7 @@
    ① 꺼둔 기능의 말이 남은 화면 어디에도 안 보인다
    ② 못 걷은 입구가 있어도 go() 가 막는다
    ③ 켜면 원래 자리에 그대로 돌아온다 (보관함 층이 없던 때와 글자까지 같다)
-   ④ 구독 안내는 마이 한 곳에 남아 있다
-   ⑤ 로그아웃 — 서버를 끊고 기기 영상도 비운다 · 실패하면 그대로 둔다 · 계정 없으면 막는다 */
+   ④ 로그아웃 — 서버를 끊고 기기 영상도 비운다 · 실패하면 그대로 둔다 · 계정 없으면 막는다 */
 import { chromium } from 'playwright-core';
 import http from 'node:http';
 import fs from 'node:fs';
@@ -46,18 +45,18 @@ const r = await p.evaluate(off => {
   const all = [...document.querySelectorAll('template[data-scr]')].map(t => t.dataset.scr);
   const gone = Object.values(SHELF).flatMap(f => f.screens);
   // 회원이 닿는 화면. r* · 01 · 02 · 6d 는 정기 피드백 예시 문서라 본문의 낱말을 따지지 않는다
-  const live = all.filter(id => !gone.includes(id) && !/^(r\d|01|02|6d|17|fx|cx)$/.test(id));
+  const live = all.filter(id => !gone.includes(id) && !/^(r\d|01|02|6d|fx)$/.test(id));
   const vis = () => [...document.querySelectorAll('#stage *')]
     .filter(e => !e.childElementCount && e.textContent.trim() && e.getClientRects().length)
     .map(e => e.textContent.trim());
-  const WORDS = /골프 사전|용어 찾아보기|AI 스윙분석|AI 분석|프로와 비교|나란히|알림 설정|쿠폰|플랜 관리|플랜 보기|결제|구독 안내|^구독$/;
+  const WORDS = /골프 사전|용어 찾아보기|AI 스윙분석|AI 분석|프로와 비교|나란히|알림 설정|쿠폰|플랜|Coaching|Elite|Basic|결제|구독/;
   const shot = id => { jump(id); return { t: vis(), n: document.querySelectorAll('#stage *').length,
     tap: document.querySelectorAll('#stage [data-tapped]').length }; };
   const out = { 켜짐: Object.keys(SHELF).filter(k => SHELF[k].on), 남은말: [], 다름: [], 막힘: [] };
 
   for (const acct of ['new', 'used']) {
     loadAccount(acct);
-    live.forEach(id => { shot(id).t.filter(t => WORDS.test(t) && !(id === '2e' && t === '구독 안내'))   // 여기 한 곳은 일부러 남겼다
+    live.forEach(id => { shot(id).t.filter(t => WORDS.test(t))
       .forEach(t => out.남은말.push(acct + ' ' + id + ' : ' + t.slice(0, 40))); });
   }
   loadAccount('new');
@@ -81,9 +80,6 @@ const r = await p.evaluate(off => {
   jump('03');
   out.빈카드 = [...document.querySelectorAll('#stage *')].filter(e => e.querySelectorAll('svg').length >= 2
     && !e.textContent.trim()).length;
-  jump('2e');
-  const g = [...document.querySelectorAll('#stage *')].find(e => !e.childElementCount && e.textContent.trim() === '구독 안내');
-  g.click(); out.구독안내 = S.route;
   return out;
 }, OFF);
 console.log('보관함');
@@ -93,7 +89,6 @@ check('못 들어간다', !r.막힘.length, r.막힘);
 check('켜면 원래와 똑같다', !r.다름.length, r.다름);
 check('하나씩 켜고 끄기', Object.values(r.하나씩).every(Boolean), r.하나씩);
 check('빈 카드 없음', r.빈카드 === 0, r.빈카드);
-check('구독 안내는 마이에 남는다', r.구독안내 === '17', r.구독안내);
 
 console.log('로그아웃');
 const press = () => p.evaluate(() => { jump('2h');

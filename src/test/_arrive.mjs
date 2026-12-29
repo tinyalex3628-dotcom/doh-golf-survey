@@ -1,4 +1,4 @@
-/* 프로가 보낸 한마디가 회원에게 닿는지 — 회원 앱 쪽 */
+/* 프로가 보낸 답변이 회원에게 닿는지 — 회원 앱 쪽 */
 import { chromium } from 'playwright-core';
 import http from 'node:http';
 import fs from 'node:fs';
@@ -81,7 +81,7 @@ const home = await p.evaluate(() => {
 await p.screenshot({ path: '_ar_home.png' });
 
 /* ③ 눌러서 상세(pc1)로 바로 간다 — 중간에 팝업이 없다.
-      히어로가 이미 「한마디 도착」을 말하는 화면에선 도착 줄을 안 세운다
+      히어로가 이미 「답변 도착」을 말하는 화면에선 도착 줄을 안 세운다
       (같은 소식을 두 번 말하지 않는다). 그럴 땐 히어로 버튼이 그 자리다. */
 await p.click((await p.$('[data-cm-bar]')) ? '[data-cm-bar]' : '[data-fresh-go]');
 await p.waitForTimeout(600);
@@ -95,7 +95,7 @@ const detail = await p.evaluate(() => {
     사진: imgs.length,
     사진실림: imgs.every(i => i.complete && i.naturalWidth > 0),
     영상칸: !!document.querySelector('[data-pc-video] video'),
-    예시남음: /드라이버|45분|짚은 지점|지난 한마디/.test(
+    예시남음: /드라이버|45분|짚은 지점|지난 답변/.test(
       document.querySelector('#stage>div').textContent),
     읽음: window.__READ,
     unread: S.unread,
@@ -109,7 +109,7 @@ await p.waitForTimeout(350);
 const big = await p.evaluate(() => ({ 열림: !!document.getElementById('shotbig') }));
 await p.evaluate(() => { const g = document.getElementById('shotbig'); if (g) g.remove(); });
 
-// ⑤ 레슨기록 › 받은 한마디 목록 — 예시가 아니라 받은 것 한 줄
+// ⑤ 레슨기록 › 받은 답변 목록 — 예시가 아니라 받은 것 한 줄
 await p.evaluate(() => jump('2i'));
 await p.waitForTimeout(400);
 const list = await p.evaluate(() => {
@@ -125,7 +125,7 @@ await p.waitForTimeout(500);
 const reopen = await p.evaluate(() => ({ 화면: S.route,
   사진: document.querySelectorAll('[data-pc-body] .cmn-img').length }));
 
-// ⑥ 쓰는 도중에 새 한마디가 오면 — 끊지 않고 아래쪽 알림으로
+// ⑥ 쓰는 도중에 새 답변이 오면 — 끊지 않고 아래쪽 알림으로
 await p.evaluate(() => jump('2a'));
 await p.waitForTimeout(300);
 await p.evaluate(() => {
@@ -148,7 +148,7 @@ console.log('① 안내 떠 있을 때', JSON.stringify(duringGate));
 console.log('② 안내 걷힌 홈  ', JSON.stringify(home));
 console.log('③ 줄 눌러 상세  ', JSON.stringify(detail));
 console.log('④ 사진 크게     ', JSON.stringify(big));
-console.log('⑤ 한마디 목록   ', JSON.stringify(list), '· 눌러 열기', JSON.stringify(reopen));
+console.log('⑤ 답변 목록   ', JSON.stringify(list), '· 눌러 열기', JSON.stringify(reopen));
 console.log('⑥ 쓰는 도중 도착', JSON.stringify(live), '· 알림으로 열기', JSON.stringify(viaToast));
 console.log('JS 오류', errs.length ? errs : '없음');
 console.log('빠진 배선', await p.evaluate(() => (window.__MISS || []).slice(0, 5)));

@@ -70,7 +70,7 @@ const now = await p.evaluate(() => crmStats(0));
 const was = await p.evaluate(() => crmStats(1));
 const ui = await p.evaluate(() => ({
   상자수: [...document.querySelectorAll('div')]
-    .filter(d => /^(올린 회원|답장까지|한마디 적게|먼저 연락할|보낸 한마디)/.test(
+    .filter(d => /^(올린 회원|답장까지|답변 적게|먼저 연락할|보낸 답변)/.test(
       (d.textContent || '').trim())).length,
   화살표: (document.body.innerText.match(/[▲▼]/g) || []).length,
   안본알림: /안 열어본 스윙/.test(document.body.innerText),

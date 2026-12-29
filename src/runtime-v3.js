@@ -9,7 +9,7 @@ const GROUPS = [
   ['상태',          ['uf', 'ge']],
   ['스윙',          ['09', '2g']],
   ['레슨기록',       ['2f', '2i']],
-  ['프로 한마디',    ['pc1', 'pc2', 'pc3']],
+  ['프로 답변',    ['pc1', 'pc2', 'pc3']],
   ['스윙 분석 신청', ['01', '02']],
   ['허브 · AI 설문', ['03', '04', '05', '06', '07']],
   ['정기 피드백 결과지', ['r1', 'r2', 'r3', 'r4', 'r5', 'r6', 'r7', 'r8']],
@@ -42,7 +42,7 @@ const S = { route: '2a', hist: [], step: 1, picked: null, vids: 0, viaLoading: f
             upDone: false, upTry: 0, upFailed: false,
             // 올라가는 중인 영상. 화면을 나가도 여기 남아 계속 돈다.
             up: null,
-            // 연습기록 — 오늘 카드 / 프로 한마디 카드는 서로 다른 축의 상태다.
+            // 연습기록 — 오늘 카드 / 프로 답변 카드는 서로 다른 축의 상태다.
             // 기본값은 앱 전체 내러티브(2g·pc1 이 이미 "오늘 스윙 업로드 완료 · 코멘트 도착"을
             // 전제로 한다)와 맞춘다.
             today: 'empty', cm: 'none', selDay: null,
@@ -57,13 +57,13 @@ const S = { route: '2a', hist: [], step: 1, picked: null, vids: 0, viaLoading: f
             gal: '전체',        // 갤러리 필터 칩
             // 오늘 기록에 실제로 적어 넣은 것 — 대기 화면(pc2)이 이걸 그대로 보여준다
             log: { feel: null, mins: null, memo: '', at: null },
-            // 한마디 요청 — 언제 했고, 이번 달 몇 번 썼는지. 「6시간 전」 같은 건 전부 여기서 계산한다
+            // 질문 보냄 — 언제 했고, 이번 달 몇 번 썼는지. 「6시간 전」 같은 건 전부 여기서 계산한다
             cmAt: null, cmUsed: 0,
             // 가입해서 정한 닉네임 — 없으면 화면의 예시 이름이 그대로 보인다
             nick: null,
-            // 구독 등급. 정기 피드백은 Elite 전용, 프로 한마디는 Basic 부터.
+            // 구독 등급. 정기 피드백은 Elite 전용, 프로 답변은 Basic 부터.
             // 베타는 Coaching 한 칸으로 고정한다 (BETA 참고) — 프로가 지금
-            // 실제로 해줄 수 있는 게 「프로 한마디」뿐이다.
+            // 실제로 해줄 수 있는 게 「프로 답변」뿐이다.
             plan: 'coaching',
             // 결제하려는 플랜. 요금표에서 고른 것이 결제 화면까지 그대로 따라간다.
             buy: null };
@@ -80,7 +80,7 @@ const PLAN = {
 const COUPONS = { free: 0, basic: 0, coaching: 1, elite: 2 };
 /* 프로가 주는 건 두 가지고, 회원은 계속 헷갈린다.
    말로 설명하는 것보다 색을 고정하는 게 빠르다. 앱 어디서나 같은 규칙이다.
-     프로 한마디  = 청동   (스윙 하나 · 짧게 · 하루 안)
+     프로 답변  = 청동   (스윙 하나 · 짧게 · 하루 안)
      정기 피드백  = 초록   (한 달치 · 영상 리포트 · 월 1회) */
 const TONE = {
   cm: { line: 'var(--ns-bronze)', face: 'rgba(166,124,61,.10)', edge: 'rgba(166,124,61,.28)' },
@@ -88,9 +88,9 @@ const TONE = {
 };
 const PERKS = {
   free:     ['업로드 · 연습기록', 'AI 분석'],
-  basic:    ['프로 한마디 2회', 'AI 분석 · 갤러리'],
-  coaching: ['프로 한마디 5회', '원포인트 레슨권 20%'],
-  elite:    ['정기 피드백 월 1회', '프로 한마디 6회'],
+  basic:    ['프로 답변 2회', 'AI 분석 · 갤러리'],
+  coaching: ['프로 답변 5회', '원포인트 레슨권 20%'],
+  elite:    ['정기 피드백 월 1회', '프로 답변 6회'],
 };
 
 /* 등급별 혜택 — 여기 한 곳에만 적는다.
@@ -99,19 +99,19 @@ const PERKS = {
    베타 입구의 「구독 안내」도 이걸 그대로 읽는다 — 세 곳이 늘 같은 말을 한다. */
 const BENEFIT = {
   free: {
-    all: ['스윙 업로드 · 연습기록', 'AI 분석 · 월간 연습 리포트', '프로 한마디 · 정기 피드백 없음'],
+    all: ['스윙 업로드 · 연습기록', 'AI 분석 · 월간 연습 리포트', '프로 답변 · 정기 피드백 없음'],
     line: '스윙 업로드 · 연습기록 · AI 분석',
   },
   basic: {
-    all: ['AI 분석 · 갤러리 · 프로 스윙 열람', '프로 한마디 월 2회', '정기 피드백 없음'],
-    line: 'AI 분석 · 갤러리 · 프로 한마디 월 2회',
+    all: ['AI 분석 · 갤러리 · 프로 스윙 열람', '프로 답변 월 2회', '정기 피드백 없음'],
+    line: 'AI 분석 · 갤러리 · 프로 답변 월 2회',
   },
   coaching: {
-    all: ['Basic 포함', '프로 한마디 월 5회', '원포인트 레슨 할인권 20% 매월 증정', '정기 피드백 없음'],
-    line: 'Basic 포함 · 프로 한마디 월 5회 · 원포인트 20% 매월',
+    all: ['Basic 포함', '프로 답변 월 5회', '원포인트 레슨 할인권 20% 매월 증정', '정기 피드백 없음'],
+    line: 'Basic 포함 · 프로 답변 월 5회 · 원포인트 20% 매월',
   },
   elite: {
-    all: ['Coaching 포함', '정기 피드백 월 1회', '프로 한마디 월 6회', '맞춤 영상 피드백',
+    all: ['Coaching 포함', '정기 피드백 월 1회', '프로 답변 월 6회', '맞춤 영상 피드백',
           '원포인트 레슨 할인권 20% 매월 증정', '정기레슨 15% 할인'],
     line: 'Coaching 포함 · 정기 피드백 월 1회 · 원포인트 20% 매월 · 정기레슨 15%',
   },
@@ -154,7 +154,7 @@ const LADDER = ['free', 'basic', 'coaching', 'elite'];
 const PRICE = { free: 0, basic: 19000, coaching: 39000, elite: 79000 };
 
 /* ── 베타 ───────────────────────────────────────────────────────────
-   프로가 지금 실제로 해줄 수 있는 건 「프로 한마디」 하나다.
+   프로가 지금 실제로 해줄 수 있는 건 「프로 답변」 하나다.
    정기 피드백은 한 달치를 모아 리포트로 만드는 일이라, 군 복무 중에는 못 한다.
    그래서 베타는 Coaching 한 칸으로 고정한다 — 못 해줄 것을 팔지 않는다.
    가격도 아직 안 정했다. 화면에 숫자를 띄우는 순간 그게 곧 약속이 된다.
@@ -212,14 +212,14 @@ function selectDay(y, m, d) {
   if (after) after.scrollTop = top;
 }
 
-/* 그날의 프로 한마디 — 도착한 날 기준으로 모은다 */
+/* 그날의 프로 답변 — 도착한 날 기준으로 모은다 */
 function dayComments(y, m, d) {
   const k = y + '-' + m + '-' + d;
   return (window.__COMMENTS || []).filter(c => dkey(new Date(c.at)) === k);
 }
 
 /* ── 달력 밑 요약 칸 ────────────────────────────────────────────────
-   고른 날의 프로 한마디(간략히 — 누르면 상세)와 올린 스윙(누르면 재생).
+   고른 날의 프로 답변(간략히 — 누르면 상세)와 올린 스윙(누르면 재생).
    아무것도 없는 날은 없다고 말한다 — 눌리는데 조용하면 고장으로 보인다. */
 function dayPanel(grid, y, m) {
   const sel = (S.cal.sel && S.cal.sel.y === y && S.cal.sel.m === m) ? S.cal.sel
@@ -258,14 +258,14 @@ function dayPanel(grid, y, m) {
             + '</span>').join('')
         + '</div>';
     }
-    // 한마디는 스윙 줄 아래에 — 그날 무엇을 올렸는지가 먼저다
+    // 답변은 스윙 줄 아래에 — 그날 무엇을 올렸는지가 먼저다
     cms.forEach(c => {
       inner += '<div data-dp-cm="' + c.id + '" style="display:flex;flex-direction:column;gap:4px;'
         + 'padding:10px 12px;border-radius:11px;background:rgba(125,93,46,.07);'
         + 'border:1px solid rgba(125,93,46,.22);cursor:pointer">'
         + '<span style="display:flex;align-items:center;gap:6px">'
         + '<span style="' + P_FONT + 'font-size:10.5px;font-weight:700;color:var(--ns-bronze)">'
-        + '프로 한마디</span>'
+        + '프로 답변</span>'
         + ((c.photos || []).length ? '<span style="' + P_FONT + 'font-size:10px;'
             + 'color:var(--ns-ink3)">사진 ' + c.photos.length + '</span>' : '')
         + '<span style="flex:1"></span>'
@@ -401,7 +401,7 @@ function swState(r) {
     return { t: '대기 중', c: '#E8C07A' };
   }
   const n = (window.__COMMENTS || []).filter(c => c.swingId === r.remoteId).length;
-  if (n) return { t: '한마디 ' + n, c: '#8FBFA3', done: true };
+  if (n) return { t: '답변 ' + n, c: '#8FBFA3', done: true };
   // 봤어요 도장 — 「보는 중」(요청함)보다 진한 사실이라 먼저 이긴다
   if ((window.__SEEN || {})[r.remoteId]) return { t: '프로 확인', c: '#8FBFA3' };
   if ((window.__WAIT || []).some(w => w.id === r.remoteId))
@@ -421,11 +421,11 @@ function paintGallery(host) {
   const have = k => all.some(r => r.club === k);
   const chips = ['전체'].concat(VIEWS.filter(v => all.some(r => r.view === v)))
     .concat(CLUBS.filter(have))
-    .concat(all.some(r => swState(r).done) ? ['한마디 받음'] : []);
+    .concat(all.some(r => swState(r).done) ? ['답변 받음'] : []);
   const on = chips.indexOf(S.gal) >= 0 ? S.gal : '전체';
   const list = all.filter(r =>
     on === '전체' ? true
-    : on === '한마디 받음' ? swState(r).done
+    : on === '답변 받음' ? swState(r).done
     : (r.view === on || r.club === on));
 
   host.innerHTML =
@@ -617,11 +617,20 @@ function planAccordion() {
    원칙은 하나다 — 화면은 아무것도 기억하지 않는다. 내 상태(S.log · S.cmAt ·
    보관함)가 사실의 전부고, 이 층이 매번 그 사실을 화면에 찍는다.
    화면마다 지우러 다니면 반드시 하나를 빠뜨린다. */
+/* 답변은 일주일에 두 번. 등급으로 차등을 두지 않는다 — 돈 받고 파는 횟수가
+   아니라 내 회원이면 누구나 받는 것이다. 월요일 0시에 다시 채워진다.
+   (등급별 횟수 PLAN[].cm 은 구독을 다시 켤 때를 위해 남겨 둔다) */
+const PER_WEEK = 2;
+const weekStart = () => {
+  const d = new Date(); d.setHours(0, 0, 0, 0);
+  d.setDate(d.getDate() - (d.getDay() + 6) % 7);
+  return d.getTime();
+};
 const quota = () => {
-  const cap = PLAN[S.plan].cm;
+  const cap = can('cm') ? PER_WEEK : 0;
   return { cap, left: Math.max(0, cap - S.cmUsed) };
 };
-/* 프로 한마디는 하루 한 번이다. 오늘 요청해뒀거나 오늘 답을 받았으면 쓴 것. */
+/* 프로 답변은 하루 한 번이다. 오늘 요청해뒀거나 오늘 답을 받았으면 쓴 것. */
 const cmToday = () => {
   const t0 = new Date().setHours(0, 0, 0, 0);
   return (window.__WAIT || []).some(w => w.at >= t0)
@@ -638,8 +647,22 @@ function applyMyFacts() {
   // 닉네임 — 가입해서 정한 이름이 있으면 예시 이름(골프러버) 자리를 그걸로
   if (S.nick) els().forEach(e => {
     e.childNodes.forEach(n => {
-      if (n.nodeType === 3 && n.textContent.trim() === '골프러버') n.textContent = S.nick;
+      if (n.nodeType !== 3) return;
+      const t = n.textContent.trim();
+      if (t === '골프러버') n.textContent = S.nick;
+      if (t === '골프러버 님') n.textContent = S.nick + ' 님';
     });
+  });
+  // 레슨기록 탭의 「프로 답변 24」 — 예시 인물이 받은 수다
+  if (S.acct === 'new' && (S.route === '2i' || S.route === '2f'))
+    root().querySelectorAll('span[style*="min-width:18px"]').forEach(b => {
+      if (/^프로 답변/.test(b.parentElement.textContent.trim()))
+        b.textContent = (window.__COMMENTS || []).length;
+    });
+  // 문의 화면의 「내 정보」 — 회원이 이걸 보고 자기를 알린다. 예시 인물이면 안 된다
+  byText('골프러버 · 215일째').forEach(e => {
+    const n = window.__BORN ? Math.floor((Date.now() - window.__BORN) / 864e5) + 1 : 0;
+    e.textContent = (S.nick || '이름 없음') + (n ? ' · ' + n + '일째' : '');
   });
   // 오늘 카드(기록 저장 뒤) — 시간·느낌·클럽·메모가 예시 인물의 것이다
   const done = root().querySelector('[data-today="done"]');
@@ -666,7 +689,7 @@ function applyMyFacts() {
     if (dur) dur.remove();                  // 길이는 재보지 않으면 모른다
   }
 
-  // 한마디 대기 카드 — 「6시간 전 요청 · 보통 9시간쯤 걸려요」가 박혀 있다
+  // 답변 대기 카드 — 「6시간 전 요청 · 보통 9시간쯤 걸려요」가 박혀 있다
   const wait = root().querySelector('[data-cm="wait"]');
   if (wait) {
     /* 부제 줄만 바꾼다. find 로 잡으면 제목까지 품은 부모가 먼저 걸려서
@@ -679,8 +702,8 @@ function applyMyFacts() {
       + 'font-family:var(--font-num)">' + ago(S.cmAt) + '</b> 요청 · 보통 하루 안에 와요';
   }
 
-  /* ── 받은 한마디 ────────────────────────────────────────────────
-     서버에 있는 것만 진짜다. 예시로 박아둔 한마디가 한 줄이라도 섞이면
+  /* ── 받은 답변 ────────────────────────────────────────────────
+     서버에 있는 것만 진짜다. 예시로 박아둔 답변이 한 줄이라도 섞이면
      어느 것이 프로가 정말 보낸 것인지 알 수 없게 된다. */
   const got = window.__COMMENTS || [];
   const unread = got.filter(c => !c.read);
@@ -710,7 +733,7 @@ function applyMyFacts() {
       + 'background:#E8B85F"></span>'
       + '<span style="flex:1;min-width:0;' + P_FONT + 'font-size:12.5px;font-weight:700;'
       + 'color:#fff;letter-spacing:-.01em;overflow:hidden;text-overflow:ellipsis;'
-      + 'white-space:nowrap">이도형 프로 한마디 도착'
+      + 'white-space:nowrap">이도형 프로 답변 도착'
       + (unread.length > 1 ? ' · ' + unread.length + '개' : '') + '</span>'
       + '<span style="flex:none;' + P_FONT + 'font-size:11px;font-weight:600;'
       + 'color:rgba(255,255,255,.7)">' + cmWhen(unread[0].at) + '</span>'
@@ -720,7 +743,7 @@ function applyMyFacts() {
     tap(bar, () => goCm());
   }
 
-  // 연습기록 말풍선 — 예시 문구 자리에 진짜 한마디를 넣고, 눌러서 펼치게
+  // 연습기록 말풍선 — 예시 문구 자리에 진짜 답변을 넣고, 눌러서 펼치게
   const bub = root().querySelector('[data-cm="arrived"]');
   if (bub && got.length) {
     const c = got[0];
@@ -737,7 +760,7 @@ function applyMyFacts() {
     tap(hit, () => goCm());
   }
 
-  // 레슨기록 › 프로 한마디 목록 — 예시 세 줄을 받은 것으로 갈아 끼운다
+  // 레슨기록 › 프로 답변 목록 — 예시 세 줄을 받은 것으로 갈아 끼운다
   const cmRows = root().querySelectorAll('[data-cmrow]');
   if (cmRows.length && got.length) {
     const holder = cmRows[0].parentElement;
@@ -745,7 +768,7 @@ function applyMyFacts() {
     holder.querySelectorAll('[data-cm-open]').forEach(r =>
       tap(r, () => goCm(r.getAttribute('data-cm-open'))));
   }
-  // 「6월에 받은 한마디 5개」 — 6월엔 앱이 없었다
+  // 「6월에 받은 답변 5개」 — 6월엔 앱이 없었다
   const older = root().querySelector('[data-cm-older]');
   if (older && older.parentElement) older.parentElement.remove();
   // 「2회 받음 · 3회 남음」
@@ -753,7 +776,7 @@ function applyMyFacts() {
   if (qbox) {
     const line = Array.from(qbox.querySelectorAll('span'))
       .filter(e => !e.childElementCount && /회 받음/.test(e.textContent)).pop();
-    if (line) line.textContent = got.length + '회 받음 · ' + quota().left + '회 남음';
+    if (line) line.textContent = '모두 ' + got.length + '회 · 이번 주 ' + quota().left + '회 남음';
   }
 
   // 남은 횟수 — 「4 / 6회 남음」 「5회 남음」 「n / n」 전부 상태에서 계산한다
@@ -762,7 +785,7 @@ function applyMyFacts() {
     els().filter(e => !e.childElementCount && /\d+\s*\/\s*\d+회 남음/.test(e.textContent.trim()))
       .forEach(e => { e.textContent = left + ' / ' + cap + '회 남음'; });
     els().filter(e => !e.childElementCount && /^\d+회 남음$/.test(e.textContent.trim()))
-      .forEach(e => { e.textContent = left + '회 남음'; });
+      .forEach(e => { e.textContent = e.closest('[data-h-quota]') ? left + '회' : left + '회 남음'; });
     els().filter(e => e.children.length === 1 && e.firstChild && e.firstChild.nodeType === 3
         && /^\d+\s*$/.test(e.firstChild.textContent)
         && /^\/\s*\d+(회)?$/.test(e.firstElementChild.textContent.trim()))
@@ -772,10 +795,12 @@ function applyMyFacts() {
         e.firstElementChild.textContent = '/ ' + cap + unit;
       });
     // 남은 칸 게이지 (청동 = 남음)
-    root().querySelectorAll('[data-cm="wait"] span[style*="height:4px"]').forEach((seg, i, all) => {
-      if (all.length !== cap) return;       // 칸 수가 다르면 손대지 않는다
-      seg.style.background = i < left ? 'var(--ns-bronze)' : 'var(--ns-line)';
-    });
+    // 화면에는 여섯 칸이 그려져 있다 — 이번 주 몫만큼만 남긴다
+    ['[data-cm="wait"]', '[data-cm-quota]'].forEach(box =>
+      root().querySelectorAll(box + ' span[style*="height:4px"]').forEach((seg, i) => {
+        if (i >= cap) return seg.remove();
+        seg.style.background = i < left ? 'var(--ns-bronze)' : 'var(--ns-line)';
+      }));
   }
 }
 
@@ -794,7 +819,7 @@ function joinSheet(required) {
     <div class="join-top"><span class="join-t">${signedUp ? '다른 계정으로 로그인' : '계정 만들기'}</span>
       ${required ? '' : '<button class="join-x" type="button" data-j-x>닫기</button>'}</div>
     ${required ? `<p class="join-p">먼저 계정을 만들어주세요.<br>
-      프로가 <b>누구의 스윙인지</b> 알아야 한마디를 보낼 수 있어요.</p>`
+      프로가 <b>누구의 스윙인지</b> 알아야 답변을 보낼 수 있어요.</p>`
     : signedUp ? '' : `<p class="join-p">지금까지 올린 스윙은 그대로 남아요.<br>
       아이디를 만들어두면 폰을 바꿔도 이어서 쓸 수 있어요.</p>`}
     <label class="join-l">아이디 <span>영문·숫자 4~20자</span></label>
@@ -806,7 +831,7 @@ function joinSheet(required) {
       <input class="join-i" data-j-nick placeholder="주말골퍼">
       <label class="join-l">이름 <span>선택 · 프로만 봅니다</span></label>
       <input class="join-i" data-j-real placeholder="적지 않아도 돼요">
-      <p class="join-n">이름은 한마디 전달에만 쓰고, 베타가 끝나면 지웁니다.</p>
+      <p class="join-n">이름은 답변 전달에만 쓰고, 베타가 끝나면 지웁니다.</p>
     </div>
     <button class="join-btn" type="button" data-j-go>${signedUp ? '로그인' : '만들기'}</button>
     <button class="join-alt" type="button" data-j-flip>${signedUp ? '' :
@@ -845,7 +870,7 @@ function joinSheet(required) {
   document.body.appendChild(box);
 }
 
-/* 한마디 요청 표시를 오늘 스윙에 붙인다.
+/* 질문 보냄 표시를 오늘 스윙에 붙인다.
    오늘 올린 게 없으면 마지막에 올린 한 편에 붙인다 — 어제 찍어두고 오늘
    부르는 사람이 실제로 있고, 그때 아무 데도 안 붙으면 요청이 사라진다.
 
@@ -854,13 +879,74 @@ function joinSheet(required) {
    사람이 요청을 누르면 화면은 「기다리는 중」이 되고 횟수는 줄어드는데,
    서버에는 표시할 스윙이 없어서 프로 도착함에는 아무것도 안 떴다.
    보내는 시늉만 나고 차감만 된 것이다. */
+/* 질문을 붙일 스윙 — 오늘 올린 것, 없으면 마지막 한 편.
+   이미 답을 받은 스윙에는 안 붙인다. 거기 붙으면 프로에게 새 질문으로 안 보인다. */
+function askPick() {
+  const today = new Date().setHours(0, 0, 0, 0);
+  const up = (window.__SWINGS || []).filter(r => r.remoteId);
+  const waiting = new Set((window.__WAIT || []).map(w => w.id));
+  const open = r => !(window.__ANSWERED || {})[r.remoteId] && !waiting.has(r.remoteId);
+  const pick = up.filter(r => r.at >= today && open(r));
+  return pick.length ? pick : up.slice(0, 1).filter(open);
+}
+/* 지금 질문할 수 있나 — 못 하면 이유를 돌려준다. 입구가 여럿이라 한 곳에서 정한다. */
+function askBlock() {
+  if (cmToday()) return ['질문은 하루 한 번이에요 · 내일 다시 할 수 있어요'];
+  if (!quota().left) return ['이번 주 답변 ' + PER_WEEK + '회를 다 썼어요 · 월요일에 다시 채워져요'];
+  const today = new Date().setHours(0, 0, 0, 0);
+  // 방금 올린 영상이 아직 가는 중이면 지난 영상에 잘못 붙는다
+  if ((window.__SWINGS || []).some(r => r.at >= today && !r.remoteId))
+    return ['영상이 아직 프로에게 가는 중이에요 · 다 가면 질문할 수 있어요'];
+  if (!askPick().length)
+    return ['먼저 스윙을 올려주세요 · 프로가 볼 영상이 있어야 질문이 갑니다',
+            { label: '올리러 가기', fn: () => go('2c') }];
+  return null;
+}
+
+/* 프로에게 질문하기 — 무엇이 궁금한지 적어서 보낸다. 안 적어도 간다. */
+function askPro() {
+  const no = askBlock();
+  if (no) return toast(no[0], no[1]);
+  const frame = root();
+  if (getComputedStyle(frame).position === 'static') frame.style.position = 'relative';
+  frame.querySelectorAll('[data-ask-sheet]').forEach(x => x.remove());
+  const box = document.createElement('div');
+  box.setAttribute('data-ask-sheet', '');
+  box.setAttribute('style', 'position:absolute;inset:0;z-index:95;display:flex;'
+    + 'align-items:flex-end;background:rgba(20,26,22,.45)');
+  box.innerHTML = '<div style="width:100%;background:#FFFDF9;border-radius:20px 20px 0 0;'
+    + 'padding:20px 20px 18px;display:flex;flex-direction:column;gap:12px">'
+    + '<span style="' + P_FONT + 'font-size:16px;font-weight:700;color:var(--ns-ink)">'
+    + '무엇이 궁금하세요?</span>'
+    + '<textarea data-ask-t rows="4" maxlength="300" placeholder="예) 백스윙이 자꾸 들려요. 어디부터 고칠까요?" '
+    + 'style="width:100%;box-sizing:border-box;border:1px solid var(--ns-line);border-radius:12px;'
+    + 'background:var(--ns-card);padding:12px 13px;resize:none;outline:none;' + P_FONT
+    + 'font-size:16px;line-height:1.6;color:var(--ns-ink)"></textarea>'
+    + '<span style="' + P_FONT + 'font-size:12px;color:var(--ns-ink3)">안 적고 보내도 돼요 · '
+    + '이번 주 남은 답변 ' + quota().left + '회</span>'
+    + '<div data-ask-go style="background:var(--ns-green);color:#fff;border-radius:13px;'
+    + 'padding:15px;text-align:center;' + P_FONT + 'font-size:14.5px;font-weight:700;'
+    + 'cursor:pointer">프로에게 보내기</div></div>';
+  const ta = box.querySelector('[data-ask-t]');
+  ta.value = S.log.memo || '';
+  box.addEventListener('click', ev => {
+    ev.stopPropagation();
+    if (ev.target === box) return box.remove();
+    if (!ev.target.closest('[data-ask-go]')) return;
+    const text = ta.value.trim(), pick = askPick();
+    if (!sendWant()) return toast('보내지 못했어요 · 다시 해주세요');
+    if (text) { S.log.memo = text; pick.forEach(r => NS.note(r.remoteId, text).catch(() => {})); }
+    box.remove();
+    S.cmAt = Date.now(); S.cmUsed += 1;
+    toast('프로에게 질문했어요'); go('pc2');
+  });
+  frame.appendChild(box);
+}
+
 function sendWant() {
   if (!window.NS) return false;
-  const today = new Date().setHours(0, 0, 0, 0);
-  const up = window.__SWINGS.filter(r => r.remoteId);
-  if (!up.length) return false;        // 프로가 볼 것이 없다 — 요청이 성립하지 않는다
-  const pick = up.filter(r => r.at >= today);
-  const send = pick.length ? pick : up.slice(0, 1);
+  const send = askPick();
+  if (!send.length) return false;      // 프로가 볼 것이 없다 — 질문이 성립하지 않는다
   send.forEach(r => NS.want(r.remoteId).catch(() => {}));
   /* 화면은 서버를 기다리지 않는다 — 눌렀으면 바로 「기다리는 중」이 돼야 한다.
      다음 확인(loadComments)이 서버 것으로 덮어쓴다. */
@@ -915,7 +1001,7 @@ function applyStats() {
    기본은 new — 링크를 받고 방금 들어온 사람이 보는 앱이다.
    남이 몇 달 쌓아둔 기록을 자기 것인 양 보여주면 그 순간부터 앱을 못 믿는다.
    used 는 몇 달 써서 프로가 봐주고 있는 사람. 등급 전환기(?dev=1)가 함께 갈아끼운다 —
-   Elite 인데 기록이 하나도 없거나, 무료인데 한마디가 와 있으면 화면끼리 앞뒤가 안 맞는다.
+   Elite 인데 기록이 하나도 없거나, 무료인데 답변이 와 있으면 화면끼리 앞뒤가 안 맞는다.
 
    mine 은 이 계정에 실제로 쌓인 것. 전에는 '올렸다/안 올렸다' 두 칸뿐이라,
    신규가 첫 스윙 하나를 올린 순간 화면이 통째로 「이번 달 영상 12개」로 튀었다.
@@ -990,7 +1076,7 @@ function applyPlanMarks() {
   }
 
   /* 못 받는 등급에서 지워야 하는 것과 남겨야 하는 것의 기준 ─────────────
-       남긴다 — 프로가 만든 결과물(리포트 카드 · 한마디 말풍선).
+       남긴다 — 프로가 만든 결과물(리포트 카드 · 답변 말풍선).
                 잠금 띠가 '이런 걸 받습니다' 로 안고 간다. 그게 설명이다.
        지운다 — 내 계정의 숫자와 일정(남은 횟수 · 도착 예정일 · '받은').
                 이건 설명이 아니라 내 것인 척하는 거짓말이다. */
@@ -1017,7 +1103,7 @@ function applyPlanMarks() {
 }
 
 /* 목록 화면의 본문을 빈 상태 한 장으로 바꾼다.
-   리포트나 한마디는 '프로가 만든 결과물'이라 예시로 둘 수 있지만,
+   리포트나 답변은 '프로가 만든 결과물'이라 예시로 둘 수 있지만,
    알림과 쿠폰은 '나에게 있었던 일'이다. 남의 것을 그대로 두면 예시가 아니라 착각이 된다.
    특히 알림함에는 「8월 1일에 79,000원이 결제돼요」가 들어 있다 —
    결제가 없다고 입구에서 말해놓고 이게 보이면 그 말이 통째로 무너진다. */
@@ -1077,11 +1163,11 @@ function growCard() {
         + 'border-radius:7px;padding:5px 8px">' + t + '</span>');
     });
   }
-  // 정기 피드백을 받는 등급은 리포트 안 여정으로, 아닌 등급은 받은 한마디로 간다
+  // 정기 피드백을 받는 등급은 리포트 안 여정으로, 아닌 등급은 받은 답변으로 간다
   const fb = can('fb');
   setText('[data-grow-t]', fb ? '5개월째 함께 만들고 있어요'
-                             : '받은 한마디에서 프로가 짚은 것들이에요');
-  setText('[data-grow-go]', fb ? '여정 보기 ›' : '한마디 보기 ›');
+                             : '받은 답변에서 프로가 짚은 것들이에요');
+  setText('[data-grow-go]', fb ? '여정 보기 ›' : '답변 보기 ›');
   tap(root().querySelector('[data-grow-card]'), () => go(fb ? 'r2' : '2i'));
 }
 
@@ -1217,18 +1303,18 @@ const cut = (t, n) => {
 let HERO_KIND = null;
 
 /* ── 홈 히어로 ───────────────────────────────────────────────────────
-   Coaching 이 파는 건 「프로 한마디」 한 가지다. 그래서 홈 첫 화면은
+   Coaching 이 파는 건 「프로 답변」 한 가지다. 그래서 홈 첫 화면은
    그 한 바퀴가 지금 어디까지 왔는지를 보여준다 —
      ① 아직 안 올림      → 첫 스윙을 올려보세요
-     ② 한마디가 왔다     → 프로가 쓴 글을 그대로, 눌러서 펼친다
+     ② 답변이 왔다     → 프로가 쓴 글을 그대로, 눌러서 펼친다
      ③ 답을 기다리는 중  → 요청한 것이 몇 개고 보통 얼마나 걸리는지
-     ④ 그 외(올려둠)     → 오늘 할 일 하나. 오늘 올렸으면 한마디를 부르고,
+     ④ 그 외(올려둠)     → 오늘 할 일 하나. 오늘 올렸으면 답변을 부르고,
                           아직이면 오늘 스윙을 올린다.
    전에는 ①과 ④뿐이라, 몇 개를 올리든 홈이 계속 「스윙 올리기」 카드였다.
 
    머리말 · 제목 · 버튼이 전부다. 프로 카드(이도형 프로 · KPGA)와 남은
-   횟수를 되뇌는 설명 줄은 걷어냈다 — 바로 아래 「이번 달 프로 한마디 N회
-   남음」과 「최근 프로 한마디」가 같은 말을 이미 하고 있어서, 첫 화면이
+   횟수를 되뇌는 설명 줄은 걷어냈다 — 바로 아래 「이번 주 남은 답변 횟수
+   N회」와 「최근 프로 답변」이 같은 말을 이미 하고 있어서, 첫 화면이
    같은 사실을 세 번 말하고 있었다.
    본문은 남이 대신 못 하는 말이 있을 때만 쓴다 — 프로가 쓴 글(②)과
    지금 무슨 일이 진행 중인지(③). */
@@ -1243,16 +1329,16 @@ function homeHero() {
   const upToday = (window.__SWINGS || []).filter(r => r.at >= today).length;
   const { left } = quota();
 
-  /* ② 한마디가 왔다 — 홈에서 제일 먼저 보여야 하는 것.
-     전에는 여기에 프로가 쓴 글을 한 줄 따왔다. 그때는 밑의 한마디 카드가
+  /* ② 답변이 왔다 — 홈에서 제일 먼저 보여야 하는 것.
+     전에는 여기에 프로가 쓴 글을 한 줄 따왔다. 그때는 밑의 답변 카드가
      한 줄만 흘려 보여줘서, 프로의 말을 볼 곳이 여기뿐이었다.
      이제 카드가 세 줄을 펴고 사진까지 세운다 — 여기서 또 따오면 같은 글이
      한 화면에 두 번 뜬다. 알리는 일만 하고 글은 카드에 넘긴다. */
   if (unread.length) {
     return {
-      html: heroHTML('프로 한마디 · 도착',
-        '이도형 프로가<br>한마디를 남겼어요',
-        '', unread.length > 1 ? '한마디 ' + unread.length + '개 확인하기' : '한마디 확인하기'),
+      html: heroHTML('프로 답변 · 도착',
+        '이도형 프로가<br>답변을 남겼어요',
+        '', unread.length > 1 ? '답변 ' + unread.length + '개 확인하기' : '답변 확인하기'),
       go: () => goCm(),
       kind: 'arrived',
     };
@@ -1265,7 +1351,7 @@ function homeHero() {
        도장이 약속하는 게 아니다. */
     const st = (window.__SEEN || {})[waiting[0].id];
     return {
-      html: heroHTML('프로 한마디 · 확인 중',
+      html: heroHTML('프로 답변 · 확인 중',
         '이도형 프로가<br>스윙을 보고 있어요',
         /* 「에」를 붙이면 ago 가 '방금'일 때 「방금에」가 된다 */
         st ? ago(new Date(st).getTime()) + ' 프로가 확인했어요 · 보통 하루 안에 답이 와요'
@@ -1276,14 +1362,14 @@ function homeHero() {
     };
   }
 
-  /* ④ 오늘 올렸다 — 다음 걸음은 한마디를 부르는 것.
+  /* ④ 오늘 올렸다 — 다음 걸음은 답변을 부르는 것.
      「오늘 스윙 1개를 올렸어요」는 사실이지만 읽고 나서 할 일이 안 남는다.
      개수는 밑의 기록 줄이 이미 센다. 제목은 다음 걸음을 말한다. */
   if (upToday && left && !cmToday()) {
     return {
       html: heroHTML('오늘', '오늘 스윙,<br>프로에게 보여줄까요?',
-        '', '프로 한마디 요청하기'),
-      go: () => go('2b'),
+        '', '프로에게 질문하기'),
+      go: askPro,
       kind: 'today',
     };
   }
@@ -1294,7 +1380,7 @@ function homeHero() {
     return {
       html: heroHTML('오늘', '오늘 스윙,<br>프로에게 보냈어요',
         '', '오늘 몫은 다 썼어요 · 내일 다시', true),
-      go: () => toast('프로 한마디는 하루 한 번이에요 · 내일 다시 요청할 수 있어요'),
+      go: () => toast('질문은 하루 한 번이에요 · 내일 다시 할 수 있어요'),
       kind: 'usedtoday',
     };
   }
@@ -1387,7 +1473,7 @@ function applyFresh() {
     }
   } else {
     // 못 받는 등급이면 홈의 횟수 카드 자체가 설 자리가 없다.
-    // (잠금 띠는 이 카드 대신 밑의 한마디 예시 목록에 붙는다 — 거기가 제자리다)
+    // (잠금 띠는 이 카드 대신 밑의 답변 예시 목록에 붙는다 — 거기가 제자리다)
     const quota = root().querySelector('[data-h-quota]');
     if (quota) quota.remove();
   }
@@ -1400,23 +1486,23 @@ function applyFresh() {
     if (subTile) subTile.textContent = '구독';
   }
 
-  /* 「최근 프로 한마디 — 이번 달 2회」 — 받은 만큼만 적는다. 없으면 머리말도 없다.
+  /* 「최근 프로 답변 — 이번 달 2회」 — 받은 만큼만 적는다. 없으면 머리말도 없다.
      「최근」은 언제인지가 흐리다. 안 읽은 게 있으면 그렇게 말한다 —
      지금 눌러야 할 게 있다는 뜻이라 「최근」보다 훨씬 급한 말이다. */
-  const cmHead = byText('최근 프로 한마디')[0];
+  const cmHead = byText('최근 프로 답변')[0];
   if (cmHead) {
     const all = window.__COMMENTS || [];
     const nu = all.filter(c => !c.read).length;
     const cnt = cmHead.nextElementSibling;
     if (all.length) {
-      cmHead.textContent = nu ? '새 프로 한마디' : '받은 프로 한마디';
+      cmHead.textContent = nu ? '새 프로 답변' : '받은 프로 답변';
       if (cnt) cnt.textContent = nu ? nu + '개 안 읽음' : all.length + '회';
-    } else { cmHead.textContent = '프로 한마디'; if (cnt) cnt.remove(); }
+    } else { cmHead.textContent = '프로 답변'; if (cnt) cnt.remove(); }
   }
 
-  /* 예시 한마디를 걷어낸다.
-     8·9월에 진짜 한마디가 오기 시작하면, 예시가 섞여 있는 순간 어느 게 진짜인지
-     알 수 없다. 프로 한마디가 뭔지는 설명 화면(cx)이 맡는다. */
+  /* 예시 답변을 걷어낸다.
+     8·9월에 진짜 답변이 오기 시작하면, 예시가 섞여 있는 순간 어느 게 진짜인지
+     알 수 없다. 프로 답변이 뭔지는 설명 화면(cx)이 맡는다. */
   const tl = root().querySelectorAll('[data-tl-row]');
   if (tl.length) {
     const holder = tl[0].parentElement;
@@ -1428,13 +1514,13 @@ function applyFresh() {
     const got = window.__COMMENTS;
     if (got.length) {
       /* 카드 밑은 한 줄만 둔다. 받은 것이 여럿이면 목록으로, 하나뿐이면
-         이 한마디를 자세히 — 「계속 읽기」는 글 옆으로 올라갔다. */
+         이 답변을 자세히 — 「계속 읽기」는 글 옆으로 올라갔다. */
       holder.innerHTML = cmHome(got[0])
         + '<div data-cm-all style="display:flex;align-items:center;justify-content:center;'
           + 'gap:6px;margin-top:11px;padding-top:11px;border-top:1px solid var(--ns-line);'
           + P_FONT + 'font-size:12px;font-weight:600;color:var(--ns-green)">'
           + '<span>' + (got.length > 1
-              ? '프로 코멘트 ' + got.length + '개 모두 보기' : '한마디 자세히 보기')
+              ? '프로 답변 ' + got.length + '개 모두 보기' : '답변 자세히 보기')
           + '</span><span>→</span></div>';
       // 글이 잘렸을 때만 「계속 읽기」를 세운다
       const bd = holder.querySelector('[data-cm-body]');
@@ -1457,7 +1543,7 @@ function applyFresh() {
       holder.innerHTML =
         '<div style="display:flex;flex-direction:column;gap:6px">'
         + '<span style="' + P_FONT + 'font-size:12.5px;font-weight:600;color:var(--ns-ink2)">'
-        + '아직 받은 한마디가 없어요</span>'
+        + '아직 받은 답변이 없어요</span>'
         + '<span style="' + P_FONT + 'font-size:11.5px;line-height:1.6;color:var(--ns-ink3)">'
         + '스윙을 올리면 이도형 프로가 직접 남겨드려요</span></div>';
     }
@@ -1501,15 +1587,15 @@ function applyFresh() {
               { label: '어떤 리포트인지 미리 보기 ›', go: () => goResult('r1') });
   }
   if (S.route === '2i' && !window.__COMMENTS.length) {
-    emptyBody('아직 받은 한마디가 없어요', '스윙을 올리면 이도형 프로가 직접 남겨드려요');
+    emptyBody('아직 받은 답변이 없어요', '스윙을 올리면 이도형 프로가 직접 남겨드려요');
   }
 
-  // 한마디 상세의 「지난 한마디 · 전체 12개」 — 지난 것이 없다.
-  // 예시 한마디를 눌러 들어올 수 있는 화면이라 여기까지 따라와야 한다.
+  // 답변 상세의 「지난 답변 · 전체 12개」 — 지난 것이 없다.
+  // 예시 답변을 눌러 들어올 수 있는 화면이라 여기까지 따라와야 한다.
   const past = root().querySelector('[data-pc-past]');
   if (past) {
     let sec = past;
-    while (sec && sec !== root() && !sec.textContent.includes('지난 한마디')) sec = sec.parentElement;
+    while (sec && sec !== root() && !sec.textContent.includes('지난 답변')) sec = sec.parentElement;
     if (sec && sec !== root()) sec.remove();
   }
 
@@ -1544,7 +1630,7 @@ function applyFresh() {
 
   // 알림함 — 방금 가입한 사람 앞으로 온 알림이 있을 수 없다
   if (S.route === 'nt') {
-    emptyBody('아직 온 알림이 없어요', '프로 한마디나 분석이 끝나면 여기로 알려드릴게요');
+    emptyBody('아직 온 알림이 없어요', '프로 답변이나 분석이 끝나면 여기로 알려드릴게요');
     const readall = root().querySelector('[data-nt-readall]');
     if (readall) readall.style.display = 'none';
   }
@@ -1575,11 +1661,11 @@ function applyFresh() {
 
   /* 「이번 달」이 몇 월인지는 아무 데도 안 적혀 있었다.
      이 앱은 쌓이는 걸 보는 앱이라 지금이 몇 월인지가 곧 맥락이다 —
-     「이번 달 프로 한마디 4회 남음」보다 「8월 프로 한마디 4회 남음」이
+     「이번 달 프로 답변 4회 남음」보다 「8월 프로 답변 4회 남음」이
      한 달이 지나가고 있다는 걸 알려준다.
 
-     이름표에만 붙인다. 「이번 달 프로 한마디를 다 썼어요」처럼 문장으로
-     끝나는 것은 그대로 둔다 — 「8월 프로 한마디를 다 썼어요」는 남의 달
+     이름표에만 붙인다. 「이번 주 답변 횟수를 다 썼어요」처럼 문장으로
+     끝나는 것은 그대로 둔다 — 「8월 프로 답변을 다 썼어요」는 남의 달
      이야기처럼 읽힌다. */
   els().filter(e => !e.childElementCount && /^이번 달 /.test(e.textContent.trim())
       && !/[요다까][.!?]?$/.test(e.textContent.trim())
@@ -1609,7 +1695,7 @@ function applyFresh() {
   z('[data-pl-vids]', v + '개');
   z('[data-pl-cms]', cmGot + '회');
 
-  // 이번 달 통계 4칸 (연습일 · 영상 · 한마디 · 최장 연속)
+  // 이번 달 통계 4칸 (연습일 · 영상 · 답변 · 최장 연속)
   const FOUR = [S.mine.days, v, cmGot, S.mine.streak];
   const ms = root().querySelector('[data-month-stats]');
   if (ms) Array.from(ms.children).forEach((col, i) => {
@@ -1841,7 +1927,7 @@ function toast(msg, act) {
 }
 
 /* 되돌릴 수 없는 일 앞에 한 번 세운다.
-   한정 자원(월 6회 프로 한마디)을 소모·환급하는 일은 확인 없이 실행하면 안 된다. */
+   한정 자원(월 6회 프로 답변)을 소모·환급하는 일은 확인 없이 실행하면 안 된다. */
 function confirmSheet(title, desc, okLabel, onOk) {
   const frame = root();
   if (getComputedStyle(frame).position === 'static') frame.style.position = 'relative';
@@ -1921,7 +2007,7 @@ function onGroup(map) {
   });
 }
 
-/* 상단 세그먼트 탭 (정기 피드백 | 프로 한마디).
+/* 상단 세그먼트 탭 (정기 피드백 | 프로 답변).
    "두 라벨을 품은 2칸짜리"만으로는 부족하다 — 본문 카드가 같은 두 낱말을 함께
    담고 있으면 그쪽이 잡힌다. 두 칸이 라벨을 하나씩 나눠 가진 것만 세그먼트다. */
 function segTab(a, bLab, destOf) {
@@ -2050,22 +2136,28 @@ function render() {
   if (S.route === 'ar' && !can('fb')) S.route = '2a';
   // 오늘 카드는 배선(showVariant)이 먼저 읽으므로 그리기 전에 정해야 한다
   if (fresh()) S.today = 'empty';   // 오늘 카드의 빈 상태 이름은 empty 다
-  /* 안 읽은 한마디 수는 세어 두는 값이 아니라 서버에서 나오는 값이다.
+  /* 안 읽은 답변 수는 세어 두는 값이 아니라 서버에서 나오는 값이다.
      홈의 도착 줄은 배선 단계에서 이 수를 보고 지울지 말지 정하므로,
      「내 사실」층까지 기다리면 이미 지워진 뒤다. */
   if ((window.__COMMENTS || []).length) {
     S.unread = window.__COMMENTS.filter(c => !c.read).length;
     if (S.unread) S.stripOff = false;
   }
-  /* 연습기록의 한마디 카드 상태를 사실에서 정한다. 전에는 2c(오늘 기록하기)를
+  /* 연습기록의 답변 카드 상태를 사실에서 정한다. 전에는 2c(오늘 기록하기)를
      거쳐 저장했을 때만 'ask' 로 켜져서, 홈에서 바로 올린 사람은 「영상을
      올리면 받을 수 있어요」만 보고 요청 버튼이 아예 없는 화면을 만났다.
-     홈 히어로는 「프로 한마디 요청하기」라고 보내놓고서. */
+     홈 히어로는 「프로에게 질문하기」라고 보내놓고서. */
   {
     const t0 = new Date().setHours(0, 0, 0, 0);
-    const upT = (window.__SWINGS || []).filter(r => r.at >= t0).length;
-    if ((window.__WAIT || []).length) S.cm = 'wait';
-    else if (S.cm !== 'arrived' && upT) S.cm = 'ask';
+    const held = window.__WAIT || [];
+    const upT = (window.__SWINGS || []).some(r => r.at >= t0
+      && !(window.__ANSWERED || {})[r.remoteId] && !held.some(w => w.id === r.remoteId));
+    /* 답을 한 번 받으면 S.cm 이 'arrived' 로 굳어서 질문 버튼이 다시는 안 나왔다.
+       질문은 매주 하는 일이다 — 지금 할 수 있는 일로 매번 다시 정한다. */
+    /* 어제 질문이 아직 답을 기다려도, 오늘 새로 올렸고 횟수가 남았으면 또 물을 수 있다 */
+    if (S.acct === 'new') S.cm = held.length && !(upT && quota().left && !cmToday()) ? 'wait'
+      : !quota().left ? 'used'
+      : (upT || askPick().length) ? 'ask' : 'none';
   }
   const tpl = document.querySelector('template[data-scr="' + S.route + '"]');
   if (swHost && swHost.parentElement) swHost.remove();   // 지우지 말고 떼어만 둔다
@@ -2104,7 +2196,7 @@ function wireCommon() {
 
   // 하단에서 "내가 한 것 / 프로가 준 것"이 갈린다.
   //   스윙   = 갤러리(09) 가 첫 화면 — 분석 도구는 그 안으로
-  //   레슨기록 = 정규레슨(2f) · 프로 한마디(2i) 2탭
+  //   레슨기록 = 정규레슨(2f) · 프로 답변(2i) 2탭
   // 스윙 탭은 계정 상태에 따라 갈리는 유일한 탭이다 —
   // 아직 한 개도 안 올린 사람에게 남의 스윙 12개를 보여줄 이유가 없다.
   // 신규 계정은 늘 ge 다. 09 는 남의 스윙 12개가 박혀 있는 화면이라
@@ -2147,8 +2239,8 @@ const LOCK_MSG = {
        '정기 피드백은 베타가 끝난 뒤에 열어드릴게요', 'fx']
     : ['정기 피드백 · Elite 플랜 예시', '한 달치를 모아 프로가 리포트로 만들어요',
        '정기 피드백은 Elite 플랜부터 받을 수 있어요', 'fx'],
-  cm: ['프로 한마디 · Basic 플랜 예시', '올린 영상에 프로가 한두 마디 남겨줘요',
-       '프로 한마디는 Basic 플랜부터 요청할 수 있어요', 'cx'],
+  cm: ['프로 답변 · Basic 플랜 예시', '올린 영상에 프로가 한두 마디 남겨줘요',
+       '프로 답변은 Basic 플랜부터 요청할 수 있어요', 'cx'],
 };
 const LOCK_ICON =
   '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" '
@@ -2157,7 +2249,7 @@ const LOCK_ICON =
   + '<path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5"></path></svg>';
 function applyLock() {
   // 도착 띠는 '사건 알림'이다. 안 일어나는 사건을 흐리게 보여줄 이유가 없다 — 지운다.
-  // (진짜 온 한마디를 알리는 띠는 따로 세운다 — [data-cm-bar])
+  // (진짜 온 답변을 알리는 띠는 따로 세운다 — [data-cm-bar])
   const strip = root().querySelector('[data-strip]');
   if (strip && !can('fb')) strip.remove();
 
@@ -2165,7 +2257,7 @@ function applyLock() {
   const bar = els().find(e => /background:#F1EDE4/.test(e.getAttribute('style') || ''));
   if (bar) Array.from(bar.children).forEach(pill => {
     const kind = pill.textContent.includes('정기 피드백') ? 'fb'
-               : pill.textContent.includes('프로 한마디') ? 'cm' : null;
+               : pill.textContent.includes('프로 답변') ? 'cm' : null;
     if (!kind || can(kind)) return;
     const badge = pill.lastElementChild;
     if (badge) badge.textContent = '0';
@@ -2397,7 +2489,7 @@ function sendUp(rec, file, club) {
   });
 }
 
-/* 프로가 남긴 한마디를 받아 온다. 서버에 있는 그대로다.
+/* 프로가 남긴 답변을 받아 온다. 서버에 있는 그대로다.
    앱을 열 때마다 다시 받는다 — 밤사이 왔을 수 있다. */
 /* 썸네일은 저장이 끝난 뒤 뒤에서 만들어진다 — 다 되면 보고 있는 화면을 고쳐 그린다 */
 window.__posterDone = () => { if (S.route === 'ge' || S.route === '2b') render(); };
@@ -2408,7 +2500,7 @@ window.__posterDone = () => { if (S.route === 'ge' || S.route === '2b') render()
    기기와 서버를 합쳐 담는다. 같은 스윙이 양쪽에 있으면(이 기기에서 올린 것)
    기기 것이 이긴다 — 영상 원본과 썸네일이 거기 있다. */
 window.__REMOTE = [];
-window.__WAIT = [];                 // 한마디를 요청해놓고 답을 기다리는 스윙
+window.__WAIT = [];                 // 답변을 요청해놓고 답을 기다리는 스윙
 const RPOSTER = {};                 // 서버 스윙 썸네일 — 세션 동안 한 번만 뽑는다
 const dropRemote = rid => {
   if (rid) window.__REMOTE = window.__REMOTE.filter(x => x.remoteId !== rid);
@@ -2428,12 +2520,12 @@ window.__vaultSync = () => vaultOnly().then(local => {
    구분해 주지 않아서, 이미 알고 있는 것을 지우면서까지 따르지는 않는다. */
 function syncRemote(list) {
   if (!list.length && window.__REMOTE.length) return;
-  /* 답을 기다리는 스윙 — 한마디를 요청했는데 아직 안 온 것.
+  /* 답을 기다리는 스윙 — 답변을 요청했는데 아직 안 온 것.
      서버가 기억하니 새로고침해도 폰을 바꿔도 그대로 남는다. */
   window.__WAIT = list.filter(sw => sw.want_comment && !(sw.comments || []).length)
-    .map(sw => ({ id: sw.id, view: sw.view, at: new Date(sw.created_at).getTime() }));
+    .map(sw => ({ id: sw.id, view: sw.view, note: sw.note || '', at: new Date(sw.created_at).getTime() }));
 
-  /* 봤어요 도장 — 프로가 영상을 연 시각. 한마디가 오기 전에도
+  /* 봤어요 도장 — 프로가 영상을 연 시각. 답변이 오기 전에도
      「프로가 확인했다」는 사실이 회원에게 먼저 닿는다. */
   window.__SEEN = {};
   list.forEach(sw => { if (sw.seen_at) window.__SEEN[sw.id] = sw.seen_at; });
@@ -2442,20 +2534,22 @@ function syncRemote(list) {
   window.__ANSWERED = {};
   list.forEach(sw => { if ((sw.comments || []).length) window.__ANSWERED[sw.id] = true; });
 
-  /* 이번 달 쓴 횟수 — 받은 한마디 + 아직 답을 기다리는 요청.
+  /* 이번 주 쓴 횟수 — 질문한 날의 수.
      전에는 「요청하기」를 누른 세션에서만 세서, 새로고침하면 다시 5회로 돌아갔다.
 
      세는 단위는 「날」이다. 한 번 올릴 때 정면·측면 두 편을 올리고 한 번
      요청하는데, 편수로 세면 그 한 번이 2회로 깎인다. 프로는 영상마다 답을
      쓰지만 회원이 부른 건 한 번이다 — 부른 쪽 기준으로 센다. */
-  const mStart = new Date(TODAY.getFullYear(), TODAY.getMonth(), 1).getTime();
+  const wStart = weekStart();
   const days = new Set();
   const mark = t => {
     const d = new Date(t);
-    if (d.getTime() >= mStart) days.add(dkey(d));
+    if (d.getTime() >= wStart) days.add(dkey(d));
   };
-  list.forEach(sw => (sw.comments || []).forEach(c => mark(c.created_at)));
-  window.__WAIT.forEach(w => mark(w.at));
+  /* 회원이 질문한 것만 센다. 프로가 먼저 남긴 답은 덤이라 횟수를 깎지 않는다.
+     세는 날은 스윙을 올린 날이다 — 일요일 질문에 월요일에 답했다고 다음 주 몫이
+     줄면 안 된다. */
+  list.filter(sw => sw.want_comment).forEach(sw => mark(sw.created_at));
   S.cmUsed = days.size;
   window.__REMOTE = list.map(sw => ({
     id: 'sv-' + sw.id, remoteId: sw.id, path: sw.path,
@@ -2522,14 +2616,13 @@ function loadComments() {
     out.sort((a, b) => new Date(b.at) - new Date(a.at));
     const had = window.__COMMENTS.length;
     window.__COMMENTS = out;
-    if (out.length) S.cm = 'arrived';
     const fresh = out.filter(c => !c.read);
     S.unread = fresh.length;
     if (fresh.length) S.stripOff = false;
     cmAnnounce(fresh);
     /* 한 번이라도 확인을 마쳤으면 「앱을 막 연 참」이 아니다.
        전에는 cmAnnounce 안에서만 이 표시를 세웠는데, 거기는 알릴 것이
-       있을 때만 지나간다. 그래서 한마디 없이 앱을 연 사람은 표시가 안 서고,
+       있을 때만 지나간다. 그래서 답변 없이 앱을 연 사람은 표시가 안 서고,
        한 시간 뒤 답이 와도 앱을 막 연 것으로 쳐서 시트가 화면을 끊고 올라왔다.
        쓰는 도중에 오는 것은 아래쪽 알림이어야 한다. */
     window.__cmBooted = true;
@@ -2538,7 +2631,7 @@ function loadComments() {
   }).catch(() => []);
 }
 
-/* ── 프로 한마디가 왔다 ──────────────────────────────────────────────
+/* ── 프로 답변이 왔다 ──────────────────────────────────────────────
    여기까지 와야 한 바퀴가 돈다 — 올리고, 프로가 답하고, 그게 회원에게 닿는다.
    답이 서버에만 있고 아무도 안 알려주면 아무 일도 안 일어난 것과 같다.
 
@@ -2546,7 +2639,7 @@ function loadComments() {
      ① 앱을 열 때 시트로 바로 펼친다 (읽을 것이 있는데 접어둘 이유가 없다)
      ② 쓰는 도중에 오면 아래쪽 알림으로 (보던 것을 끊지 않는다)
      ③ 홈 도착 줄 · 종 배지 · 연습기록 말풍선
-     ④ 레슨기록 › 프로 한마디 목록
+     ④ 레슨기록 › 프로 답변 목록
    읽으면 서버에 읽음으로 적는다 — 폰을 바꿔도 다시 뜨지 않는다. */
 const cmTold = new Set();          // 이 세션에서 이미 알린 것
 
@@ -2557,10 +2650,10 @@ function cmAnnounce(fresh) {
   const first = !window.__cmBooted;
   window.__cmBooted = true;
   if (!first) {
-    return toast('이도형 프로가 한마디를 남겼어요', { label: '바로 보기', fn: () => goCm() });
+    return toast('이도형 프로가 답변을 남겼어요', { label: '바로 보기', fn: () => goCm() });
   }
   /* 앱을 막 연 참이다. 전에는 관문이 걷히면 시트(팝업)를 자동으로 펼쳤는데,
-     팝업을 걷어냈다 — 홈 히어로가 이미 「한마디 도착」을 크게 말하고 있고,
+     팝업을 걷어냈다 — 홈 히어로가 이미 「답변 도착」을 크게 말하고 있고,
      종 배지·도착 줄도 있다. 같은 말을 팝업으로 한 번 더 할 이유가 없다. */
 }
 
@@ -2643,7 +2736,7 @@ function shotWall(photos, view) {
     + '</div>';
 }
 
-/* 홈에 서는 한마디 한 장.
+/* 홈에 서는 답변 한 장.
    프로가 쓴 글이 이 앱이 파는 것 자체다. 한 줄만 흘려 보여주면 카드가
    반쯤 빈 채로 남고 읽어볼 마음도 안 생긴다 — 글을 세 줄까지 편다.
 
@@ -2714,12 +2807,12 @@ function cmCard(c) {
     + safe(c.body) + '</span></div>';
 }
 
-/* 한마디를 연다 — 시트(팝업) 대신 상세 화면(pc1)으로 바로 간다.
+/* 답변을 연다 — 시트(팝업) 대신 상세 화면(pc1)으로 바로 간다.
    팝업으로 요약을 한 번 보여주고 또 누르게 하는 건 손이 두 번 가는 길이었다.
    상세에는 영상·내 메모·프로 글·사진이 다 있다. 여는 순간 읽음으로 적는다. */
 function goCm(id) {
   const all = window.__COMMENTS || [];
-  if (!all.length) return toast('아직 받은 한마디가 없어요');
+  if (!all.length) return toast('아직 받은 답변이 없어요');
   const c = (id && all.find(x => x.id === id))
          || all.find(x => !x.read) || all[0];
   S.pcCm = c.id;
@@ -2754,7 +2847,7 @@ function rvAnnounce(fresh) {
   const unseen = fresh.filter(r => !rvTold.has(r.id));
   if (!unseen.length) return;
   unseen.forEach(r => rvTold.add(r.id));
-  /* 한마디 시트가 먼저 뜨는 중이면 겹치지 않게 알림으로만 — 한 번에 두 장이
+  /* 답변 시트가 먼저 뜨는 중이면 겹치지 않게 알림으로만 — 한 번에 두 장이
      겹쳐 뜨면 어느 것부터 읽어야 하는지 알 수 없다. */
   toast('이도형 프로의 ' + rvMon(unseen[0].month) + ' 요약이 왔어요',
     { label: '보기', fn: () => rvSheet(unseen[0].id) });
@@ -2788,7 +2881,7 @@ function rvSheet(id) {
       + dd(st.days, st.prevDays) + '</span>'
     + '<span class="rv-n"><b>' + (st.vids || 0) + '</b>개<em>올린 영상</em>'
       + dd(st.vids, st.prevVids) + '</span>'
-    + '<span class="rv-n"><b>' + (st.cms || 0) + '</b>개<em>받은 한마디</em></span>'
+    + '<span class="rv-n"><b>' + (st.cms || 0) + '</b>개<em>받은 답변</em></span>'
     + '</div>'
     + (r.theme
         ? '<div class="rv-theme"><span class="rv-th-l">이번 달 자주 나온 이야기</span>'
@@ -2815,7 +2908,7 @@ function rvSheet(id) {
     render();
   });
   document.body.appendChild(box);
-  // 사진은 눌러서 크게 — 한마디 시트와 같은 창을 쓴다
+  // 사진은 눌러서 크게 — 답변 시트와 같은 창을 쓴다
   wireShots(box, r.photos || []);
   requestAnimationFrame(() => box.classList.add('on'));
 }
@@ -2982,7 +3075,7 @@ function wireResultBody() {
     .forEach(v => tap(v, () => toast('레슨 영상을 재생합니다')));
 }
 
-/* ── 프로 한마디 공통 배선 ──────────────────────────────────────────
+/* ── 프로 답변 공통 배선 ──────────────────────────────────────────
    긴 코멘트를 위한 장치: 본문 안의 시각 칩과 영상 아래 인덱스 칩이
    같은 seek 를 부른다. 글이 길어져도 영상과 글이 서로를 잃지 않는다. */
 const VID_SEC = 27;
@@ -3026,8 +3119,8 @@ function pcReply() {
   toast('답글은 베타 이후에 열어드릴게요');
 }
 
-/* ── 한마디 상세를 진짜로 ────────────────────────────────────────────
-   pc1 화면 HTML 은 설계 때의 예시 인물로 가득하다. 진짜로 받은 한마디
+/* ── 답변 상세를 진짜로 ────────────────────────────────────────────
+   pc1 화면 HTML 은 설계 때의 예시 인물로 가득하다. 진짜로 받은 답변
    (S.pcCm)로 전부 갈아끼운다. 진짜 데이터가 없는 구역은 걷어낸다 —
    그럴듯한 예시가 남아 있으면 어느 게 진짜인지 알 수 없다. */
 const PC1URL = {};                 // 스윙 영상 주소 — 한 번 받아 세션 동안 재사용
@@ -3039,7 +3132,7 @@ function applyPc1() {
   const all = window.__COMMENTS || [];
   const c = all.find(x => x.id === S.pcCm) || all[0];
   if (!c) {
-    return emptyBody('아직 받은 한마디가 없어요',
+    return emptyBody('아직 받은 답변이 없어요',
                      '스윙을 올리면 이도형 프로가 직접 남겨드려요');
   }
   const secOf = el => {
@@ -3049,7 +3142,7 @@ function applyPc1() {
   };
   const hm = d => d.toLocaleTimeString('ko-KR', { hour: 'numeric', minute: '2-digit' });
 
-  // 날짜 줄 — 이 한마디가 달린 스윙의 날
+  // 날짜 줄 — 이 답변이 달린 스윙의 날
   const when = c.swAt ? new Date(c.swAt) : new Date(c.at);
   const dl = byText('7월 22일 (수)')[0];
   if (dl) dl.textContent = md(when) + ' (' + DOW[when.getDay()] + ')';
@@ -3139,7 +3232,7 @@ function applyPc1() {
 
   /* ── 순서 ──────────────────────────────────────────────────────
      답장을 확인하러 오는 화면이다. 질문(내가 남긴 기록)이 먼저, 답(프로
-     한마디)이 바로 그 밑에. 영상은 참고라 맨 뒤로 보낸다 — 위에 두면
+     답변)이 바로 그 밑에. 영상은 참고라 맨 뒤로 보낸다 — 위에 두면
      답을 보기 전에 화면 반을 지나야 한다. */
   const vidSec = vidBox && secOf(vidBox);
   const thrSec = bubble && secOf(bubble);
@@ -3157,7 +3250,7 @@ function applyPc1() {
   const qb = byText('4 / 6회')[0];
   if (qb) {
     qb.textContent = left + ' / ' + cap + '회';
-    tap(qb, () => toast('이번 달 프로 한마디 ' + (cap - left) + '회 사용 · ' + left + '회 남았어요'));
+    tap(qb, () => toast('이번 주 ' + (cap - left) + '번 질문했어요 · ' + left + '회 남았어요'));
   }
 }
 
@@ -3224,7 +3317,7 @@ function quitSheet(signed) {
     <p class="quit-p">지우면 되돌릴 수 없어요. 아래가 전부 사라집니다.</p>
     <ul class="quit-ul">
       <li>올린 스윙 영상 <b>${n}개</b> — 서버와 이 기기에서 모두</li>
-      <li>이도형 프로가 남긴 한마디 <b>${c}개</b></li>
+      <li>이도형 프로가 남긴 답변 <b>${c}개</b></li>
       <li>연습 기록 · 닉네임 · 계정</li>
     </ul>
     <p class="quit-n">영상만 지우고 계정은 남기고 싶다면, 갤러리에서 하나씩 지우면 돼요.</p>
@@ -3276,11 +3369,11 @@ const WIRE = {
        여기서 거는 배선은 원본 히어로(정기 피드백)의 것이라 그때 같이 지워진다. */
     onGroup({
       '이도형 프로':     () => goResult('r1'),   // 원본 히어로의 프로 카드
-      '최근 프로 한마디': () => go('2i'),
+      '최근 프로 답변': () => go('2i'),
     });
     // 히어로 CTA — 온 리포트가 있으면 그걸 열고, 없으면 등급에 맞는 곳으로
     onBtn('피드백 확인하기', () => (can('fb') && S.unread) ? goResult('r1') : feedbackCTA());
-    onCardOf('이번 달 프로 한마디', () => go('2i'));
+    onCardOf('이번 주 남은 답변 횟수', () => go('2i'));
     // 한 줄 통계(연습 · 영상 · 연속)는 홈에서 걷어냈다 — applyFresh 가 지운다.
     // 도착 줄을 눌러도 리포트가 열린다
     onText('오늘 도착 · 정기 피드백 No.06', () => goResult('r1'));
@@ -3301,7 +3394,7 @@ const WIRE = {
     if (!strip) miss('홈 도착 줄');
     else if (S.stripOff || !S.unread) {
       strip.remove();
-      // 바로 아래 '최근 프로 한마디'와 둘 다 '이도형 프로'로 시작한다.
+      // 바로 아래 '최근 프로 답변'과 둘 다 '이도형 프로'로 시작한다.
       // 띠가 사라지면 위쪽이 무엇인지 알려주는 말이 화면에서 하나도 없어진다.
       const hero = root().querySelector('[data-h-hero]');
       if (hero && !hero.querySelector('[data-h-kind]')) {
@@ -3318,7 +3411,7 @@ const WIRE = {
 
 
   /* ── 연습기록 (재설계) ─────────────────────────────────────────────
-     화면은 하나다. '오늘' 카드와 '프로 한마디' 카드가 상태에 따라 얼굴을 바꾼다.
+     화면은 하나다. '오늘' 카드와 '프로 답변' 카드가 상태에 따라 얼굴을 바꾼다.
      empty → video → done (오늘), none → ask → wait → arrived (코멘트).
      둘은 서로 다른 축이라 따로 논다 — 영상만 올리고 코멘트는 안 부르는 날이 실제로 제일 흔하다. */
   '2b'() {
@@ -3342,7 +3435,7 @@ const WIRE = {
       bar.innerHTML =
         '<span style="flex:none;width:7px;height:7px;border-radius:50%;background:#E8B85F"></span>'
         + '<span style="flex:1;min-width:0;' + P_FONT + 'font-size:12.5px;font-weight:700;'
-        + 'color:#fff;letter-spacing:-.01em">프로에게 답장이 왔어요'
+        + 'color:#fff;letter-spacing:-.01em">프로 답변이 왔어요'
         + (fresh2b.length > 1 ? ' · ' + fresh2b.length + '개' : '') + '</span>'
         + '<span style="flex:none;' + P_FONT + 'font-size:11.5px;font-weight:700;'
         + 'color:#fff">보기 ›</span>'
@@ -3371,7 +3464,7 @@ const WIRE = {
           같은 곳으로 가는 문이 둘일 이유가 없다.
        ② 점선 상자를 한 줄로 눕힌다 — 세로로 쌓은 아이콘·제목·부제를
           가로로 놓으면 135px 가 60px 대가 된다.
-       ③ 달력을 「오늘」 카드 바로 밑으로 올린다. 프로 한마디와 정기 피드백은
+       ③ 달력을 「오늘」 카드 바로 밑으로 올린다. 프로 답변과 정기 피드백은
           그 아래로 내린다 — 이 화면의 주인공은 기록이다. */
     root().querySelectorAll('[data-today] span, [data-today] div').forEach(e => {
       if (e.childElementCount || e.textContent.trim() !== '오늘 연습 기록하기') return;
@@ -3404,7 +3497,7 @@ const WIRE = {
     }
 
     /* ③ 달력을 「오늘」 카드 바로 밑으로. 구역을 지우지 않고 자리만 바꾼다 —
-       프로 한마디도 정기 피드백도 이 화면에서 할 일이 있다. */
+       프로 답변도 정기 피드백도 이 화면에서 할 일이 있다. */
     const body2b = Array.from(root().querySelectorAll('div')).find(e => {
       const st = e.getAttribute('style') || '';
       return /flex:\s*1/.test(st) && /overflow-y:\s*auto/.test(st);
@@ -3468,28 +3561,19 @@ const WIRE = {
       }
     }
 
-    // 프로 한마디 카드
-    onBtn('프로 한마디 요청하기', () => {
-      // 하루 한 번 — 화면마다 막으면 하나를 빠뜨린다. 여기 한 곳에서 건다.
-      if (cmToday()) return toast('프로 한마디는 하루 한 번이에요 · 내일 다시 요청할 수 있어요');
-      /* 서버에 표시를 남기는 것이 먼저다 — 성공했을 때만 횟수를 깎는다.
-         전에는 깎고 나서 보냈다. 올린 스윙이 한 편도 없으면 보낼 곳이
-         없어 그냥 지나갔고, 프로에게는 아무것도 안 가는데 회원의 횟수만
-         줄었다. 못 보낸 요청은 쓴 것이 아니다. */
-      if (!sendWant())
-        return toast('먼저 스윙을 올려주세요 · 프로가 볼 영상이 있어야 요청이 갑니다',
-                     { label: '올리러 가기', fn: () => go('2c') });
-      S.cm = 'wait'; S.cmAt = Date.now(); S.cmUsed += 1;
-      toast('프로 한마디를 요청했어요'); go('pc2');
-    });
+    // 프로 답변 카드
+    onBtn('프로에게 질문하기', askPro);
     const waitCard = root().querySelector('[data-cm="wait"]');
     waitCard ? tap(waitCard, () => go('pc2')) : miss('코멘트 대기 카드');
-    /* 도착한 한마디 말풍선은 뗀다 — 바로 위 달력 요약 칸이 그날 한마디를
+    /* 도착한 답변 말풍선은 뗀다 — 바로 위 달력 요약 칸이 그날 답변을
        이미 보여주고 누르면 상세로 간다. 같은 말이 한 화면에 두 번 있었다.
        (요청 · 기다리는 중 카드는 남긴다. 그건 요약 칸이 안 하는 말이다) */
-    /* 지울 것은 「도착한 한마디」일 때뿐이다. 구역을 통째로 지웠더니
-       요청 · 기다리는 중 카드까지 같이 사라져서, 홈이 「프로 한마디
+    /* 지울 것은 「도착한 답변」일 때뿐이다. 구역을 통째로 지웠더니
+       요청 · 기다리는 중 카드까지 같이 사라져서, 홈이 「프로 답변
        요청하기」로 보내놓고 정작 여기엔 누를 것이 없었다. */
+    // 진짜 계정에서는 예시 말풍선만 떼고 질문 카드는 늘 남긴다
+    const ex = root().querySelector('[data-cm="arrived"]');
+    if (ex && S.acct === 'new') ex.remove();
     if (S.cm === 'arrived') {
       const bubble = root().querySelector('[data-cm="arrived"]');
       const bd = scrollBody();
@@ -3555,7 +3639,7 @@ const WIRE = {
         // 미리보기 두 줄 — line-clamp 스타일을 가진 가장 안쪽 span 하나뿐이라 정확히 짚힌다
         const preview = box && box.querySelector('span[style*="line-clamp"]');
         if (preview) preview.textContent = rec.comment.preview;
-        onText('프로 한마디 보러가기', () => { S.route = 'pc1'; render(); });
+        onText('프로 답변 보러가기', () => { S.route = 'pc1'; render(); });
       } else {
         cmWrap.style.display = 'none';
       }
@@ -3595,7 +3679,7 @@ const WIRE = {
       const ta = document.createElement('textarea');
       ta.setAttribute('data-memo', '');
       ta.rows = 3;
-      ta.placeholder = '오늘 연습에서 느낀 점을 남겨보세요.';
+      ta.placeholder = '느낀 점이나 프로에게 궁금한 걸 남겨보세요.';
       ta.value = S.log.memo || '';
       ta.setAttribute('style', 'width:100%;border:0;background:transparent;resize:none;'
         + 'font-family:inherit;font-size:12px;line-height:1.6;color:var(--ns-ink);outline:none');
@@ -3605,7 +3689,7 @@ const WIRE = {
     }
     // 요청할 수 없는 등급인데 체크가 켜져 있으면 '이미 신청됨'으로 읽힌다. 꺼둔다.
     if (!can('cm')) {
-      const row0 = cardOf('프로 한마디', 2);        // 체크 줄
+      const row0 = cardOf('프로에게 질문하기', 2);        // 체크 줄
       const chk0 = row0 && row0.firstElementChild;  // 체크 상자
       if (chk0) {
         row0.dataset.off = '1';
@@ -3614,34 +3698,39 @@ const WIRE = {
         chk0.innerHTML = '';
         chk0.style.background = 'transparent';
         chk0.style.border = '1.6px solid #C9C3B4';
-      } else miss('2c 프로 한마디 체크 상자');
+      } else miss('2c 프로 답변 체크 상자');
     }
-    onCard('프로 한마디', 2, el => {
+    onCard('프로에게 질문하기', 2, el => {
       const off = el.dataset.off === '1';
       el.dataset.off = off ? '' : '1';
       el.style.opacity = off ? '1' : '.45';
-      toast(off ? '프로 한마디를 요청할게요 (이번 달 4회 남음)' : '한마디 요청을 해제했어요');
+      toast(off ? '이 스윙을 프로에게 질문할게요' : '질문은 빼고 기록만 남겨요');
     });
     // 코멘트를 요청한 채로 저장하면 대기 화면으로 — 요청한 것의 행방을 보여준다.
-    // 연습기록(2b)의 오늘 카드 / 프로 한마디 카드 상태도 여기서 같이 갱신한다.
+    // 연습기록(2b)의 오늘 카드 / 프로 답변 카드 상태도 여기서 같이 갱신한다.
     byText('오늘 기록하기').forEach(e => tap(findCard(e, 3), () => {
       S.today = 'done';
       S.log.at = Date.now();
-      const req = cardOf('프로 한마디', 2);
+      const req = cardOf('프로에게 질문하기', 2);
       /* 저장하고 나면 이 화면은 끝난 화면이다. 뒤로 가서 다시 나오면
          이미 낸 것을 또 내게 된다. 돌아갈 자리는 연습기록이다. */
       S.hist = ['2b'];
       if (can('cm') && req && req.dataset.off !== '1') {
         sendNote();                      // 적은 메모를 서버의 오늘 스윙에 붙여 보낸다
-        /* 「한마디 요청함」 표시가 실제로 붙었을 때만 요청으로 친다 —
+        /* 「질문 보냄」 표시가 실제로 붙었을 때만 요청으로 친다 —
            CRM 이 이 표시로 「답 기다림」과 「그냥 올림」을 가른다.
            올린 스윙이 없으면 붙을 데가 없으니 요청도 없던 일이다. */
+        const no = askBlock();
+        if (no) {
+          toast('오늘 기록을 저장했어요 · ' + no[0], no[1]);
+          S.route = '2b'; return render();
+        }
         if (sendWant()) {
-          if (S.cm !== 'arrived') { S.cm = 'wait'; S.cmAt = Date.now(); S.cmUsed += 1; }
-          toast('기록을 저장하고 프로 한마디를 요청했어요');
+          S.cmAt = Date.now(); S.cmUsed += 1;
+          toast('기록을 저장하고 프로에게 질문했어요');
           S.route = 'pc2'; return render();
         }
-        toast('오늘 기록을 저장했어요 · 프로 한마디는 스윙을 올린 뒤에 요청할 수 있어요');
+        toast('오늘 기록을 저장했어요 · 질문은 스윙을 올린 뒤에 할 수 있어요');
         if (S.cm !== 'arrived' && S.cm !== 'wait') S.cm = 'ask';
         S.route = '2b'; return render();
       }
@@ -3670,7 +3759,7 @@ const WIRE = {
   },
 
   '2f'() {
-    segTab('정기 피드백', '프로 한마디', { '프로 한마디': '2i' });
+    segTab('정기 피드백', '프로 답변', { '프로 답변': '2i' });
     onBtn('레슨 열기', () => goResult('r1'));
     onGroup(Object.fromEntries(['No.06', 'No.05', 'No.04', 'No.03']
       .map(n => [n, () => goResult('r1')])));
@@ -3678,25 +3767,25 @@ const WIRE = {
     onCardOf('7월 27일 (월) 도착 예정', () => go('2b'));
   },
 
-  /* ── 레슨기록 · 프로 한마디 목록 ─────────────────────────────────
+  /* ── 레슨기록 · 프로 답변 목록 ─────────────────────────────────
      같은 코멘트를 '말 기준'으로 모아 본다. 각 줄에 그 스윙 썸네일이 붙어 있어
      목록으로 빼도 "무슨 영상 얘기지?" 가 생기지 않는다. */
   '2i'() {
-    segTab('정기 피드백', '프로 한마디', { '정기 피드백': '2f' });
+    segTab('정기 피드백', '프로 답변', { '정기 피드백': '2f' });
     const rows = root().querySelectorAll('[data-cmrow]');
     rows.length ? rows.forEach(r => tap(r, () => {
       S.selDay = +r.getAttribute('data-cmrow');
       go('pc1');
-    })) : miss('한마디 행 data-cmrow');
+    })) : miss('답변 행 data-cmrow');
     // 규칙 줄이 먼저 잡혀야 한다 — 바깥 카드(→ 2c)보다 안쪽이 우선이다
     onSel('[data-cm-rule-go]', () => go('cx'));
     tap(root().querySelector('[data-cm-quota]'), () => go('2c'));
-    tap(root().querySelector('[data-cm-older]'), () => toast('6월 한마디 5개를 보여드릴게요'));
+    tap(root().querySelector('[data-cm-older]'), () => toast('6월 답변 5개를 보여드릴게요'));
   },
 
-  /* ── 프로 한마디 (그날 연습 영상에 프로가 남기는 코멘트) ──────────
+  /* ── 프로 답변 (그날 연습 영상에 프로가 남기는 코멘트) ──────────
      화면 HTML 은 설계 때의 예시 인물(드라이버 · 45분 · 짚은 지점 0:07…)로
-     가득하다. 베타는 실사용이다 — 진짜로 받은 한마디로 전부 갈아끼우고,
+     가득하다. 베타는 실사용이다 — 진짜로 받은 답변으로 전부 갈아끼우고,
      진짜 데이터가 없는 구역(짚은 지점 · 비교 사진 · 다음 연습 카드)은
      그럴듯하게 두지 않고 걷어낸다. */
   pc1() {
@@ -3706,7 +3795,7 @@ const WIRE = {
     if (kind) kind.remove();
     applyPc1();
     pcToggle('[data-pc-react]', '프로에게 전달했어요', '표시를 해제했어요');
-    pcToggle('[data-pc-save]', '저장한 한마디에 담았어요', '저장을 해제했어요');
+    pcToggle('[data-pc-save]', '저장한 답변에 담았어요', '저장을 해제했어요');
     tap(root().querySelector('[data-pc-input]'), pcReply);
     tap(root().querySelector('[data-pc-send]'), pcReply);
     tap(root().querySelector('[data-pc-clip]'), pcReply);
@@ -3727,18 +3816,19 @@ const WIRE = {
     });
     // 따옴표로 묶인 메모 자리
     const quote = els().find(e => !e.childElementCount && /^[“"].*[”"]$/.test(e.textContent.trim()));
+    // 적어 보낸 질문. 앱을 껐다 켜면 S.log 는 비어 있으니 서버에 간 것을 읽는다
+    const asked = ((window.__WAIT[0] || {}).note || S.log.memo || '').trim();
     if (quote) {
-      if (S.log.memo && S.log.memo.trim()) quote.textContent = '“' + S.log.memo.trim() + '”';
+      if (asked) quote.textContent = '“' + asked + '”';
       else quote.remove();
     }
     // 「내가 남긴 기록」에 아무것도 안 남았으면 제목도 치운다
     const head = byText('내가 남긴 기록')[0];
     if (head) {
-      const card = head.nextElementSibling;
-      if (!card || !card.textContent.trim()) {
-        if (card) card.remove();
-        head.remove();
-      }
+      // 제목은 제목 줄 안에, 카드는 그 줄 다음에 있다 — 둘을 싼 구역째 치운다
+      const card = head.parentElement.nextElementSibling;
+      if (!card || !card.textContent.trim()) head.parentElement.parentElement.remove();
+      else if (asked) head.textContent = '내가 보낸 질문';
     }
     // 날짜 · 영상 배지도 실제로 올린 것으로
     const when = new Date(S.log.at || Date.now());
@@ -3763,7 +3853,7 @@ const WIRE = {
       el.textContent = '알림 받는 중';
       el.style.background = '#E6EDE7';
       el.style.color = '#21402F';
-      toast('프로 한마디가 도착하면 알려드릴게요');
+      toast('프로 답변이 도착하면 알려드릴게요');
       /* 알림을 켜두면 이 화면에 더 할 일이 없다. 「기다리는 중」을 계속 보고 있을
          이유가 없으니 내보낸다. 버튼이 바뀐 걸 눈으로 확인할 만큼만 두고 —
          그새 직접 다른 데로 갔으면 뒤로가기를 한 번 더 먹이면 안 된다.
@@ -3773,14 +3863,18 @@ const WIRE = {
     // 월 6회짜리 한정 자원을 되돌리는 일이다. 확인 없이 실행하면 안 되고,
     // 실행한 뒤에도 되돌릴 수 있어야 한다.
     tap(root().querySelector('[data-pc-cancel]'), () => {
-      confirmSheet('프로 한마디 요청을 취소할까요?',
-        '취소하면 이번 달 횟수는 돌려받아요. 다시 요청하면 순서는 새로 잡힙니다.',
-        '요청 취소하기', () => {
-          const before = S.cm;
-          S.cm = 'none';
+      confirmSheet('질문을 취소할까요?',
+        '취소하면 이번 주 횟수는 돌려받아요.',
+        '질문 취소하기', () => {
+          /* 전에는 화면만 바꾸고 서버에는 안 알려서, 잠시 뒤 다시 「기다리는 중」이 됐다 */
+          const was = window.__WAIT.slice(), used = S.cmUsed;
+          const put = on => Promise.all(was.map(w => NS.want(w.id, on)))
+            .catch(() => { toast('연결이 끊겨 바꾸지 못했어요'); return loadComments(); });
+          put(false);
+          window.__WAIT = []; S.cmUsed = Math.max(0, used - 1);
           go('2b');
-          toast('요청을 취소했어요 · 이번 달 4회 남음',
-            { label: '되돌리기', fn: () => { S.cm = before; go('pc2'); } });
+          toast('질문을 취소했어요 · 이번 주 ' + quota().left + '회 남음',
+            { label: '되돌리기', fn: () => { put(true); window.__WAIT = was; S.cmUsed = used; go('pc2'); } });
         });
     });
   },
@@ -4106,12 +4200,12 @@ const WIRE = {
     onCard('MY PLAN', 3, () => go('18'));
     onText('상세보기', () => go('2b'));
     /* 마이의 통계 세 칸 → 그 기록으로. 신규 계정은 남의 화면 대신 내 것으로 간다.
-       한마디는 아직 받은 게 없으면 열어봐야 남의 것뿐이다. */
+       답변은 아직 받은 게 없으면 열어봐야 남의 것뿐이다. */
     onGroup({
       '연습일': () => go('2b'),
       '영상 업로드': () => go(S.acct === 'new' ? 'ge' : '09'),
-      '한마디': () => (S.acct === 'new' && S.cm !== 'arrived')
-        ? toast('아직 받은 한마디가 없어요') : go('pc1'),
+      '답변': () => (S.acct === 'new' && !window.__COMMENTS.length)
+        ? toast('아직 받은 답변이 없어요') : go('pc1'),
     });
     // 퀵메뉴 4칸은 grid 하나에 들어 있다. 층수로 올라가면 격자를 통째로 잡아
     // 첫 칸(골프 사전)만 살고 나머지 셋이 죽는다 → 칸의 '면'까지만 올라간다.
@@ -4478,7 +4572,7 @@ const WIRE = {
   },
   cx() {
     backArrow('[data-ex-back]');
-    onSel('[data-ex-demo]', () => go('pc1'));     // 실제 한마디 예시
+    onSel('[data-ex-demo]', () => go('pc1'));     // 실제 답변 예시
     onSel('[data-ex-plan]', () => go('17'));
   },
 
@@ -4486,7 +4580,7 @@ const WIRE = {
     planTable();
     onCard('프로 소개 · 레슨 지점 5곳 · 예약', 2, () => go('19'));
     onCard('실제 피드백 예시', 2, () => go('6d'));
-    // 요금표에서 '프로 한마디 월 2회'만 읽고는 그게 뭔지 모른다. 설명으로 가는 길을 연다
+    // 요금표에서 '프로 답변 월 2회'만 읽고는 그게 뭔지 모른다. 설명으로 가는 길을 연다
     onSel('[data-plan-what="fb"]', () => go('fx'));
     onSel('[data-plan-what="cm"]', () => go('cx'));
   },
@@ -4747,7 +4841,7 @@ if (window.NS) NS.ready().then(u => {
   const dev = /[?&]dev(=|&|$)/.test(location.search);
   if ((seen || dev) && needJoin() && !dev) joinSheet(true);
   resendAll();
-  /* 여는 화면이 이 신호를 기다린다 — 스윙·한마디가 와 있어야 카드가 제대로
+  /* 여는 화면이 이 신호를 기다린다 — 스윙·답변이 와 있어야 카드가 제대로
      갈린다. 실패해도 신호는 준다. 안 주면 여는 화면이 끝까지 기다린다. */
   loadReviews();                  // 월간 요약 — 늦게 와도 화면은 돈다
   loadComments().then(bootDone, bootDone);

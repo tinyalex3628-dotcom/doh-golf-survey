@@ -82,9 +82,9 @@ if (!전체.칩.length) { console.log('갤러리가 안 붙었다', JSON.stringi
 await p.click('[data-galchip="아이언"]');
 await p.waitForTimeout(350);
 const 아이언 = await read();
-await p.click('[data-galchip="한마디 받음"]');
+await p.click('[data-galchip="답변 받음"]');
 await p.waitForTimeout(350);
-const 한마디 = await read();
+const 답변 = await read();
 await p.click('[data-galchip="전체"]');
 await p.waitForTimeout(300);
 
@@ -116,7 +116,7 @@ const 보낸것 = await p.evaluate(() => window.__PUSHED.slice());
 
 console.log('① 전체        ', JSON.stringify(전체));
 console.log('② 아이언 칩    ', JSON.stringify({ 칸수: 아이언.칸수, 칸: 아이언.칸, 고른칩: 아이언.고른칩 }));
-console.log('③ 한마디 받음  ', JSON.stringify({ 칸수: 한마디.칸수, 칸: 한마디.칸 }));
+console.log('③ 답변 받음  ', JSON.stringify({ 칸수: 답변.칸수, 칸: 답변.칸 }));
 console.log('④ 올릴 때 물음 ', JSON.stringify(시트));
 console.log('   서버로 간 것 ', JSON.stringify(보낸것));
 console.log('JS 오류', errs.length ? errs : '없음');

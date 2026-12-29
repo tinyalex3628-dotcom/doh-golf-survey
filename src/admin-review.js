@@ -51,11 +51,11 @@ function swStem(w) {
   return w;
 }
 
-/* 한 달치 한마디에서 「반복해서 말한 것」을 센다.
-   같은 한마디 안에서 다섯 번 말한 건 한 번으로 친다 — 그건 한 번 한 이야기다.
-   두 개 이상의 한마디에 걸쳐 나와야 「이번 달 이야기」다. */
+/* 한 달치 답변에서 「반복해서 말한 것」을 센다.
+   같은 답변 안에서 다섯 번 말한 건 한 번으로 친다 — 그건 한 번 한 이야기다.
+   두 개 이상의 답변에 걸쳐 나와야 「이번 달 이야기」다. */
 function rvTheme(comments) {
-  const seen = {};                       // 낱말 → 그 낱말이 나온 한마디 수
+  const seen = {};                       // 낱말 → 그 낱말이 나온 답변 수
   comments.forEach(c => {
     const words = new Set();
     String(c.body || '').split(/[^가-힣0-9]+/).forEach(raw => {
@@ -76,7 +76,7 @@ function rvTheme(comments) {
   return list.length ? list[0] : null;
 }
 
-/* 한마디를 문장으로 쪼갠다. 마침표가 없는 한마디가 흔해서,
+/* 답변을 문장으로 쪼갠다. 마침표가 없는 답변이 흔해서,
    못 쪼개면 통째로 한 문장으로 본다 — 말을 중간에서 자르느니 길게 둔다. */
 function rvSentences(body) {
   const out = String(body || '')
@@ -292,7 +292,7 @@ function rvPage() {
     <div style="display:flex;gap:9px;flex-wrap:wrap">
       ${num('연습한 날', st.days, '일', dnum(st.days, st.prevDays))}
       ${num('올린 영상', st.vids, '개', dnum(st.vids, st.prevVids))}
-      ${num('보낸 한마디', st.cms, '개', '')}
+      ${num('보낸 답변', st.cms, '개', '')}
     </div>
 
     <div style="background:var(--ns-card);border:1px solid var(--ns-line);border-radius:13px;
@@ -302,7 +302,7 @@ function rvPage() {
           이번 달 반복해서 말한 것</span>
         ${b.theme ? `<span style="font-size:12px;font-weight:800;color:#FFF;
           background:var(--ns-bronze);border-radius:8px;padding:2px 9px">${esc(b.theme.w)}</span>
-          <span style="font-size:11px;color:var(--ns-ink3)">한마디 ${b.theme.n}개에 나왔어요</span>`
+          <span style="font-size:11px;color:var(--ns-ink3)">답변 ${b.theme.n}개에 나왔어요</span>`
           : `<span style="font-size:11.5px;color:var(--ns-ink3)">
             같은 이야기가 두 번 이상 나온 게 없어요 — 주제 없이 보냅니다</span>`}
       </div>
@@ -333,7 +333,7 @@ function rvPage() {
             ${esc(inWhen(x.at))}</span>
         </span>`).join('')}</div>`
         : `<span style="font-size:12px;color:var(--ns-ink3);padding:8px 0">
-          이번 달에 보낸 한마디가 없어요. 숫자만 보내거나, 한마디를 먼저 남기세요.</span>`}
+          이번 달에 보낸 답변이 없어요. 숫자만 보내거나, 답변을 먼저 남기세요.</span>`}
     </div>
 
     ${rvWorkbench(sel, month, mo)}
@@ -343,7 +343,7 @@ function rvPage() {
       <div style="display:flex;align-items:baseline;gap:8px;flex-wrap:wrap">
         <span style="font-size:13px;font-weight:700;color:var(--ns-ink)">AI 로 초안 뽑기</span>
         <span style="font-size:11.5px;color:var(--ns-ink3)">
-          이번 달 한마디 ${b.comments.length}개를 물어볼 글로 만들어 복사합니다</span>
+          이번 달 답변 ${b.comments.length}개를 물어볼 글로 만들어 복사합니다</span>
       </div>
       <span style="font-size:11.5px;color:var(--ns-ink3);line-height:1.7">
         누르면 클립보드에 담깁니다. ChatGPT·클로드에 붙여넣고 나온 초안을
@@ -486,8 +486,8 @@ function rvPrompt(sel, month, b) {
     '',
     '회원: ' + sel.name,
     '기간: ' + rvLabel(month),
-    '연습한 날 ' + st.days + '일 · 올린 영상 ' + st.vids + '개 · 보낸 한마디 ' + st.cms + '개',
-    (b.theme ? '반복해서 말한 것: ' + b.theme.w + ' (한마디 ' + b.theme.n + '개에 나옴)' : ''),
+    '연습한 날 ' + st.days + '일 · 올린 영상 ' + st.vids + '개 · 보낸 답변 ' + st.cms + '개',
+    (b.theme ? '반복해서 말한 것: ' + b.theme.w + ' (답변 ' + b.theme.n + '개에 나옴)' : ''),
     '',
     '내가 보낸 피드백:',
   ].filter(x => x !== null).join('\n') + '\n' + lines.join('\n');
@@ -500,7 +500,7 @@ function rvWire() {
     const sel = people.find(x => x.id === RV.sel) || people[0];
     if (!sel) return;
     const b = rvBuild(sel.id, m);
-    if (!b.comments.length) return toast('이번 달 보낸 한마디가 없어요');
+    if (!b.comments.length) return toast('이번 달 보낸 답변이 없어요');
     const text = rvPrompt(sel, m, b);
     const done = () => toast('복사했어요 · ChatGPT 에 붙여넣으세요');
     if (navigator.clipboard && navigator.clipboard.writeText) {

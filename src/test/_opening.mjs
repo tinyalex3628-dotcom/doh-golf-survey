@@ -83,15 +83,15 @@ window.__OPENMEM = null;`;
   await ctx.close();
 }
 
-/* ② 한마디가 왔다 — 「오늘만」 카드라 문맥을 건너뛰고 이긴다 */
+/* ② 답변이 왔다 — 「오늘만」 카드라 문맥을 건너뛰고 이긴다 */
 {
-  const { ctx, shot } = await openAs('한마디', `
+  const { ctx, shot } = await openAs('답변', `
     ${기본}
     window.__SW = [{ id: 'rw-1', view: '정면', path: 'a', size: 10, note: null,
       want_comment: false, created_at: '${iso(1)}',
       comments: [{ id: 'c1', body: '톱에서 왼팔이 접히는 건 어깨 회전이 덜 돌아서예요',
         photos: [], created_at: '${iso(0)}', read_at: null }] }];`);
-  console.log('② 안 읽은 한마디       ', JSON.stringify(shot));
+  console.log('② 안 읽은 답변       ', JSON.stringify(shot));
   await ctx.close();
 }
 

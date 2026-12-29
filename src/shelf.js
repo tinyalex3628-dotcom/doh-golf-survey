@@ -16,8 +16,8 @@ const SHELF = {
   then:   { on: false, name: '그때와 지금 나란히 보기', screens: ['cg', '11'] },
   noti:   { on: false, name: '알림 설정',              screens: ['ns'] },
   coupon: { on: false, name: '쿠폰함',                 screens: ['cp'] },
-  /* 구독 안내(17)는 마이의 퀵 메뉴 한 곳에만 남긴다. 나머지 입구와 결제 화면을 끈다 */
-  plan:   { on: false, name: '구독 · 결제',            screens: ['18', '22', '23', '24'] },
+  /* 등급 자체를 끈다. 이 앱은 돈 받고 파는 앱이 아니라 내 회원을 관리하는 앱이 됐다 */
+  plan:   { on: false, name: '구독 · 결제 · 등급',     screens: ['17', '18', '22', '23', '24'] },
 };
 const shelved = id => Object.values(SHELF).find(f => !f.on && f.screens.includes(id)) || null;
 
@@ -86,7 +86,7 @@ const SHELF_HIDE = {
   then() {
     shelfDrop('[data-swcmp]');
     shelfText('나중에 나란히 봐요', '프로에게 물어봐요');               // 빈 갤러리 안내 3단계
-    shelfText('한 달 전 스윙과 오늘 스윙을 붙여서 볼 수 있어요.', '올린 스윙에 이도형 프로가 직접 한마디를 남겨요.');
+    shelfText('한 달 전 스윙과 오늘 스윙을 붙여서 볼 수 있어요.', '올린 스윙에 이도형 프로가 직접 답변을 남겨요.');
     /* 처음 온 사람에게 하는 약속 — 지금 못 하는 일은 말하지 않는다 */
     els().filter(e => !e.childElementCount && /예전 스윙과 나란히 놓고 볼 수 있어요/.test(e.textContent))
       .forEach(e => { e.textContent = e.textContent
@@ -103,25 +103,26 @@ const SHELF_HIDE = {
   plan() {
     shelfTile('구독');
     shelfTile('구독 안내');
-    if (S.route === '2h') shelfRow('구독 안내');
+    if (S.route === '2h') {
+      shelfRow('구독 안내');
+      const n = root().querySelector('[data-pl-name]');          // 이름 카드의 「플랜 Coaching」 줄
+      const row = n && n.parentElement;
+      if (row) { if (row.previousElementSibling) row.previousElementSibling.remove(); row.remove(); }
+    }
+    shelfText('월 1회 · Elite', '월 1회');
     if (S.route === '2b') byText('플랜 보기').forEach(e => e.remove());
     shelfDrop('[data-ex-plan]');
     shelfDrop('[data-nt-row="pay"]');
     if (S.route === '2e') {
-      /* 플랜 카드는 「지금 무엇을 쓰는지」로 남기고 누르는 것만 뗀다.
-         복제하면 배선이 안 따라온다 — 눌러도 아무 일 없는 버튼을 남기지 않는다. */
-      byText('플랜 관리').forEach(e => e.remove());
       const card = shelfUp('MY PLAN', styleHas(/background:\s*#17301F/i));
-      if (card) {
-        const c = card.cloneNode(true);
-        [c, ...c.querySelectorAll('*')].forEach(e => { e.style.cursor = ''; delete e.dataset.tapped; });
-        card.replaceWith(c);
-      }
+      if (card) card.remove();
+      shelfQuick('구독 안내');
       shelfText('약관 · 결제 · 해지', '약관 · 회원 탈퇴');
     }
     if (S.route === 'tm') {
       shelfText('약관 · 결제 · 해지', '약관 · 회원 탈퇴');
-      shelfDrop('[data-tm-plans]');
+      const pay = root().querySelector('[data-tm-pay]');
+      if (pay) pay.parentElement.remove();
       const know = root().querySelector('[data-tm-know]');
       if (know) know.parentElement.remove();
       shelfDrop('[data-tm-doc="refund"]');
@@ -129,6 +130,8 @@ const SHELF_HIDE = {
     if (S.route === 'cs') {
       const q = shelfUp('결제를 취소하고 싶어요', el => el.hasAttribute('data-cs-faq'));
       if (q) q.remove();
+      const pl = byText('플랜').find(e => e.nextElementSibling);   // 「내 정보」의 등급 줄
+      if (pl) pl.parentElement.remove();
       shelfText('결제 · 환불처럼 기록이 남아야 하는 문의는 메일이 좋아요.', '기록이 남아야 하는 문의는 메일이 좋아요.');
     }
   },

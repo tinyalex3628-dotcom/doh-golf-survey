@@ -84,7 +84,7 @@ function crmRoster() {
        그 사람은 이 앱을 한 번도 안 써본 것이다. 하루는 기다려 준다. */
     m.call = m.state === 'back' || m.state === 'quiet'
       || (m.state === 'seed' && m.joinDays != null && m.joinDays >= 2);
-    /* 조사할 때가 됐다 — 한마디를 2번 넘게 받아봤고 아직 안 물어봤다.
+    /* 조사할 때가 됐다 — 답변을 2번 넘게 받아봤고 아직 안 물어봤다.
        한 번 받고는 답할 수 없는 질문들이다(내용·양·빈도). */
     m.due = m.cm >= 2 && !(m.research && m.research.asked_at);
     return m;
@@ -192,14 +192,14 @@ function crmMembers() {
       font-family:var(--font-num);white-space:nowrap">
       <span>스윙 <b style="color:var(--ns-ink)">${m.n}</b></span>
       <span>이번 달 <b style="color:var(--ns-ink)">${m.mon}</b></span>
-      <span>한마디 <b style="color:var(--ns-ink)">${m.cm}</b></span></span>
+      <span>답변 <b style="color:var(--ns-ink)">${m.cm}</b></span></span>
     <span style="flex:none;display:flex;align-items:center;gap:6px;justify-content:flex-end">
       ${m.research && m.research.asked_at
         ? `<span data-crm-ask="${esc(m.id)}" title="조사 답 보기 · 고치기" style="font-size:10.5px;
             font-weight:700;color:var(--ns-green);background:var(--ns-soft);border-radius:7px;
             padding:2px 7px;cursor:pointer">조사 ✓${m.research.founder ? ' ★' : ''}</span>`
         : m.due
-        ? `<span data-crm-ask="${esc(m.id)}" title="한마디를 ${m.cm}번 받았어요 — 1:1 로 물어볼 때"
+        ? `<span data-crm-ask="${esc(m.id)}" title="답변을 ${m.cm}번 받았어요 — 1:1 로 물어볼 때"
             style="font-size:10.5px;font-weight:700;color:var(--ns-bronze);background:var(--ns-sand);
             border-radius:7px;padding:2px 7px;cursor:pointer">조사 때 됐음</span>` : ''}
       ${m.unseen ? `<span title="아직 안 열어본 스윙" style="font-size:10.5px;font-weight:700;
@@ -293,7 +293,7 @@ function crmMembersMO() {
           <span style="flex:1;min-width:0;display:flex;flex-direction:column;gap:2px">
             <span style="font-size:13px;font-weight:700;color:var(--ns-ink)">${esc(m.name)}</span>
             <span style="font-size:10.5px;color:var(--ns-ink3);font-family:var(--font-num)">
-              ${esc(crmWhen(m))} · 스윙 ${m.n} · 한마디 ${m.cm}</span></span>
+              ${esc(crmWhen(m))} · 스윙 ${m.n} · 답변 ${m.cm}</span></span>
           ${m.research && m.research.asked_at
             ? `<span data-crm-ask="${esc(m.id)}" style="flex:none;font-size:10px;font-weight:700;
                 color:var(--ns-green);background:var(--ns-soft);border-radius:7px;
@@ -335,12 +335,12 @@ function crmAskSheet(id, draft) {
   box.innerHTML = `
   <div class="as-card" style="max-width:420px;max-height:88vh;overflow-y:auto">
     <span class="as-t">${esc(m.name)} · 수요조사</span>
-    <p class="as-p">한마디 <b>${m.cm}번</b> 받음 · 스윙 ${m.n}개
+    <p class="as-p">답변 <b>${m.cm}번</b> 받음 · 스윙 ${m.n}개
       ${m.joinDays != null ? ' · 가입 ' + m.joinDays + '일째' : ''}<br>
       1:1 로 묻고 그대로 적으세요 — 고쳐 쓰지 말고 회원의 말투로.</p>
     ${q('① 내용 — 도움이 됐나, 어디가 부족했나', 'content', r.content, 3)}
     ${q('② 양 — 지금 정도 / 더 길게 / 더 짧게, 왜', 'amount', r.amount, 2)}
-    ${q('③ 빈도 — 월 5회가 맞나, 더 자주 원하나, 그만큼 쓰게 되나', 'freq', r.freq, 2)}
+    ${q('③ 빈도 — 주 2회가 맞나, 더 자주 원하나, 그만큼 쓰게 되나', 'freq', r.freq, 2)}
     ${q('④ 가격(참고) — 「나중에 유료면 어느 정도?」 한 문장만', 'price', r.price, 2)}
     <label style="display:flex;align-items:center;gap:8px;padding:4px 2px;cursor:pointer">
       <input type="checkbox" data-sv-founder ${r.founder ? 'checked' : ''}
@@ -425,7 +425,7 @@ function crmCallN() {
    운영 설계서가 정한 다섯 개. 여섯 번째를 붙이고 싶어지면 그때가
    하나를 빼야 할 때다 — 많으면 안 본다.
 
-   전부 이미 서버에 있는 것(업로드 시각 · 한마디 시각 · 도장 시각)에서
+   전부 이미 서버에 있는 것(업로드 시각 · 답변 시각 · 도장 시각)에서
    계산해서 나온다. 따로 적는 일이 아니라 여는 일이다.
 
    기준 주는 월요일 0시부터다. 「이번 주」가 사람마다 다르면 숫자를
@@ -446,7 +446,7 @@ function crmStats(back) {
   const active = all.filter(m => m.n > 0);
   const upThis = active.filter(m => m.ups.some(inW)).length;
 
-  /* 답장 시간 — 스윙이 올라온 뒤 첫 한마디까지. 가운데값으로 본다.
+  /* 답장 시간 — 스윙이 올라온 뒤 첫 답변까지. 가운데값으로 본다.
      하루 자리를 비운 날 하나가 평균을 통째로 망가뜨린다. */
   const gaps = [];
   (IN.list || []).forEach(s => {
@@ -458,7 +458,7 @@ function crmStats(back) {
   gaps.sort((a, b) => a - b);
   const mid = gaps.length ? gaps[Math.floor(gaps.length / 2)] : null;
 
-  // 한마디 소진율 — 이번 달 받은 한마디가 셋 미만인 유료 회원
+  // 답변 소진율 — 이번 달 받은 답변이 셋 미만인 유료 회원
   const capUsed = active.map(m => m.cm);
   const low = active.filter(m => m.cm < 3).length;
 
@@ -537,15 +537,15 @@ function crmStatsPage() {
                     : '아직 올린 회원이 없어요',
           delta(k.upRate, prev.upRate, true))}
         ${box('답장까지', k.reply == null ? '—' : k.reply, k.reply == null ? '' : '시간',
-          k.replyN ? '이번 주 보낸 ' + k.replyN + '건의 가운데값' : '이번 주 보낸 한마디가 없어요',
+          k.replyN ? '이번 주 보낸 ' + k.replyN + '건의 가운데값' : '이번 주 보낸 답변이 없어요',
           delta(k.reply, prev.reply, false))}
-        ${box('한마디 적게 받은 회원', k.lowN, '명',
+        ${box('답변 적게 받은 회원', k.lowN, '명',
           k.activeN ? '이번 달 3회 미만 · 전체의 ' + k.lowPct + '%' : '—',
           delta(k.lowN, prev.lowN, false))}
         ${box('먼저 연락할 사람', k.quietN, '명',
           '복귀 · 침묵 · 첫 스윙을 못 올린 새싹',
           delta(k.quietN, prev.quietN, false))}
-        ${box('보낸 한마디', k.replied, '건',
+        ${box('보낸 답변', k.replied, '건',
           '이번 주에 프로가 답한 횟수',
           delta(k.replied, prev.replied, true))}
       </div>
@@ -574,7 +574,7 @@ function crmStatsPage() {
 /* 회원별 한 줄씩 — 엑셀이 필요해질 때만 쓴다. 화면이 못 하는 일(정렬·피벗)을
    할 사람에게 넘기는 것이지, 화면을 대신하는 것이 아니다. */
 function crmCSV() {
-  const head = ['닉네임', '실명', '등급', '상태', '가입일수', '마지막올린지', '스윙', '이번달', '한마디', '답기다림', '안본것',
+  const head = ['닉네임', '실명', '등급', '상태', '가입일수', '마지막올린지', '스윙', '이번달', '답변', '답기다림', '안본것',
     '조사', '창립후보', '조사-내용', '조사-양', '조사-빈도', '조사-가격'];
   const rows = crmRoster().map(m => {
     const r = m.research || {};

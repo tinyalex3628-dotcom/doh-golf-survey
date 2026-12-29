@@ -118,7 +118,7 @@ await p.waitForTimeout(250);
 const closed = await p.evaluate(() => ({
   큰화면닫힘: !document.getElementById('shotbig'), 화면: S.route }));
 
-// ④ 홈 한마디 카드 — 사진을 누르면 크게 보기가 뜬다
+// ④ 홈 답변 카드 — 사진을 누르면 크게 보기가 뜬다
 await p.evaluate(() => jump('2a'));
 await p.waitForTimeout(500);
 const home = await p.evaluate(() => {
@@ -130,7 +130,7 @@ const home = await p.evaluate(() => {
   };
 });
 await p.screenshot({ path: '_st_home.png' });
-/* 홈은 최신 한마디를 보여준다 — 그게 사진 없는 답이면 누를 셀도 없다 */
+/* 홈은 최신 답변을 보여준다 — 그게 사진 없는 답이면 누를 셀도 없다 */
 const cell = await p.$('[data-cm-row] .cmn-img, [data-cm-row] .cm-wall img');
 if (cell) { await cell.click(); await p.waitForTimeout(350); }
 const fromHome = await p.evaluate(() => ({ 사진있음: !!document.querySelector(

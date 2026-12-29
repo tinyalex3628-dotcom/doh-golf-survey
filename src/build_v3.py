@@ -63,7 +63,7 @@ CSS = """
   --ns-sub-g:#5F6A5F;    /* 글래스 보조      */
   --ns-green:#21402F;    /* 브랜드 · CTA     */
   --ns-green2:#1D4534;   /* 글래스 브랜드    */
-  --ns-bronze:#7D5D2E;   /* 프로 한마디      */
+  --ns-bronze:#7D5D2E;   /* 프로 답변      */
   --ns-danger:#C0392B;   /* 알림 뱃지        */
   --ns-bg:#F3EFE8;       /* 페이지          */
   --ns-ivory:#F5F3EC;    /* 글래스 페이지    */
@@ -208,6 +208,10 @@ html.demo body{background:#EDEAE3}
 .bplan{padding:13px 14px;border-radius:13px;border:1px solid var(--ns-line);
   background:var(--ns-card);opacity:.62}
 .bplan.on{opacity:1;border:1.5px solid var(--ns-green);background:var(--ns-soft)}
+.bplan.how{opacity:1}
+.bplan.how .bplan-nm{font-family:Pretendard,-apple-system,sans-serif;font-size:15px;font-weight:700}
+.bplan.how .bplan-ul li{padding-left:0;font-size:13px}
+.bplan.how .bplan-ul li::before{content:none}
 .bplan-top{display:flex;align-items:baseline;gap:7px}
 .bplan-nm{font-family:Hahmlet,serif;font-size:14px;font-weight:500;color:var(--ns-ink);
   letter-spacing:.01em}
@@ -352,7 +356,7 @@ html.demo body{background:#EDEAE3}
   font-family:Pretendard,-apple-system,sans-serif;font-size:12.5px;font-weight:700;
   color:var(--ns-ink2)}
 
-/* 프로 한마디 도착 — 서버에 진짜로 온 것만 뜬다.
+/* 프로 답변 도착 — 서버에 진짜로 온 것만 뜬다.
    아래에서 올라오는 시트다. 위에서 덮는 창은 「닫아야 하는 일」로 읽히고,
    이건 닫을 일이 아니라 읽을 일이다. */
 #cmnew{position:fixed;inset:0;z-index:230;display:flex;align-items:flex-end;justify-content:center;
@@ -377,7 +381,7 @@ html.demo body{background:#EDEAE3}
 /* 스윙 캡처는 세로로 길다. 크게 놓으면 한 장이 화면을 다 먹고 프로가 쓴 글이
    위로 밀려난다 — 읽으러 온 화면인데 사진부터 보게 된다. 작은 썸네일 줄로
    눕히고, 크게 보고 싶으면 눌러서 전체화면으로 연다. */
-/* 홈에 서는 한마디의 사진 — 영상에서 떠온 한 장면이다.
+/* 홈에 서는 답변의 사진 — 영상에서 떠온 한 장면이다.
    검은 판에 세워 한 장면처럼 보이게 한다. 스윙은 세로 영상이라
    폭을 다 쓰게 두면 카드 하나가 화면을 통째로 먹는다 — 높이로 묶는다. */
 .cm-wall{position:relative;display:flex;align-items:center;justify-content:center;gap:6px;
@@ -567,7 +571,7 @@ html = f"""<script>
 <div class="wrap">
   <aside class="legend">
     <h1>NEXT SWING</h1>
-    <div class="desc">클로드 디자인 핸드오프에 정규레슨 결과지 · 프로 코멘트 · 스윙분석 엔진을 얹은
+    <div class="desc">클로드 디자인 핸드오프에 정규레슨 결과지 · 프로 답변 · 스윙분석 엔진을 얹은
       45화면 동작 프로토타입입니다. 버튼 · 탭 · 달력 · 칩을 누르면 실제 앱처럼 이동하고 상태가 바뀝니다.</div>
     <div class="label">현재 화면</div>
     <div class="cur-card"><div class="nm" id="lg-name"></div><div class="pp" id="lg-purpose"></div></div>

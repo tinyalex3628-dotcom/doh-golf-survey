@@ -1,6 +1,6 @@
 "use strict";
 /* ── 서버 ────────────────────────────────────────────────────────────
-   회원이 올린 스윙이 이도형 프로에게 가고, 프로가 쓴 한마디가 회원에게 온다.
+   회원이 올린 스윙이 이도형 프로에게 가고, 프로가 쓴 답변이 회원에게 온다.
    그 한 바퀴를 도는 곳이다.
 
    기기 먼저(local-first)다 — 영상은 일단 이 기기의 보관함에 들어가고, 그다음
@@ -104,13 +104,13 @@ const NS = (() => {
     return row.data;
   }
 
-  /* 내 스윙 + 거기 달린 한마디를 한 번에.
+  /* 내 스윙 + 거기 달린 답변을 한 번에.
 
      주인을 여기서 못 박는다. 전에는 조건 없이 긁고 접근 규칙(RLS)이
      알아서 잘라주기를 기대했는데, 프로에게는 그 규칙이 전부 열려 있다.
-     그래서 프로가 회원 앱을 열면 남의 스윙과 남이 받은 한마디가 통째로
+     그래서 프로가 회원 앱을 열면 남의 스윙과 남이 받은 답변이 통째로
      「내 것」으로 들어와서, 회원에게 답을 써주고 나면 자기 홈에
-     「프로 한마디가 도착했어요」가 떴다.
+     「프로 답변이 도착했어요」가 떴다.
      규칙은 바닥이지 질문의 뜻이 아니다 — mine() 은 이름 그대로여야 한다. */
   async function mine() {
     const c = client();
@@ -146,7 +146,7 @@ const NS = (() => {
   }
 
   /* 봤어요 도장 — 프로가 영상을 연 순간 찍힌다.
-     한마디를 쓸 시간이 없어도 「봤다」는 사실은 바로 회원에게 간다.
+     답변을 쓸 시간이 없어도 「봤다」는 사실은 바로 회원에게 간다.
      반응의 최소 단위다. 한 번 찍히면 다시 안 찍는다. */
   async function seen(swingId) {
     const c = client();
@@ -278,7 +278,7 @@ const NS = (() => {
      (Supabase 의 Confirm email 을 꺼야 돌아간다)
 
      핵심은 「이어붙이기」다. 지금 익명 계정에 아이디·비번을 얹는 것이라,
-     가입해도 그동안 올린 스윙과 받은 한마디가 그대로 남는다.
+     가입해도 그동안 올린 스윙과 받은 답변이 그대로 남는다.
      다른 폰에서 로그인하면 같은 계정으로 들어온다. */
   const fakeMail = id => id.toLowerCase() + '@beta.nextswing.app';
 
@@ -328,11 +328,11 @@ const NS = (() => {
     me = null; pro = false; nickname = null;
   }
 
-  /* 한마디 요청 표시 — CRM 이 「답 기다림」과 「그냥 올림」을 가른다 */
-  async function want(swingId) {
+  /* 질문 보냄 표시 — CRM 이 「답 기다림」과 「그냥 올림」을 가른다 */
+  async function want(swingId, on) {
     const c = client();
     await ready();
-    const r = await c.from('swings').update({ want_comment: true }).eq('id', swingId);
+    const r = await c.from('swings').update({ want_comment: on !== false }).eq('id', swingId);
     if (r.error) throw r.error;
   }
 

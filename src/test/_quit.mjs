@@ -127,7 +127,7 @@ const done = await p.evaluate(() => ({
   호출: window.__CALLS.slice(),
   시트닫힘: !document.getElementById('quit'),
   스윙: (window.__SWINGS || []).length,
-  한마디: (window.__COMMENTS || []).length,
+  답변: (window.__COMMENTS || []).length,
   닉: S.nick,
   저장소비움: (() => { try { return localStorage.length === 0; } catch (e) { return null; } })(),
 }));

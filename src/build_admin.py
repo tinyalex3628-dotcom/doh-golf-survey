@@ -50,7 +50,7 @@ html.demo .top{display:none}
 html.pcmode,html.pcmode body{height:100%;overflow:hidden}
 html.pcmode .wrap{padding:0}
 /* PC — 창을 통째로 쓴다. 프로가 하루에 열 명씩 답하는 작업대라,
-   가운데 좁은 상자에 가둬 놓으면 지난 한마디가 계속 잘려서 매번 눌러 봐야 한다. */
+   가운데 좁은 상자에 가둬 놓으면 지난 답변이 계속 잘려서 매번 눌러 봐야 한다. */
 .pcbox{width:100%;min-width:0;height:calc(100vh - 47px);min-height:560px;
   background:var(--ns-bg);overflow:hidden}
 html.demo .pcbox{height:100vh}

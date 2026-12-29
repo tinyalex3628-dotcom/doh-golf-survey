@@ -133,7 +133,7 @@ const ai = await pa.evaluate(async () => {
   await new Promise(r => setTimeout(r, 300));
   return got ? {
     길이: got.length,
-    한마디담김: (got.match(/^- /gm) || []).length,
+    답변담김: (got.match(/^- /gm) || []).length,
     주제담김: /반복해서 말한 것: 어깨/.test(got),
     채점금지: /채점하지 않는다/.test(got),
     세가지안: /세 가지 안/.test(got),

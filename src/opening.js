@@ -58,11 +58,11 @@ const OPEN = (() => {
     { id: 'cmNew', g: 'coach', u: true,
       when: m => m.unread >= 1,
       art: m => quote(m.word),
-      ttl: () => '이도형 프로가 한마디를 남겼어요', sub: () => '아직 안 읽으셨어요' },
+      ttl: () => '이도형 프로가 답변을 남겼어요', sub: () => '아직 안 읽으셨어요' },
     { id: 'cmWait', g: 'coach', u: true,
       when: (m, gp) => m.waitH > 0 && gp <= 2,
       art: m => big(m.waitH, '시간', 38),
-      ttl: () => '맡기신 스윙, 지금 보고 있어요', sub: () => '48시간 안에 한마디가 도착합니다' },
+      ttl: () => '맡기신 스윙, 지금 보고 있어요', sub: () => '답변이 오면 바로 알려드릴게요' },
     { id: 'word', g: 'coach',
       when: m => !!m.word,
       art: m => quote(m.word),
@@ -99,12 +99,12 @@ const OPEN = (() => {
     { id: 'quota', g: 'goal',
       when: m => m.cmLeft >= 1,
       art: m => tiles(m.cmAll <= 4 ? 4 : 8, m.cmAll - m.cmLeft),
-      ttl: m => '이번 달 레슨 ' + m.cmLeft + '회 남았어요',
+      ttl: m => '이번 주 질문 ' + m.cmLeft + '번 남았어요',
       sub: () => '스윙을 올리면 프로가 봐드려요' },
     { id: 'first0', g: 'goal',
       when: m => m.totVid === 0,
       art: () => tiles(4, 0),
-      ttl: () => '스윙 하나만 올려 보세요', sub: () => '이도형 프로가 48시간 안에 답합니다' },
+      ttl: () => '스윙 하나만 올려 보세요', sub: () => '이도형 프로가 직접 보고 답합니다' },
 
     /* 꾸준함 */
     { id: 'streak', g: 'streak',
@@ -215,7 +215,7 @@ const OPEN = (() => {
     '당신의 골프를 관리해드립니다',   // 월
     'KPGA 프로가 직접 봅니다',
     '다음 스윙을 위한 기록',
-    '스윙 하나에 한마디 하나',
+    '스윙 하나에 답변 하나',
     '오늘도 한 스윙 더',
     '혼자 치지 않게',
     '천천히 가도 괜찮습니다',         // 일

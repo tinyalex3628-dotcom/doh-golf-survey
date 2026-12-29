@@ -115,7 +115,7 @@ const day = async n => {
     return {
       검은동그라미: on ? on.dataset.day : null,
       머리: pan ? (pan.firstElementChild.textContent || '').trim() : null,
-      한마디: pan ? pan.querySelectorAll('[data-dp-cm]').length : 0,
+      답변: pan ? pan.querySelectorAll('[data-dp-cm]').length : 0,
       스윙: pan ? pan.querySelectorAll('[data-dp-sw]').length : 0,
       없다고말함: pan ? /이 날의 기록이 없어요/.test(pan.textContent) : false,
     };
@@ -127,7 +127,7 @@ const 기록있는날 = await day(오늘);
 const 빈날 = await day(어제);
 await p.screenshot({ path: '_2b_day.png' });
 
-/* 답장 배너 — 오늘 온 한마디가 있으니 맨 위에 떠야 하고, X 로 닫힌다 */
+/* 답장 배너 — 오늘 온 답변이 있으니 맨 위에 떠야 하고, X 로 닫힌다 */
 const 배너 = await p.evaluate(() => {
   const b = document.querySelector('[data-cm2b]');
   return b ? b.textContent.replace(/\s+/g, ' ').trim() : null;
@@ -147,7 +147,8 @@ const sb = () => p.evaluate(() => {
 await p.evaluate(() => {
   const b = [...document.querySelectorAll('#stage>div div')].find(e =>
     /overflow-y:\s*auto/.test(e.getAttribute('style') || ''));
-  if (b) b.scrollTop = 150;
+  // 맨 끝까지 내리면 안 된다 — 빈 날을 고르면 본문이 짧아져 브라우저가 끝을 당긴다
+  if (b) b.scrollTop = 80;
 });
 await p.waitForTimeout(150);
 const 내린뒤 = await sb();
@@ -155,16 +156,16 @@ await p.click('[data-day="' + 어제 + '"]');
 await p.waitForTimeout(350);
 const 날짜바꾼뒤 = await sb();
 
-/* 프로 한마디 말풍선은 아래에 또 있으면 안 된다 — 요약 칸이 이미 보여준다 */
+/* 프로 답변 말풍선은 아래에 또 있으면 안 된다 — 요약 칸이 이미 보여준다 */
 const 중복 = await p.evaluate(() => ({
   아래말풍선: !!document.querySelector('[data-cm="arrived"]'),
-  요약칸한마디: document.querySelectorAll('[data-dp-cm]').length,
+  요약칸답변: document.querySelectorAll('[data-dp-cm]').length,
 }));
 
 console.log('스크롤 유지    ', JSON.stringify({ 내린뒤, 날짜바꾼뒤,
   지켜짐: Math.abs(내린뒤 - 날짜바꾼뒤) <= 2 }));
 console.log('아래 중복 카드 ', JSON.stringify(중복));
-// 요약 칸의 한마디를 누르면 상세(pc1)로
+// 요약 칸의 답변을 누르면 상세(pc1)로
 await p.click('[data-day="' + 오늘 + '"]');
 await p.waitForTimeout(300);
 const 눌러서상세 = await p.evaluate(async () => {
@@ -177,7 +178,7 @@ const 눌러서상세 = await p.evaluate(async () => {
 
 console.log('오늘(기록 있음)', JSON.stringify(기록있는날));
 console.log('어제(기록 없음)', JSON.stringify(빈날));
-console.log('한마디 눌러서 ', JSON.stringify(눌러서상세));
+console.log('답변 눌러서 ', JSON.stringify(눌러서상세));
 console.log(v.스크롤없이보임 && v.달력칸수 === 1 && !v.기록버튼
   && String(기록있는날.검은동그라미) === String(오늘)
   && String(빈날.검은동그라미) === String(어제) && 빈날.없다고말함
