@@ -8,7 +8,7 @@ import http from 'node:http';
 import fs from 'node:fs';
 import path from 'node:path';
 
-const OFF = ['dict', 'ai', 'pro', 'then', 'noti', 'coupon', 'plan'];
+const OFF = ['dict', 'ai', 'pro', 'then', 'noti', 'coupon', 'plan', 'fb'];
 const HERE = path.dirname(new URL(import.meta.url).pathname);
 const RAW = fs.readFileSync(path.join(HERE, '..', 'nextswing-v3.html'), 'utf8');
 const A = RAW.indexOf('const SB_URL');
@@ -49,7 +49,7 @@ const r = await p.evaluate(off => {
   const vis = () => [...document.querySelectorAll('#stage *')]
     .filter(e => !e.childElementCount && e.textContent.trim() && e.getClientRects().length)
     .map(e => e.textContent.trim());
-  const WORDS = /골프 사전|용어 찾아보기|AI 스윙분석|AI 분석|프로와 비교|나란히|알림 설정|쿠폰|플랜|Coaching|Elite|Basic|결제|구독/;
+  const WORDS = /골프 사전|용어 찾아보기|AI 스윙분석|AI 분석|프로와 비교|나란히|알림 설정|쿠폰|플랜|정기 ?피드백|월간 요약|Coaching|Elite|Basic|결제|구독/;
   const shot = id => { jump(id); return { t: vis(), n: document.querySelectorAll('#stage *').length,
     tap: document.querySelectorAll('#stage [data-tapped]').length }; };
   const out = { 켜짐: Object.keys(SHELF).filter(k => SHELF[k].on), 남은말: [], 다름: [], 막힘: [] };
@@ -75,7 +75,7 @@ const r = await p.evaluate(off => {
     return ok && !shot(id).t.some(t => t.includes(word)); };
   out.하나씩 = { 사전: back('dict', '2h', '골프 사전'), AI: back('ai', '03', 'AI 스윙분석'),
     비교: back('pro', '2a', '프로와 비교'), 그때: back('then', '09', '그때와 지금'),
-    알림: back('noti', '2e', '알림 설정'), 쿠폰: back('coupon', '2e', '내 쿠폰함'), 구독: back('plan', '2e', '플랜 관리') };
+    알림: back('noti', '2e', '알림 설정'), 쿠폰: back('coupon', '2e', '내 쿠폰함'), 구독: back('plan', '2e', '플랜 관리'), 피드백: back('fb', 'cx', '정기 피드백') };
   // 빈 껍데기 — 글자 없이 아이콘만 남은 카드
   jump('03');
   out.빈카드 = [...document.querySelectorAll('#stage *')].filter(e => e.querySelectorAll('svg').length >= 2
@@ -83,7 +83,7 @@ const r = await p.evaluate(off => {
   return out;
 }, OFF);
 console.log('보관함');
-check('꺼둔 일곱 가지', r.켜짐.length === 0, r.켜짐);
+check('꺼둔 여덟 가지', r.켜짐.length === 0, r.켜짐);
 check('남은 말 없음', !r.남은말.length, r.남은말);
 check('못 들어간다', !r.막힘.length, r.막힘);
 check('켜면 원래와 똑같다', !r.다름.length, r.다름);

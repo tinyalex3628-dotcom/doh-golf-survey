@@ -501,7 +501,7 @@ function paintGallery(host) {
     + 'color:var(--ns-danger)">다시 보내기</span></div>');
 
   host.querySelectorAll('[data-galchip]').forEach(c =>
-    tap(c, () => { S.gal = c.getAttribute('data-galchip'); render(); }));
+    tap(c, () => { const x = host.querySelector('[data-galchips]').scrollLeft; S.gal = c.getAttribute('data-galchip'); paintGallery(host); host.querySelector('[data-galchips]').scrollLeft = x; }));
   host.querySelectorAll('[data-galcell]').forEach(c => {
     const r = all.find(x => x.id === c.getAttribute('data-galcell'));
     if (r) tap(c, () => playSwing(r));
@@ -776,7 +776,7 @@ function applyMyFacts() {
   if (qbox) {
     const line = Array.from(qbox.querySelectorAll('span'))
       .filter(e => !e.childElementCount && /회 받음/.test(e.textContent)).pop();
-    if (line) line.textContent = '모두 ' + got.length + '회 · 이번 주 ' + quota().left + '회 남음';
+    if (line) line.textContent = '모두 ' + got.length + '회' + (swMerged() && root().querySelector('[data-lesson-ask]') ? '' : ' · 이번 주 ' + quota().left + '회 남음');   // 남은 횟수는 위 질문 카드가 말한다
   }
 
   // 남은 횟수 — 「4 / 6회 남음」 「5회 남음」 「n / n」 전부 상태에서 계산한다
@@ -1583,11 +1583,12 @@ function applyFresh() {
     /* 못 받는 기능이라도 「어떻게 오는지」는 봐야 기다릴 마음이 생긴다.
        실제 리포트 한 장을 그대로 열어준다 — 예시라고 위에 적어두고. */
     emptyBody('정기 피드백은 베타 이후에 열립니다',
-              '한 달치 스윙을 모아 프로가 리포트로 만들어드릴 거예요',
+              (swMerged() && monthSwings() ? '이번 달 올린 스윙 ' + monthSwings() + '개가 모였어요<br>' : '') + '한 달치 스윙을 모아 프로가 리포트로 만들어드릴 거예요',
               { label: '어떤 리포트인지 미리 보기 ›', go: () => goResult('r1') });
   }
   if (S.route === '2i' && !window.__COMMENTS.length) {
-    emptyBody('아직 받은 답변이 없어요', '스윙을 올리면 이도형 프로가 직접 남겨드려요');
+    if (swMerged()) lessonNone();
+    else emptyBody('아직 받은 답변이 없어요', '스윙을 올리면 이도형 프로가 직접 남겨드려요');
   }
 
   // 답변 상세의 「지난 답변 · 전체 12개」 — 지난 것이 없다.
@@ -2159,6 +2160,7 @@ function render() {
       : !quota().left ? 'used'
       : (upT || askPick().length) ? 'ask' : 'none';
   }
+  galleryRoute();
   const tpl = document.querySelector('template[data-scr="' + S.route + '"]');
   if (swHost && swHost.parentElement) swHost.remove();   // 지우지 말고 떼어만 둔다
   if (rdHost && rdHost.parentElement) rdHost.remove();   // 나의 코스의 3D 무대도 마찬가지 (road.js)
@@ -2181,6 +2183,7 @@ function render() {
   layer('보관함', applyShelf);      // 꺼둔 기능의 입구를 걷는다 (shelf.js)
   layer('터치 영역', applyHits);
   layer('범례', renderLegend);
+  layer('갤러리 자리', galleryScroll);
 }
 
 /* ── 공통 배선: 뒤로가기 · 햄버거 · 하단 5탭 ─────────────────────── */
@@ -2202,9 +2205,11 @@ function wireCommon() {
   // 아직 한 개도 안 올린 사람에게 남의 스윙 12개를 보여줄 이유가 없다.
   // 신규 계정은 늘 ge 다. 09 는 남의 스윙 12개가 박혀 있는 화면이라
   // 내가 올린 것과 섞이면 어느 게 내 것인지 알 수 없다.
+  lessonOrder();
   addRoadTab();        // 켜져 있으면 홈 옆에 「나의 코스」 한 칸 (road.js)
+  dropSwingTab();      // 스윙은 연습기록 안에 있다 (record.js)
   const swTab = () => S.acct === 'new' ? 'ge' : '09';
-  const TABS = { '홈': '2a', '연습기록': '2b', '스윙': swTab, '레슨기록': '2f', '마이': '2e' };
+  const TABS = { '홈': '2a', '연습기록': '2b', '스윙': swTab, '레슨기록': lessonHome(), '마이': '2e' };
   const dest = d => (typeof d === 'function' ? d() : d);
   // 표식이 달린 탭바(글래스 홈)는 그걸로 잡는다 — 글자 크기가 화면마다 달라
   // '글자 + font-size 11px' 만으로는 놓치는 탭바가 생긴다.
@@ -2479,22 +2484,22 @@ function sendUp(rec, file, club) {
   NS.push(file, rec.view, null, pct => {
     UPPCT[rec.id] = pct;
     // 10% 단위로만 다시 그린다 — 매 프레임 그리면 올리는 것보다 그리는 게 무겁다
-    if (pct - last >= 10 || pct === 100) { last = pct; if (S.route === 'ge') render(); }
+    if (pct - last >= 10 || pct === 100) { last = pct; if (S.route === 'ge' || S.route === '2b') renderKeep(); }
   }, club != null ? club : rec.club).then(row => {
     delete UPPCT[rec.id];
     VAULT.mark(rec.id, { sent: true, remoteId: row.id, path: row.path, err: null })
-      .then(window.__vaultSync).then(() => { if (S.route === 'ge') render(); });
+      .then(window.__vaultSync).then(() => { if (S.route === 'ge' || S.route === '2b') renderKeep(); });
   }).catch(e => {
     delete UPPCT[rec.id];
     VAULT.mark(rec.id, { sent: false, err: (e && e.message) || '전송 실패' })
-      .then(window.__vaultSync).then(() => { if (S.route === 'ge') render(); });
+      .then(window.__vaultSync).then(() => { if (S.route === 'ge' || S.route === '2b') renderKeep(); });
   });
 }
 
 /* 프로가 남긴 답변을 받아 온다. 서버에 있는 그대로다.
    앱을 열 때마다 다시 받는다 — 밤사이 왔을 수 있다. */
 /* 썸네일은 저장이 끝난 뒤 뒤에서 만들어진다 — 다 되면 보고 있는 화면을 고쳐 그린다 */
-window.__posterDone = () => { if (S.route === 'ge' || S.route === '2b') render(); };
+window.__posterDone = () => { if (S.route === 'ge' || S.route === '2b') renderKeep(); };
 
 /* ── 서버에 있는 내 스윙 ─────────────────────────────────────────────
    보관함은 이 기기 것만 안다. 폰을 바꾸면 보관함이 비어서 갤러리도 비어
@@ -2560,7 +2565,7 @@ function syncRemote(list) {
     poster: RPOSTER[sw.id] || null, sent: true, remote: true, err: null,
   }));
   window.__vaultSync().then(all => {
-    if (applyStats()) render();
+    if (applyStats()) renderKeep();
     all.filter(r => r.remote && !r.poster).forEach(remotePoster);
   });
 }
@@ -2605,7 +2610,7 @@ function remotePoster(r) {
 window.__COMMENTS = [];
 function loadComments() {
   if (!window.NS) return Promise.resolve([]);
-  loadRoad();
+  loadRoad(); loadDays();
   return NS.mine().then(list => {
     syncRemote(list);
     const out = [];
@@ -2629,7 +2634,7 @@ function loadComments() {
        한 시간 뒤 답이 와도 앱을 막 연 것으로 쳐서 시트가 화면을 끊고 올라왔다.
        쓰는 도중에 오는 것은 아래쪽 알림이어야 한다. */
     window.__cmBooted = true;
-    if (out.length !== had || fresh.length) render();
+    if (out.length !== had || fresh.length) renderKeep();
     return out;
   }).catch(() => []);
 }
@@ -2837,7 +2842,7 @@ window.__goCm = goCm;
    마지막 한 줄은 이도형 프로가 쓴다 — 그 한 줄이 이 장의 이유다. */
 window.__REVIEWS = [];
 function loadReviews() {
-  if (!window.NS || !NS.reviews) return Promise.resolve([]);
+  if (!SHELF.fb.on || !window.NS || !NS.reviews) return Promise.resolve([]);
   return NS.reviews().then(list => {
     const had = window.__REVIEWS.length;
     window.__REVIEWS = list || [];
@@ -3104,160 +3109,41 @@ function wirePlayer() {
   if (vid) tap(vid, () => { pcSeek(VID_SEC); toast('연습 영상을 재생합니다'); });
 }
 
-/* 카드형 토글 버튼 — 누르면 선택 상태로 잠긴다 */
-function pcToggle(sel, onMsg, offMsg) {
-  const e = root().querySelector(sel);
-  if (!e) return miss('pcToggle ' + sel);
-  tap(e, () => {
-    const on = e.dataset.on === '1';
-    e.dataset.on = on ? '' : '1';
-    e.style.background = on ? '#FFFDF9' : '#E6EDE7';
-    e.style.borderColor = on ? '#E4DED2' : '#21402F';
-    e.style.color = on ? '#686253' : '#21402F';
-    toast(on ? offMsg : onMsg);
-  });
-}
-
-/* 회원 답글 — 설계 때는 예시 문장 세 개가 돌아가며 붙었다.
-   베타는 실사용이다. 서버에 답글 보내는 길이 아직 없으니, 가짜로 남긴
-   척하지 않고 사실대로 말한다. */
-function pcReply() {
-  toast('답글은 베타 이후에 열어드릴게요');
-}
-
 /* ── 답변 상세를 진짜로 ────────────────────────────────────────────
    pc1 화면 HTML 은 설계 때의 예시 인물로 가득하다. 진짜로 받은 답변
    (S.pcCm)로 전부 갈아끼운다. 진짜 데이터가 없는 구역은 걷어낸다 —
    그럴듯한 예시가 남아 있으면 어느 게 진짜인지 알 수 없다. */
 const PC1URL = {};                 // 스윙 영상 주소 — 한 번 받아 세션 동안 재사용
+/* 모양은 나의 코스에서 프로를 눌렀을 때 뜨는 창이 기준이다 — 머리줄 · 초록 카드 · 답변 줄 · 아래 두 단추가
+   같은 이름표(rd-*)를 쓴다. 저쪽을 고치면 여기도 같이 바뀐다. (road.js 의 RD_CSS)
+   순서: 내가 보낸 스윙 → 프로 답변(오래된 것부터) → 영상. 답을 읽으러 오는 화면이라 답이 영상보다 먼저다. */
 function applyPc1() {
-  const body = Array.from(root().querySelectorAll('div')).find(e => {
-    const st = e.getAttribute('style') || '';
-    return /flex:\s*1/.test(st) && /overflow-y:\s*auto/.test(st);
-  });
-  const all = window.__COMMENTS || [];
-  const c = all.find(x => x.id === S.pcCm) || all[0];
-  if (!c) {
-    return emptyBody('아직 받은 답변이 없어요',
-                     '스윙을 올리면 이도형 프로가 직접 남겨드려요');
-  }
-  const secOf = el => {
-    let e = el;
-    while (e && e !== body && e.parentElement !== body) e = e.parentElement;
-    return e === body ? null : e;
-  };
-  const hm = d => d.toLocaleTimeString('ko-KR', { hour: 'numeric', minute: '2-digit' });
-
-  // 날짜 줄 — 이 답변이 달린 스윙의 날
-  const when = c.swAt ? new Date(c.swAt) : new Date(c.at);
-  const dl = byText('7월 22일 (수)')[0];
-  if (dl) dl.textContent = md(when) + ' (' + DOW[when.getDay()] + ')';
-  const tl = byText('연습 오후 7:24')[0];
-  if (tl) tl.textContent = c.swAt ? '연습 ' + hm(new Date(c.swAt)) : '';
-
-  // 영상 — 목업 재생판을 진짜 <video> 로 갈아끼운다
-  const vidBox = root().querySelector('[data-pc-video]');
-  if (vidBox) {
-    const st = vidBox.getAttribute('style') || '';
-    if (!/position:/.test(st)) vidBox.style.position = 'relative';
-    vidBox.innerHTML =
-      '<video controls playsinline preload="metadata" style="position:absolute;inset:0;'
-      + 'width:100%;height:100%;object-fit:contain;background:#14181A;border-radius:inherit"></video>'
-      + '<span style="position:absolute;left:10px;top:10px;padding:3px 8px;border-radius:6px;'
-      + 'background:rgba(20,24,22,.62);color:#fff;' + P_FONT + 'font-size:10px;font-weight:600;'
-      + 'pointer-events:none">' + safe(c.view || '스윙') + '</span>';
-    const v = vidBox.querySelector('video');
+  const all = window.__COMMENTS || [], c = all.find(x => x.id === S.pcCm) || all[0], frame = scrollBody().parentElement;
+  rdStyle();
+  const bar = frame.firstElementChild;                        // 맨 위 시계 줄만 남긴다
+  while (bar.nextElementSibling) bar.nextElementSibling.remove();
+  bar.style.background = 'var(--ns-card)';
+  const box = document.createElement('div'); box.className = 'rd-page';
+  const head = '<div class="rd-sh"><button type="button" data-pc-back aria-label="뒤로"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"></path></svg></button><b>이도형 프로</b></div>';
+  if (!c) box.innerHTML = head + '<div class="rd-body"><div class="rd-a"><p>아직 받은 답변이 없어요.\n스윙을 올리면 이도형 프로가 직접 남겨드려요.</p></div></div>';
+  else {
+    const when = new Date(c.swAt || c.at), note = (c.note || '').trim(), mine = all.filter(x => x.swingId && x.swingId === c.swingId).sort((a, b) => new Date(a.at) - new Date(b.at));
+    const rows = mine.length ? mine : [c], wait = rdPending();
+    box.innerHTML = head + '<div class="rd-body"><div class="rd-aim"><span>내가 보낸 스윙</span><b>' + md(when) + ' (' + DOW[when.getDay()] + ')' + (c.view ? ' · ' + safe(c.view) : '') + '</b>' + (note ? '<p>“' + safe(note) + '”</p>' : '') + '</div>'
+      + '<div data-pc-body>' + rows.map((r, i) => { const n = (r.photos || []).length;
+        return '<div class="rd-a" data-cm-row2="' + i + '"><div class="rd-by' + (n ? ' ph' : '') + '"><i>이</i><span>이도형 프로</span><time>' + rdAgo(rdDay(new Date(r.at))) + '</time>' + (n ? shotStrip(r.photos, false) : '') + '</div>'
+          + (r.body ? '<p><span>' + safe(r.body) + '</span></p>' : '') + '</div>'; }).join('') + '</div>'
+      + '<h4>내 스윙 영상</h4><div class="rd-vid" data-pc-video><video controls playsinline preload="metadata"></video></div></div>'
+      + '<div class="rd-foot"><button type="button" data-pc-ask>질문하기<small>이번 주 ' + quota().left + '회 남음</small></button><button type="button" class="' + (wait ? 'wait' : 'go') + '" data-pc-up>' + (wait ? '스윙 확인 중' : '스윙 보내기') + '</button></div>';
+    box.querySelectorAll('[data-cm-row2]').forEach(e => wireShots(e, rows[+e.dataset.cmRow2].photos || []));
+    const v = box.querySelector('video'), put = u => { if (!u) return; PC1URL[c.swingId] = u; if (v.isConnected) v.src = u; };
     if (PC1URL[c.swingId]) v.src = PC1URL[c.swingId];
-    else {
-      const rec = (window.__SWINGS || []).find(r => r.remoteId === c.swingId);
-      const getU = (rec && !rec.remote) ? VAULT.url(rec.id)
-                 : (window.NS && c.swPath ? NS.link(c.swPath) : Promise.resolve(null));
-      getU.then(u => { if (!u) return; PC1URL[c.swingId] = u;
-                       if (v.isConnected) v.src = u; }).catch(() => {});
-    }
+    else { const rec = (window.__SWINGS || []).find(r => r.remoteId === c.swingId);
+      (rec && !rec.remote ? VAULT.url(rec.id) : window.NS && c.swPath ? NS.link(c.swPath) : Promise.resolve(null)).then(put).catch(() => {}); }
+    tap(box.querySelector('[data-pc-ask]'), askPro);
+    tap(box.querySelector('[data-pc-up]'), () => wait ? toast('보낸 스윙을 프로가 보고 있어요') : roadSend());
   }
-
-  // 프로가 짚은 지점 — 지점 데이터가 없다. 예시 채로 두지 않는다.
-  const jump1 = byText('프로가 짚은 지점')[0];
-  const jumpSec = jump1 && secOf(jump1);
-  if (jumpSec) jumpSec.remove();
-
-  // 내가 남긴 기록 — 스윙에 붙인 메모가 있으면 그것만, 없으면 구역째
-  const noteHead = byText('내가 남긴 기록')[0];
-  const noteSec = noteHead && secOf(noteHead);
-  if (noteSec) {
-    if (c.note && c.note.trim()) {
-      ['클럽', '시간', '느낌'].forEach(k => {
-        const e = byText(k).find(x => noteSec.contains(x));
-        if (e && e.parentElement) e.parentElement.remove();
-      });
-      const q = Array.from(noteSec.querySelectorAll('*')).find(e =>
-        !e.childElementCount && /^[“"]/.test(e.textContent.trim()));
-      if (q) q.textContent = '“' + c.note.trim() + '”';
-    } else noteSec.remove();
-  }
-
-  // 프로 말풍선 — 예시 문단·비교 사진·조언 카드를 전부 진짜 글과 사진으로
-  /* ── 댓글줄 ────────────────────────────────────────────────────
-     한 스윙에 프로가 여러 번 답할 수 있다. 카드 한 장에 최신 것만 담으면
-     나머지는 갈 곳이 없다. 그래서 이 스윙에 달린 것을 오래된 것부터
-     세로로 쭉 세운다 — 게시물 밑 댓글줄과 같은 모양이다.
-     사진은 댓글 오른쪽 위에 작게. 눌러야 크게 열리는 건 그대로다. */
-  const bubble = root().querySelector('[data-pc-body]');
-  if (bubble) {
-    const thread = all.filter(x => x.swingId && x.swingId === c.swingId)
-      .sort((a2, b2) => new Date(a2.at) - new Date(b2.at));
-    const rows = thread.length ? thread : [c];
-    bubble.innerHTML = rows.map((r, i) => {
-      const at = new Date(r.at);
-      const n = (r.photos || []).length;
-      return '<div data-cm-row2="' + i + '" style="display:flex;flex-direction:column;gap:7px'
-        + (i ? ';margin-top:14px;padding-top:14px;border-top:1px solid var(--ns-line)' : '')
-        + '">'
-        // 머리줄 — 왼쪽에 누가·언제, 오른쪽에 사진
-        + '<span style="display:flex;align-items:flex-start;gap:9px">'
-        + '<span style="flex:none;width:30px;height:30px;border-radius:50%;'
-        + 'background:rgba(125,93,46,.14);color:var(--ns-bronze);display:flex;'
-        + 'align-items:center;justify-content:center;' + P_FONT
-        + 'font-size:12px;font-weight:700">이</span>'
-        + '<span style="flex:1;min-width:0;display:flex;flex-direction:column;gap:1px">'
-        + '<span style="' + P_FONT + 'font-size:12.5px;font-weight:700;'
-        + 'color:var(--ns-ink)">이도형 프로</span>'
-        + '<span style="' + P_FONT + 'font-size:10.5px;color:var(--ns-ink3)">'
-        + md(at) + ' ' + hm(at) + '</span></span>'
-        + (n ? '<span style="flex:none">' + shotStrip(r.photos, false) + '</span>' : '')
-        + '</span>'
-        // 본문 — 아바타 폭만큼 들여쓴다
-        + '<span style="display:block;padding-left:39px;' + P_FONT + 'font-size:13px;'
-        + 'line-height:1.85;color:var(--ns-ink);white-space:pre-wrap;word-break:break-word">'
-        + safe(r.body) + '</span></div>';
-    }).join('');
-    bubble.querySelectorAll('[data-cm-row2]').forEach(row =>
-      wireShots(row, rows[+row.dataset.cmRow2].photos || []));
-  }
-
-  /* ── 순서 ──────────────────────────────────────────────────────
-     답장을 확인하러 오는 화면이다. 질문(내가 남긴 기록)이 먼저, 답(프로
-     답변)이 바로 그 밑에. 영상은 참고라 맨 뒤로 보낸다 — 위에 두면
-     답을 보기 전에 화면 반을 지나야 한다. */
-  const vidSec = vidBox && secOf(vidBox);
-  const thrSec = bubble && secOf(bubble);
-  if (body && vidSec && thrSec) {
-    const vh = document.createElement('div');
-    vh.setAttribute('style', 'margin:18px 0 9px;' + P_FONT
-      + 'font-size:11px;font-weight:700;letter-spacing:.14em;color:var(--ns-ink3)');
-    vh.textContent = '내 스윙 영상';
-    body.appendChild(vh);
-    body.appendChild(vidSec);
-  }
-
-  // 오른쪽 위 「4 / 6회」 — 진짜 남은 횟수로
-  const { cap, left } = quota();
-  const qb = byText('4 / 6회')[0];
-  if (qb) {
-    qb.textContent = left + ' / ' + cap + '회';
-    tap(qb, () => toast('이번 주 ' + (cap - left) + '번 질문했어요 · ' + left + '회 남았어요'));
-  }
+  frame.appendChild(box); tap(box.querySelector('[data-pc-back]'), back);
 }
 
 /* ── 화면별 배선 ───────────────────────────────────────────────── */
@@ -3367,6 +3253,79 @@ function quitSheet(signed) {
   });
   document.body.appendChild(box);
   requestAnimationFrame(() => box.classList.add('on'));
+}
+
+/* 갤러리 본문. ge 화면과 연습기록 아래쪽이 같이 쓴다 */
+function galleryInto(body) {
+    const R = (sel, fn) => { const e = root().querySelector(sel); e ? tap(e, fn) : miss('ge ' + sel); };
+    if (root().querySelector('[data-ge-upload]')) R('[data-ge-upload]', () => go('2c'));
+    R('[data-ge-guide]', () => toast('촬영 가이드는 준비 중이에요'));
+
+    /* 첫 화면부터 「이 앱에 뭐가 들어 있는지」는 보여야 한다. 아직 못 여는 것이라도
+       뭐가 생길지는 알아야 기다린다. 갤러리(09)의 분석 도구 줄을 베끼지 않고
+       원본 그대로 복제해 온다 — 그래야 두 화면이 영영 안 어긋난다. */
+    const src = document.querySelector('template[data-scr="09"]');
+    const proto = src && src.content.querySelector('[data-swtools]');
+    if (proto && body && !body.querySelector('[data-swtools]')) {
+      const box = proto.cloneNode(true);
+      box.style.flex = 'none';
+      box.style.marginTop = '16px';
+      body.insertBefore(box, body.children[1] || null);
+    }
+    wireTools();
+
+    /* 올린 스윙이 있으면 「아직 올린 스윙이 없어요」 자리를 진짜 목록으로 바꾼다.
+       빈 상태는 정말 비어 있을 때만 나와야 한다. */
+    if (window.__SWINGS.length && body) {
+      const empty = body.firstElementChild;
+      if (empty && !empty.querySelector('[data-swgrid]')) {
+        empty.setAttribute('style', 'flex:none;display:block');
+        paintGallery(empty);
+      }
+      // 「어떻게 쓰나요」 3단계는 첫 영상을 올리기 전에 읽는 글이다.
+      // 이미 올린 사람에게는 자리만 차지한다.
+      const guide = byText('어떻게 쓰나요')[0];
+      if (guide) {
+        let sec = guide;
+        while (sec && sec.parentElement !== body) sec = sec.parentElement;
+        if (sec) sec.remove();
+      }
+      const tip = byText('찍는 게 어렵다면 촬영 방법부터 볼까요?')[0];
+      if (tip) {
+        let sec = tip;
+        while (sec && sec.parentElement !== body) sec = sec.parentElement;
+        if (sec) sec.remove();
+      }
+    }
+}
+
+/* 프로에게 질문하기 카드 — 연습기록에 있다가 레슨기록으로 옮겼다. 두 화면이 같은 배선을 쓴다 */
+function wireAsk() {
+    // 프로 답변 카드
+    onBtn('프로에게 질문하기', askPro);
+    const waitCard = root().querySelector('[data-cm="wait"]');
+    waitCard ? tap(waitCard, () => go('pc2')) : miss('코멘트 대기 카드');
+    /* 도착한 답변 말풍선은 뗀다 — 바로 위 달력 요약 칸이 그날 답변을
+       이미 보여주고 누르면 상세로 간다. 같은 말이 한 화면에 두 번 있었다.
+       (요청 · 기다리는 중 카드는 남긴다. 그건 요약 칸이 안 하는 말이다) */
+    /* 지울 것은 「도착한 답변」일 때뿐이다. 구역을 통째로 지웠더니
+       요청 · 기다리는 중 카드까지 같이 사라져서, 홈이 「프로 답변
+       요청하기」로 보내놓고 정작 여기엔 누를 것이 없었다. */
+    // 진짜 계정에서는 예시 말풍선만 떼고 질문 카드는 늘 남긴다
+    const ex = root().querySelector('[data-cm="arrived"]');
+    if (ex && S.acct === 'new') ex.remove();
+    if (S.cm === 'arrived') {
+      const bubble = root().querySelector('[data-cm="arrived"]');
+      const bd = scrollBody();
+      if (bubble && bd) {
+        let sec = bubble;
+        while (sec && sec.parentElement !== bd) sec = sec.parentElement;
+        if (sec && sec !== bd) sec.remove();
+      }
+    }
+    // 「플랜 보기」는 다 썼을 때 카드(used) 안에만 있다 — 그 카드가 숨어 있는
+    // 상태에서 찾으면 못 찾는 게 정상이라, 보일 때만 배선한다 (헛 miss 방지)
+    if (S.cm === 'used') onText('플랜 보기', () => go('18'));
 }
 
 const WIRE = {
@@ -3568,38 +3527,16 @@ const WIRE = {
       }
     }
 
-    // 프로 답변 카드
-    onBtn('프로에게 질문하기', askPro);
-    const waitCard = root().querySelector('[data-cm="wait"]');
-    waitCard ? tap(waitCard, () => go('pc2')) : miss('코멘트 대기 카드');
-    /* 도착한 답변 말풍선은 뗀다 — 바로 위 달력 요약 칸이 그날 답변을
-       이미 보여주고 누르면 상세로 간다. 같은 말이 한 화면에 두 번 있었다.
-       (요청 · 기다리는 중 카드는 남긴다. 그건 요약 칸이 안 하는 말이다) */
-    /* 지울 것은 「도착한 답변」일 때뿐이다. 구역을 통째로 지웠더니
-       요청 · 기다리는 중 카드까지 같이 사라져서, 홈이 「프로 답변
-       요청하기」로 보내놓고 정작 여기엔 누를 것이 없었다. */
-    // 진짜 계정에서는 예시 말풍선만 떼고 질문 카드는 늘 남긴다
-    const ex = root().querySelector('[data-cm="arrived"]');
-    if (ex && S.acct === 'new') ex.remove();
-    if (S.cm === 'arrived') {
-      const bubble = root().querySelector('[data-cm="arrived"]');
-      const bd = scrollBody();
-      if (bubble && bd) {
-        let sec = bubble;
-        while (sec && sec.parentElement !== bd) sec = sec.parentElement;
-        if (sec && sec !== bd) sec.remove();
-      }
+    if (!swMerged()) {
+      wireAsk();
+      // 정기 피드백 카드 — 제목 줄에서 카드 전체까지 올라가 통째로 배선한다
+      onCardOf('7월 27일 (월) 도착 예정', () => go('2f'));
+      onText('지난 레슨', () => go('2f'));
     }
-    // 「플랜 보기」는 다 썼을 때 카드(used) 안에만 있다 — 그 카드가 숨어 있는
-    // 상태에서 찾으면 못 찾는 게 정상이라, 보일 때만 배선한다 (헛 miss 방지)
-    if (S.cm === 'used') onText('플랜 보기', () => go('18'));
-
-    // 정기 피드백 카드 — 제목 줄에서 카드 전체까지 올라가 통째로 배선한다
-    onCardOf('7월 27일 (월) 도착 예정', () => go('2f'));
-    onText('지난 레슨', () => go('2f'));
 
     // 영상 썸네일 → 실제 엔진
     root().querySelectorAll('[style*="linear-gradient"]').forEach(v => tap(v, () => go('sw')));
+    if (swMerged()) recordMerge();      // 프로 답변부터 아래를 걷고 스윙 갤러리를 넣는다 (record.js)
 
     // 달력은 이번 달을 그리고, 점은 내가 올린 날에만 찍힌다
     paintCalendar();
@@ -3779,6 +3716,7 @@ const WIRE = {
      목록으로 빼도 "무슨 영상 얘기지?" 가 생기지 않는다. */
   '2i'() {
     segTab('정기 피드백', '프로 답변', { '정기 피드백': '2f' });
+    if (swMerged()) lessonAsk();
     const rows = root().querySelectorAll('[data-cmrow]');
     rows.length ? rows.forEach(r => tap(r, () => {
       S.selDay = +r.getAttribute('data-cmrow');
@@ -3795,20 +3733,10 @@ const WIRE = {
      가득하다. 베타는 실사용이다 — 진짜로 받은 답변으로 전부 갈아끼우고,
      진짜 데이터가 없는 구역(짚은 지점 · 비교 사진 · 다음 연습 카드)은
      그럴듯하게 두지 않고 걷어낸다. */
-  pc1() {
-    // 「올린 스윙 하나에 대한 답이에요 · 뭐가 다른가요」 안내띠 — 뗀다.
-    // 답장 읽으러 온 화면 맨 위에서 딴 얘기부터 하고 있었다.
-    const kind = root().querySelector('[data-pc-kind]');
-    if (kind) kind.remove();
-    applyPc1();
-    pcToggle('[data-pc-react]', '프로에게 전달했어요', '표시를 해제했어요');
-    pcToggle('[data-pc-save]', '저장한 답변에 담았어요', '저장을 해제했어요');
-    tap(root().querySelector('[data-pc-input]'), pcReply);
-    tap(root().querySelector('[data-pc-send]'), pcReply);
-    tap(root().querySelector('[data-pc-clip]'), pcReply);
-  },
+  pc1() { applyPc1(); },
 
   pc2() {
+    root().firstElementChild.style.fontFamily = 'var(--font-num)';   // 답변 화면과 같은 글씨
     wirePlayer();
     /* 「내가 남긴 기록」에 남의 연습이 적혀 있었다 —
        드라이버 · 45분 · 보통 · "톱에서 왼팔이 자꾸 접히는…".
@@ -3879,7 +3807,7 @@ const WIRE = {
             .catch(() => { toast('연결이 끊겨 바꾸지 못했어요'); return loadComments(); });
           put(false);
           window.__WAIT = []; S.cmUsed = Math.max(0, used - 1);
-          go('2b');
+          go(swMerged() ? '2i' : '2b');
           toast('질문을 취소했어요 · 이번 주 ' + quota().left + '회 남음',
             { label: '되돌리기', fn: () => { put(true); window.__WAIT = was; S.cmUsed = used; go('pc2'); } });
         });
@@ -4090,52 +4018,7 @@ const WIRE = {
     backArrow('[data-st-back]');
   },
 
-  ge() {   // 갤러리 · 아직 비어 있음
-    const R = (sel, fn) => { const e = root().querySelector(sel); e ? tap(e, fn) : miss('ge ' + sel); };
-    R('[data-ge-upload]', () => go('2c'));
-    R('[data-ge-guide]', () => toast('촬영 가이드는 준비 중이에요'));
-
-    /* 첫 화면부터 「이 앱에 뭐가 들어 있는지」는 보여야 한다. 아직 못 여는 것이라도
-       뭐가 생길지는 알아야 기다린다. 갤러리(09)의 분석 도구 줄을 베끼지 않고
-       원본 그대로 복제해 온다 — 그래야 두 화면이 영영 안 어긋난다. */
-    const src = document.querySelector('template[data-scr="09"]');
-    const body = Array.from(root().querySelectorAll('div')).find(e => {
-      const st = e.getAttribute('style') || '';
-      return /flex:\s*1/.test(st) && /overflow-y:\s*auto/.test(st);
-    });
-    const proto = src && src.content.querySelector('[data-swtools]');
-    if (proto && body && !body.querySelector('[data-swtools]')) {
-      const box = proto.cloneNode(true);
-      box.style.flex = 'none';
-      box.style.marginTop = '16px';
-      body.insertBefore(box, body.children[1] || null);
-    }
-    wireTools();
-
-    /* 올린 스윙이 있으면 「아직 올린 스윙이 없어요」 자리를 진짜 목록으로 바꾼다.
-       빈 상태는 정말 비어 있을 때만 나와야 한다. */
-    if (window.__SWINGS.length && body) {
-      const empty = body.firstElementChild;
-      if (empty && !empty.querySelector('[data-swgrid]')) {
-        empty.setAttribute('style', 'flex:none;display:block');
-        paintGallery(empty);
-      }
-      // 「어떻게 쓰나요」 3단계는 첫 영상을 올리기 전에 읽는 글이다.
-      // 이미 올린 사람에게는 자리만 차지한다.
-      const guide = byText('어떻게 쓰나요')[0];
-      if (guide) {
-        let sec = guide;
-        while (sec && sec.parentElement !== body) sec = sec.parentElement;
-        if (sec) sec.remove();
-      }
-      const tip = byText('찍는 게 어렵다면 촬영 방법부터 볼까요?')[0];
-      if (tip) {
-        let sec = tip;
-        while (sec && sec.parentElement !== body) sec = sec.parentElement;
-        if (sec) sec.remove();
-      }
-    }
-  },
+  ge() { galleryInto(scrollBody()); },   // 갤러리 · 아직 비어 있음
 
   'nt'() {
     const DEST = { cm: 'pc1', reply: 'pc1', fb: () => goResult('r1'), ai: goAI,

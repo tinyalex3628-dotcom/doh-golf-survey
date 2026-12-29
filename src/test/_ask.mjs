@@ -49,7 +49,7 @@ const sw = (id, at, want, ans) => ({ id, view: '정면', path: 'x', size: 1, not
   want_comment: want, seen_at: null, created_at: at + 'T10:00:00+09:00',
   comments: ans ? [{ id: 'c-' + id, body: '답', photos: [], created_at: ans + 'T09:00:00+09:00', read_at: ans + 'T09:30:00+09:00' }] : [] });
 const load = async list => { await p.evaluate(l => { window.__SW = l; window.__LOG = []; window.__REMOTE = []; S.log.memo = ''; return loadComments(); }, list);
-  await p.clock.runFor(300); await p.evaluate(() => jump('2b')); };
+  await p.clock.runFor(300); await p.evaluate(() => jump('2i')); };
 const st = () => p.evaluate(() => ({ cm: S.cm, left: quota().left, log: window.__LOG.slice(), route: S.route,
   btn: [...document.querySelectorAll('#stage *')].some(e => !e.childElementCount && e.getClientRects().length && e.textContent.trim() === '프로에게 질문하기'),
   toast: document.getElementById('toastbox').textContent }));

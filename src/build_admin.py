@@ -29,9 +29,12 @@ shelf = open(os.path.join(HERE, 'shelf.js'), encoding='utf-8').read()
 sw = re.search(r"road:\s*\{ on: (true|false), admin: (true|false)", shelf)
 road_app = PREVIEW or sw.group(1) == 'true'
 road_on = road_app or sw.group(2) == 'true'
+# 정기 피드백(월간 요약) 메뉴 — 회원 앱에서 껐으니 시안에서는 먼저 빼고, 실제 관리자는 앱에 적용할 때 뺀다
+fb = re.search(r"fb:\s*\{ on: (true|false), admin: (true|false)", shelf)
+fb_on = fb.group(1) == 'true' or (fb.group(2) == 'true' and not PREVIEW)
 # 한 번에 붙여넣게 둘을 잇는다 — 표 만들기 + 회원이 스스로 프로가 되는 구멍 막기
-road_sql = '\n'.join(open(os.path.join(HERE, '..', 'supabase', f), encoding='utf-8').read() for f in ('road.sql', 'fix-profiles.sql'))
-road_flag = f"const ROAD_ON = {'true' if road_on else 'false'}, ROAD_APP = {'true' if road_app else 'false'}, ROAD_SQL = {json.dumps(road_sql, ensure_ascii=False)};"
+road_sql = '\n'.join(open(os.path.join(HERE, '..', 'supabase', f), encoding='utf-8').read() for f in ['road.sql', 'fix-profiles.sql'] + (['days.sql'] if road_app else []))
+road_flag = f"const ROAD_ON = {'true' if road_on else 'false'}, ROAD_APP = {'true' if road_app else 'false'}, FB_ON = {'true' if fb_on else 'false'}, ROAD_SQL = {json.dumps(road_sql, ensure_ascii=False)};"
 
 CSS = """
 /* 회원 앱과 같은 토큰을 쓴다. 프로가 보는 화면과 회원이 보는 화면의 색이

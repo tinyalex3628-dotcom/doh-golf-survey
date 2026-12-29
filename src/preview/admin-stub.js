@@ -20,9 +20,12 @@ const NS = (() => {
     'u-g': road(1, 8, [g('퍼팅 거리감', '10걸음 거리 두 번에 넣기', 14, 8, 4), g('50m 어프로치', '손목 고정하고 몸통으로', 30), g('벙커 탈출', '공 뒤 모래를 치기', 30)], {}),
     'u-h': road(1, 32, [g('피니시 버티기', '왼발로 3초 서 있기', 14, 32)], {}),
   };
+  const iso = n => new Date((t0 + n) * 864e5).toISOString().slice(0, 10), day = (id, who, n, kind, memo, h, o) => Object.assign({ id, owner: 'u-' + who, day: iso(n), kind, memo, created_at: ago(h / 24), seen_at: null, reply: null, replied_at: null }, o);
+  const days = [day('d1', 'a', 3, '라운딩', '남서울, 회사 분들이랑', 2), day('d2', 'e', 1, '스크린', null, 9), day('d3', 'g', 6, '라운딩', '첫 싱글 도전', 50, { seen_at: ago(2), reply: '퍼팅만 믿고 치세요. 잘 다녀오세요!', replied_at: ago(2) })];
   const ok = v => Promise.resolve(v === undefined ? undefined : JSON.parse(JSON.stringify(v))), find = id => swings.find(s => s.id === id);
   return { ready: () => ok({ id: 'pro' }), refresh: () => ok(true), isPro: () => true, all: () => ok(swings), profiles: () => ok(people), people: () => ok(Object.fromEntries(people.map(p => [p.id, p.nickname]))),
     roads: () => ok(roads), saveRoad: (id, d) => { roads[id] = JSON.parse(JSON.stringify(d)); return new Promise(r => setTimeout(r, 250)); },
+    days: () => ok(days), markDay: (id, t) => { const d = days.find(q => q.id === id); d.seen_at = new Date().toISOString(); if (t) { d.reply = t; d.replied_at = d.seen_at; } return new Promise(r => setTimeout(r, 150)); },
     link: () => ok(null), seen: id => { find(id).seen_at = new Date().toISOString(); return ok(); }, comment: (id, body, photos) => { find(id).comments.push({ id: 'n' + Date.now(), body, photos, created_at: new Date().toISOString(), read_at: null }); return ok({}); },
     setPlan: () => ok(), setResearch: () => ok(), reviews: () => ok([]), sendReview: () => ok({}), signIn: () => ok(), signUp: () => ok(), down: () => false, named: () => true, nick: () => '이도형', who: () => ({ id: 'pro' }) };
 })();

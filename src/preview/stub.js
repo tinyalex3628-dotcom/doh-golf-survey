@@ -16,4 +16,9 @@ const NS = { ready: () => Promise.resolve({ id: 'u-1' }), isPro: () => false, mi
 window.__pvSent = on => { const w = __swings.filter(s => !s.seen_at && !s.comments.length);
   if (on && !w.length) __swings.unshift({ id: 'n' + Date.now(), view: '정면', path: 'x', club: '7번 아이언', note: null, want_comment: false, seen_at: null, created_at: new Date().toISOString(), comments: [] });
   if (!on) w.forEach(s => { s.seen_at = new Date().toISOString(); }); };
+/* 내 일정 — 조종판이 회원마다 들고 있는 목록을 그대로 쓴다 */
+window.__pvDays = [];
+NS.days = () => Promise.resolve(JSON.parse(JSON.stringify(window.__pvDays)));
+NS.addDay = d => { const r = Object.assign({ id: 'd' + Date.now(), created_at: new Date().toISOString(), seen_at: null, reply: null, replied_at: null }, d); window.__pvDays.push(r); if (window.__pvBell) window.__pvBell(); return Promise.resolve(Object.assign({}, r)); };
+NS.delDay = id => { const i = window.__pvDays.findIndex(d => d.id === id); if (i >= 0) window.__pvDays.splice(i, 1); if (window.__pvBell) window.__pvBell(); return Promise.resolve(); };
 window.NS = NS;

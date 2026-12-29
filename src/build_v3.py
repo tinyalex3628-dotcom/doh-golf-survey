@@ -32,6 +32,8 @@ sb_app = open(os.path.join(HERE, 'sb.js'), encoding='utf-8').read()
 # 보관함 — 꺼둔 기능의 스위치. 런타임이 첫 화면을 그리기 전에 있어야 한다
 shelf = open(os.path.join(HERE, 'shelf.js'), encoding='utf-8').read()
 road = open(os.path.join(HERE, 'road.js'), encoding='utf-8').read()
+days = open(os.path.join(HERE, 'days.js'), encoding='utf-8').read()              # 나의 코스 › 내 일정
+record = open(os.path.join(HERE, 'record.js'), encoding='utf-8').read()          # 연습기록·스윙 합치기
 road_core = open(os.path.join(HERE, 'road-core.js'), encoding='utf-8').read()   # 관리자와 같이 쓰는 셈
 runtime = open(os.path.join(HERE, 'runtime-v3.js'), encoding='utf-8').read()
 # 여는 화면 — 오늘의 한 장. 런타임의 quota()·S 를 쓰므로 런타임 뒤에 실린다
@@ -618,6 +620,12 @@ window.__PRACTICE = {json.dumps(practice_data, ensure_ascii=False)};
 </script>
 <script>
 {road_core}
+</script>
+<script>
+{record}
+</script>
+<script>
+{days}
 </script>
 <script>
 {road}

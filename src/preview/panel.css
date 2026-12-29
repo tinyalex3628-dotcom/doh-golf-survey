@@ -41,3 +41,6 @@ html.demo .wrap{padding:24px 20px 48px;gap:36px;align-items:flex-start}
 @media(max-width:659px){ .ctl{width:100%;max-width:440px;display:flex;flex-direction:column} .ctl .open{order:-3}.ctl .row:not(.two){order:-2}.ctl .when{order:-1;margin-bottom:22px} }
 @media(max-width:440px){ html.demo .wrap{padding:0 0 40px;gap:14px} .ctl{padding:0 16px}
   html.demo #stage>div{height:calc(100dvh - 142px) !important;min-height:560px;border-radius:0 0 26px 26px !important} }
+.dayin{margin-bottom:12px;padding:14px;border-radius:14px;background:#FFF4DC;color:#4A3512}
+.dayin b,.dayin span{display:block}.dayin b{font-size:15px}.dayin span{margin-top:2px;font-size:14px}
+.dayin div{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;margin-top:10px}

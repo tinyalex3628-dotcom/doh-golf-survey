@@ -17,14 +17,14 @@ const check = (n, ok, more) => { if (!ok) bad++; console.log(ok ? '  ✓' : '  �
 const errs = [];
 const open = async (file, ctx) => { const p = await ctx.newPage(); p.on('pageerror', e => errs.push(String(e)));
   await p.route(/^https?:/, r => r.abort()); await p.goto('file://' + path.join(HERE, '..', file), { waitUntil: 'domcontentloaded' }); return p; };
-const TABBED = ['2a', '2b', '2g', '2f', '2i', '2e', '03', 'ge', '09'];
-const bars = ids => { const out = {}; ids.forEach(id => { jump(id); const h = byText('홈').map(e => e.closest('[data-tab]') || e.parentElement).find(t => t.parentElement.childElementCount >= 5);
+const TABBED = ['2a', '2b', '2g', '2i', '2e', '03', 'ge', '09'];
+const bars = ids => { const out = {}; ids.forEach(id => { jump(id); const h = byText('홈').map(e => e.closest('[data-tab]') || e.parentElement).find(t => t.parentElement.childElementCount >= 4);
   out[id] = h ? [...h.parentElement.children].map(c => c.textContent.trim()).join(' ') : '탭바 없음'; }); return out; };
 
 const c1 = await b.newContext({ viewport: { width: 390, height: 844 } });
 let p = await open('nextswing-v3.html', c1); await p.waitForTimeout(500);
 let r = await p.evaluate(bars, TABBED);
-check('배포본에는 탭이 없다', Object.values(r).every(t => t === '홈 연습기록 스윙 레슨기록 마이'), r);
+check('배포본에는 탭이 없다', Object.values(r).every(t => t === '홈 연습기록 레슨기록 마이'), r);
 await c1.close();
 
 const c2 = await b.newContext({ viewport: { width: 390, height: 844 } });
@@ -33,12 +33,12 @@ await p.waitForFunction(() => window.__pv && rdWorld);
 p.setDefaultTimeout(8000);
 const run = s => p.evaluate(s => { for (let i = 0; i < s * 12; i++) rdWorld.step(1 / 12); return rdWorld.at; }, s);
 r = await p.evaluate(bars, TABBED);
-check('시안에는 홈 옆에 한 칸', Object.values(r).every(t => t === '홈 나의 코스 연습기록 스윙 레슨기록 마이'), r);
-r = await p.evaluate(() => { const to = {}; ['홈', '연습기록', '스윙', '레슨기록', '마이', '나의 코스'].forEach(t => { jump('rd'); if (t === '나의 코스') jump('2b'); byText(t).pop().click(); to[t] = S.route; }); return to; });
-check('여섯 칸이 다 제자리로 간다', r['홈'] === '2a' && r['연습기록'] === '2b' && r['스윙'] === 'ge' && r['레슨기록'] === '2f' && r['마이'] === '2e' && r['나의 코스'] === 'rd', r);
+check('시안에는 홈 옆에 한 칸', Object.values(r).every(t => t === '홈 나의 코스 연습기록 레슨기록 마이'), r);
+r = await p.evaluate(() => { const to = {}; ['홈', '연습기록', '레슨기록', '마이', '나의 코스'].forEach(t => { jump('rd'); if (t === '나의 코스') jump('2b'); byText(t).pop().click(); to[t] = S.route; }); return to; });
+check('다섯 칸이 다 제자리로 간다', r['홈'] === '2a' && r['연습기록'] === '2b' && r['레슨기록'] === '2i' && r['마이'] === '2e' && r['나의 코스'] === 'rd', r);
 
 const from = await run(1);
-check('아래 카드가 없다', await p.evaluate(() => !document.querySelector('.rd-card,[data-rd-card]') && rdHost.parentElement.children.length === 2));
+check('아래 카드가 없다', await p.evaluate(() => !document.querySelector('.rd-card,[data-rd-card]') && rdHost.parentElement.children.length === 3));
 const met = async () => { const q = await p.evaluate(() => { scrollTo({ top: 0, behavior: 'instant' }); rdWorld.step(1 / 30); const t = document.querySelector('.rd-tag.pro').getBoundingClientRect(); return { x: t.left + t.width / 2, y: t.top + t.height / 2, t: document.querySelector('.rd-tag.pro').textContent }; }); await p.mouse.click(q.x, q.y); await p.waitForTimeout(400); return q.t; };
 const shut = async () => { await p.click('[data-rd-back]'); await p.waitForTimeout(150); };
 const line = () => p.evaluate(() => rdLine(rdData()));

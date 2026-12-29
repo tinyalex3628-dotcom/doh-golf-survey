@@ -190,7 +190,7 @@ const NS = {
     return Promise.resolve(); },
   down: () => false, named: () => true, nick: () => '테스터', who: () => ({ id: 'u-1' }),
 };
-window.NS = NS;` + RAWM.slice(B2);
+window.NS = NS;` + RAWM.slice(B2).replace("fb:     { on: false", "fb:     { on: true");   // 정기 피드백은 꺼 뒀다 — 켰을 때 그대로 도는지 본다
 const srvM = http.createServer((q, r) => {
   r.writeHead(200, { 'content-type': 'text/html; charset=utf-8' }); r.end(HTMLM);
 }).listen(8902);

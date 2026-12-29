@@ -489,18 +489,30 @@ function topbar() {
         <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="var(--ns-ink2)"
           stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
           <path d="M18 15V10a6 6 0 0 0-12 0v5l-1.5 3h15z"/><path d="M10 21h4"/></svg>
-        ${unread() ? `<span style="position:absolute;top:3px;right:3px;min-width:15px;height:15px;
-          border-radius:9px;background:var(--ns-danger);color:#FFF;font-size:9.5px;font-weight:700;
-          font-family:var(--font-num);display:flex;align-items:center;justify-content:center;
-          padding:0 4px">${unread()}</span>` : ''}
+        ${bellN()}
       </span>
       ${S.bell ? bellBox() : ''}
     </div>
   </div>`;
 }
 
+/* 종 위의 숫자 — 시간이 지난 요청 + 회원이 새로 적은 일정 (일정은 확인을 눌러야 없어진다) */
+function bellN() {
+  const n = unread() + cwDayNew().length;
+  return `<span data-bell-n style="position:absolute;top:3px;right:3px;min-width:15px;height:15px;
+    border-radius:9px;background:var(--ns-danger);color:#FFF;font-size:9.5px;font-weight:700;
+    font-family:var(--font-num);display:${n ? 'flex' : 'none'};align-items:center;justify-content:center;
+    padding:0 4px">${n}</span>`;
+}
 /* 알림함 — 종을 누르면 열린다 */
 function bellBox() {
+  const days = cwDayNew().map(d => `<div data-cw-open="${esc(d.owner)}" style="display:flex;gap:10px;padding:11px 12px;cursor:pointer;
+      border-bottom:1px solid #F2ECE2;background:var(--ns-soft)">
+      <span style="flex:none;width:7px;height:7px;border-radius:50%;margin-top:6px;background:var(--ns-danger)"></span>
+      <span style="flex:1;min-width:0;display:flex;flex-direction:column;gap:3px">
+        <span style="font-size:12.5px;font-weight:700;color:var(--ns-ink);line-height:1.5">${esc(cwName(d.owner))} 님이 일정을 추가했어요</span>
+        <span style="font-size:11.5px;font-weight:500;color:var(--ns-ink3);line-height:1.5">${esc(cwDayT(d) + (d.memo ? ' · ' + d.memo : ''))}</span>
+      </span></div>`).join('');
   const list = alerts();
   const row = a => {
     const m = mem(a.q);
@@ -529,7 +541,7 @@ function bellBox() {
         cursor:pointer">모두 읽음</span>` : ''}
     </div>
     <div style="max-height:340px;overflow-y:auto">
-      ${list.length ? list.map(row).join('')
+      ${days}${days || list.length ? list.map(row).join('')
         : `<div style="padding:26px 14px;text-align:center;font-size:12px;font-weight:500;
             color:var(--ns-ink3);line-height:1.7">지금은 알릴 게 없어요.<br>${ALERT_STEPS.filter(h => S.steps[h]).join(' · ')}시간이 지나면 알려드릴게요.</div>`}
     </div>
@@ -1083,7 +1095,7 @@ function renderMO() {
         <div style="padding:15px 14px;display:flex;flex-direction:column;gap:11px">
           <div style="display:grid;grid-template-columns:1fr 1fr;gap:9px">
             ${[['오늘 안에', u + '건', u > 0], ['기다리는 사람', waiting().length + '명', 0],
-               ['정기 피드백', 'D-5', 0], ['새 회원', '1명', 0]].map(([t, v, hot]) =>
+               ...(FB_ON ? [['정기 피드백', 'D-5', 0]] : []), ['새 회원', '1명', 0]].map(([t, v, hot]) =>
               `<div style="background:var(--ns-card);border:1px solid ${hot ? 'rgba(192,57,43,.35)' : 'var(--ns-line)'};
                 border-radius:12px;padding:13px 14px;display:flex;flex-direction:column;gap:5px">
                 <span style="font-size:11px;font-weight:600;color:var(--ns-ink3)">${t}</span>

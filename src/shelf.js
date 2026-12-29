@@ -18,6 +18,10 @@ const SHELF = {
   coupon: { on: false, name: '쿠폰함',                 screens: ['cp'] },
   /* 등급 자체를 끈다. 이 앱은 돈 받고 파는 앱이 아니라 내 회원을 관리하는 앱이 됐다 */
   plan:   { on: false, name: '구독 · 결제 · 등급',     screens: ['17', '18', '22', '23', '24'] },
+  /* 하단의 따로 있던 스윙 탭. 갤러리는 연습기록 안으로 들어갔다 (record.js) — 켜면 두 탭으로 다시 갈라진다 */
+  swing:  { on: false, name: '스윙 탭 (연습기록과 합침)', screens: [] },
+  /* 한 달치를 모아 보내던 월간 요약. 레슨기록은 프로 답변 하나로 간다. admin = 관리자 메뉴 — 회원 앱에 적용할 때 같이 끈다 */
+  fb:     { on: false, admin: true, name: '정기 피드백 (월간 요약)', screens: ['2f', 'fx', 'ar', 'r1', 'r2', 'r3', 'r4', 'r5', 'r6', 'r7', 'r8'] },
   /* 아직 안 연 것 — 시안에서만 켜서 다듬는 중이다. 켜면 하단 탭에 한 칸이 생긴다 (road.js) */
   /* on = 회원 앱의 탭, admin = 관리자 메뉴(build_admin.py 가 읽는다). 프로가 먼저 목표를 채워 두려고 따로 켠다 */
   road:   { on: false, admin: true, name: '나의 코스 (징검다리 길)', screens: ['rd'] },
@@ -61,7 +65,28 @@ const shelfDrop = sel => root().querySelectorAll(sel).forEach(e => e.remove());
 const shelfText = (from, to) => byText(from).forEach(e => { e.textContent = to; });
 
 const SHELF_HIDE = {
+  swing() {},                      // record.js 가 그릴 때 합친다
   road() {},                       // 켜져 있을 때만 탭을 넣으니 걷을 것이 없다
+  fb() {
+    if (S.route === '2i') {                                    // 한 칸만 남는 전환 막대는 필요 없다
+      const bar = els().find(e => e.childElementCount === 2 && /background:\s*#F1EDE4/i.test(e.getAttribute('style') || ''));
+      if (bar) bar.remove();
+    }
+    if (S.route === '2a') {                                    // 예시 계정의 홈 맨 위는 정기 피드백 카드다
+      const h = root().querySelector('[data-h-hero]'), box = h && /정기 피드백/.test(h.textContent) && sectionOf(h, scrollBody());
+      if (box) box.remove();
+    }
+    if (S.route === '2b') { const l = byText('피드백일')[0], row = l && l.parentElement.parentElement;   // 달력에 찍히는 점은 초록 하나뿐이다
+      if (l) { l.textContent = '기록한 날'; Array.from(row.children).forEach(e => { if (!e.contains(l)) e.remove(); }); } }
+    if (S.route === 'cx') {
+      const c = sectionOf(byText('정기 피드백과 뭐가 다른가요')[0], scrollBody());
+      if (c) c.remove();
+      shelfText('한 달치를 모아 보는 게 아니라, 방금 올린 그 하나를 봅니다.', '방금 올린 그 스윙 하나를 자세히 봅니다.');
+      els().forEach(e => e.childNodes.forEach(n => { if (n.nodeType === 3 && /리포트를 한 달 기다릴 필요 없어요/.test(n.data)) n.data = n.data.replace(/리포트를 한 달 기다릴 필요 없어요\.?\s*/, ''); }));
+    }
+    if (S.route === 'cs') { const q = shelfUp('정기 피드백은 언제 받나요?', el => el.hasAttribute('data-cs-faq')); if (q) q.remove(); }
+    shelfDrop('[data-nt-row="fb"], [data-lockwrap="fb"]');
+  },
   dict() {
     shelfTile('골프 사전');
     shelfRow('골프 사전');

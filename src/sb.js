@@ -271,6 +271,41 @@ const NS = (() => {
     if (r.error) throw r.error;
   }
 
+  /* ── 내 일정 ── 회원은 넣고 지운다. 확인 표시와 한마디는 프로만 (접근 규칙이 막는다) */
+  async function days(all) {
+    const c = client();
+    const u = await ready();
+    if (!c || !u) return [];
+    let q = c.from('golf_days').select('id,owner,day,kind,memo,created_at,seen_at,reply,replied_at');
+    if (!all) q = q.eq('owner', u.id);          // 프로가 회원 앱을 열어도 남의 일정이 섞이지 않게
+    const r = await q.order('day', { ascending: true });
+    if (r.error) throw r.error;
+    return r.data || [];
+  }
+  async function addDay(d) {
+    const c = client();
+    const u = await ready();
+    if (!c || !u) throw new Error('offline');
+    const r = await c.from('golf_days').insert({ owner: u.id, day: d.day, kind: d.kind, memo: d.memo })
+      .select('id,owner,day,kind,memo,created_at,seen_at,reply,replied_at').single();
+    if (r.error) throw r.error;
+    return r.data;
+  }
+  async function delDay(id) {
+    const c = client();
+    await ready();
+    const r = await c.from('golf_days').delete().eq('id', id);
+    if (r.error) throw r.error;
+  }
+  async function markDay(id, reply) {
+    const c = client();
+    await ready();
+    const now = new Date().toISOString();
+    const r = await c.from('golf_days')
+      .update(reply ? { seen_at: now, reply: reply, replied_at: now } : { seen_at: now }).eq('id', id);
+    if (r.error) throw r.error;
+  }
+
   async function readReview(id) {
     const c = client();
     await ready();
@@ -406,7 +441,7 @@ const NS = (() => {
     ready, push, mine, all, comment, markRead, seen, link, remove, people, profiles,
     setName, setPlan, setResearch, note, want, wipe,
     reviews, sendReview, readReview,
-    road, roads, saveRoad,
+    road, roads, saveRoad, days, addDay, delDay, markDay,
     saveOpen, refresh,
     signUp, signIn, signOut,
     nick: () => nickname,

@@ -105,9 +105,9 @@ await p.click('[data-bgate-next]');
 await p.click('[data-bgate-close]');
 await p.waitForTimeout(900);
 
-/* 연습기록(2b)으로 간다 — 「프로에게 질문하기」 버튼이 있는 자리다.
+/* 레슨기록 › 프로 답변(2i)으로 간다 — 「프로에게 질문하기」 버튼이 있는 자리다.
    올린 스윙은 하나도 없다. */
-await p.evaluate(() => { window.__SWINGS = []; jump('2b'); });
+await p.evaluate(() => { window.__SWINGS = []; jump('2i'); });
 await p.waitForTimeout(400);
 
 const before = await p.evaluate(() => ({ used: S.cmUsed, cm: S.cm, wait: (window.__WAIT || []).length }));
@@ -140,7 +140,7 @@ ok(/스윙을 올려/.test(after.알림 || ''), '왜 안 되는지 안 알려줬
 await p.evaluate(() => {
   window.__SWINGS = [{ id: 'l1', remoteId: 'rw-1', view: '정면', at: Date.now() }];
   S.cm = 'ask'; S.cmAt = 0; window.__WAIT = []; window.__WANT = [];
-  jump('2b');
+  jump('2i');
 });
 await p.waitForTimeout(400);
 await p.evaluate(() => {
