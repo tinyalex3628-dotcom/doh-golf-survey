@@ -4,8 +4,8 @@
    따라가며 본다. 직접 조종하지는 못한다.
      · 날이 가면 작은 돌을 하나씩 밟고 나아가 다음 칸 앞에서 멈춘다
      · 프로가 그 칸을 열어줘야 자물쇠가 풀리고 건너간다 (뾱!)
-     · 프로는 뗏목을 타고 옆에서 응원한다. 누르면 프로 답변이 이 화면 위로 덮인다
-     · 필드 나가는 날은 길옆 깃발로 서고, 날이 갈수록 가까워진다
+     · 프로는 오른쪽 강에서 뗏목을 타고 응원한다. 누르면 프로 답변이 이 화면 위로 덮인다
+     · 필드 나가는 날은 길옆 깃발(왼쪽 물)로 서고, 날이 갈수록 가까워진다
 
    켜고 끄기: shelf.js 의 road. 꺼져 있으면 하단 탭도 안 생긴다.
    자료: window.__ROAD = { id, cur, since, goals:[{t, memo, d, pass:{on, t}}], fields:[{on, at}],
@@ -367,11 +367,11 @@ function makeRoad(host) {
   pm.position.y = .2; pro.add(pm); sc.add(pro);
   const wake = new THREE.Mesh(new THREE.RingGeometry(1.5, 1.72, 24), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: .4 }));
   wake.rotation.x = -Math.PI / 2; wake.position.y = -.1; wake.scale.y = 1.12; pro.add(wake);
-  /* 뗏목 자리 — 회원 왼쪽 조금 앞. 왼쪽에 필드 깃발 섬이 있으면 오른쪽으로 비킨다 */
-  let side = -1;
-  const raftTo = () => { const mu = man.position.z / -SP, k = Math.max(0, 1 - (mu - Math.floor(mu + .001)) / .19);   // 큰 돌 위에 서면 화면 밖으로 안 밀리게 조금 앞으로
-    const z = man.position.z - 2.5 - 1.2 * k, near = s => flags.some(f => f.visible && Math.sign(f.position.x - cx(f.position.z)) === s && Math.abs(f.position.z - z) < 4.2);
-    if (near(side) && !near(-side)) side = -side; return [cx(z) + side * ((z < uz(me().goals.length) + 5 ? 4.3 : 3.8) - .55 * k), z]; };
+  /* 뗏목 자리 — 오른쪽 강, 회원보다 조금 앞. 큰 돌 옆은 피하고 큰 돌과 큰 돌 사이에 뜬다
+     (u 의 소수 자리 .3 ~ .7 이 그 사이다). 왼쪽 물은 필드 깃발 자리로 비워 둔다 */
+  const raftTo = () => { let u = man.position.z / -SP + .45; const i = Math.floor(u), f = u - i;
+    u = f < .3 ? i + .3 : f > .7 ? (f < .9 ? i + .7 : i + 1.3) : u; const z = uz(u);
+    return [Math.min(cx(z) + 4.9, edge(z, 1) - 2.7), z]; };
 
   /* ── 돌 · 자물쇠 · 깃발 ── */
   const stoneG = rough(new THREE.CylinderGeometry(2.35, 2.75, .85, 11), .34), turfG = rough(new THREE.CylinderGeometry(2.02, 2.2, .16, 11), .26), pebG = rough(new THREE.CylinderGeometry(.66, .8, .5, 7), .17);
@@ -401,13 +401,14 @@ function makeRoad(host) {
     m.fields.forEach(() => { const f = isle(1.75, '#d8402a'); road.add(f); flags.push(f); });
     placeFlags(true); shirt.color.set(m.shirt || '#ee6a4a');
     at = Math.min(from ? from.at : 1e9, rdStop(m)); hop = null; camU = stopU(at); look = 0; lookT = null; hold = from && from.at < rdStop(m) ? .7 : 0;
-    man.position.copy(posOf(at)); side = -1; const rt = raftTo(); pro.position.set(rt[0], -.2, rt[1]); pro.visible = !m.empty; built = m.id; retag();
+    man.position.copy(posOf(at)); const rt = raftTo(); pro.position.set(rt[0], -.2, rt[1]); pro.visible = !m.empty; built = m.id; retag();
   };
   /* 필드 날 → 길 위의 자리. 그날쯤 어느 칸에 가 있을지로 정한다 */
   const fieldU = on => { const m = me(), n = m.goals.length; let i = m.cur, e = Math.min(rdSpent(m), i < n ? m.goals[i].d : 0) + (on - rdToday());
     while (i < n && e > m.goals[i].d) { e -= m.goals[i].d; i++; } return i >= n ? n + .12 : i + e / m.goals[i].d; };
-  const placeFlags = now => me().fields.forEach((f, j) => { const o = flags[j]; if (!o) return; const past = f.on < rdToday(); o.visible = !past; if (past) return;
-    const u = Math.max(fieldU(f.on), stopU(rdStop(me())) + .13), z = uz(u), s = j % 2 ? -1 : 1; o.userData.to = [cx(z) + s * 4.9, z]; if (now) o.position.set(o.userData.to[0], 0, z); });
+  /* 깃발 섬은 모두 왼쪽 물에. 날짜가 붙어 있으면 겹치지 않게 뒤엣것을 조금 민다 */
+  const placeFlags = now => { let was = 1e9; me().fields.map((f, j) => [f, j]).sort((a, b) => a[0].on - b[0].on).forEach(([f, j]) => { const o = flags[j]; if (!o) return; const past = f.on < rdToday(); o.visible = !past; if (past) return;
+    const u = Math.max(fieldU(f.on), stopU(rdStop(me())) + .13), z = Math.min(uz(u), was - 4.6); was = z; o.userData.to = [cx(z) - 4.9, z]; if (now) o.position.set(o.userData.to[0], 0, z); }); };
 
   const burst = (v, big) => { if (calm) return; const cs = ['#f2b134', '#ffffff', '#ee6a4a', '#86c665']; for (let i = 0; i < (big ? 34 : 18); i++) { const o = new THREE.Mesh(new THREE.BoxGeometry(.2, .2, .06), new THREE.MeshBasicMaterial({ color: cs[i % 4] }));
       o.position.copy(v); const a = Math.random() * 6.3, p = 2 + Math.random() * 4; o.userData = { v: new THREE.Vector3(Math.cos(a) * p, 4 + Math.random() * 5, Math.sin(a) * p), t: 0 }; sc.add(o); sparks.push(o); } };
@@ -421,7 +422,7 @@ function makeRoad(host) {
   const LOCK = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2"><rect x="2.5" y="7" width="11" height="7.5" rx="1.5" fill="currentColor"/><path d="M5 7V4.8a3 3 0 0 1 6 0V7"/></svg>';
   const retag = () => { const m = me(), out = []; tags.textContent = '';
     if (!m.empty) m.goals.forEach((g, i) => { if (i > m.cur) out.push({ c: i > m.cur + 1 ? ' far' : '', lock: 1, pri: i > m.cur + 1 ? 1 : 3, t: g.t || '이름 없음', v: () => [cx(uz(i)), 3.05, uz(i)] }); });
-    if (!m.empty) out.push({ c: ' pro' + (S.unread ? ' new' : ''), pro: 1, t: (S.unread ? '새 답변' : '이도형 프로') + ' ›', v: () => [pro.position.x, 3.2, pro.position.z] });
+    if (!m.empty) out.push({ c: ' pro' + (S.unread ? ' new' : ''), pro: 1, pri: 2.5, t: (S.unread ? '새 답변' : '이도형 프로') + ' ›', v: () => [pro.position.x, 3.2, pro.position.z] });
     m.fields.forEach((f, j) => { const d = f.on - rdToday(); if (d >= 0) out.push({ c: ' play', pri: 2, t: (d ? 'D-' + d : '오늘') + ' ' + (f.at || '필드'), v: () => flags[j] ? [flags[j].position.x, 4.4, flags[j].position.z] : [0, 0, 99] }); });
     if (m.cur < m.goals.length && !m.empty) out.push({ c: ' end', t: '도착', v: () => [fin.position.x, 4.4, fin.position.z] });
     out.forEach(o => { const el = o.el = document.createElement('div'); el.className = 'rd-tag' + o.c; if (o.lock) el.innerHTML = LOCK; el.append(o.t); tags.append(el); o.w = el.offsetWidth; o.hh = el.offsetHeight; }); tagEls = out; };
@@ -432,7 +433,7 @@ function makeRoad(host) {
       .sort((a, b) => (b.o.pri || 0) - (a.o.pri || 0) || a.dist - b.dist).forEach(q =>   /* 다음 목표 → 필드 날 → 나머지 목표 순으로 자리를 잡는다 */ { const { o } = q, base = q.y - o.hh - 8, mid = q.x - o.w / 2; let hit = null;
         if (q.ok && q.x > -30 && q.x < W + 30 && q.y < floor) { const side = o.w / 2 - 16;
           /* 프로 이름표는 머리 바로 위에만 — 높이 올리면 줄이 목표 글씨를 가로지른다 */
-          for (const up of o.pro ? [0] : [0, 28, 56, 84]) for (const dx of [0, -side / 2, side / 2, -side, side]) { if (hit) break; const L = Math.max(8, Math.min(W - o.w - 8, mid + dx)), t = base - up;
+          for (const up of o.pro ? [0] : [0, 28, 56, 84]) for (const dx of o.pri === 2 ? [-side, -side / 2, 0, side / 2] : [0, -side / 2, side / 2, -side, side]) { if (hit) break; const L = Math.max(8, Math.min(W - o.w - 8, mid + dx)), t = base - up;
             if (t < TOP || put.some(p => L < p.r + 4 && L + o.w > p.l - 4 && t < p.b + 4 && t + o.hh > p.t - 4)) continue; hit = [L, t]; }
           /* 위가 꽉 찼으면 돌 바로 옆에 */
           const gap = 150 / q.dist + 12, y = q.y + 160 / q.dist - o.hh / 2;
@@ -465,7 +466,7 @@ function makeRoad(host) {
     const rt = raftTo(), e = Math.min(1, dt * 1.7), gx = (rt[0] - pro.position.x) * e;
     pro.position.x += gx; pro.position.z += (rt[1] - pro.position.z) * e; pro.position.y = -.2 + (calm ? 0 : Math.sin(T * 1.7) * .07);
     pro.rotation.z = calm ? 0 : Math.sin(T * 1.3) * .035; pro.rotation.x = calm ? 0 : Math.sin(T * 1.05 + 1) * .025;
-    pm.rotation.y = Math.PI + side * -.35;                     // 회원 쪽을 본다
+    pm.rotation.y = Math.PI - .4;                     // 회원 쪽을 본다
     /* 회원이 걸으면 두 팔 들어 응원하고, 서 있을 땐 가끔 손을 흔든다 */
     joy = hop ? 1.4 : Math.max(0, joy - dt); const both = !calm && joy > 0, wave = !calm && T % 5 < 1.9;
     pm.position.y = .2 + (both ? Math.abs(Math.sin(T * 7)) * .22 : 0);
@@ -498,6 +499,8 @@ function makeRoad(host) {
       const at = h => { vv.set(pro.position.x, h, pro.position.z).project(cam); return [(vv.x * .5 + .5) * W, (-vv.y * .5 + .5) * H]; };
       const [hx, hy] = at(3), [, fy] = at(-.3), r = Math.max(26, (fy - hy) * .42), o = tagEls.find(t => t.pro), b = o && o.el.style.visibility === 'visible' && o.el.getBoundingClientRect(), h = host.getBoundingClientRect(), k = h.width / W;
       return (Math.abs(x - hx) < r && y > hy - 8 && y < fy + 8) || !!(b && x > (b.left - h.left) / k - 6 && x < (b.right - h.left) / k + 6 && y > (b.top - h.top) / k - 9 && y < (b.bottom - h.top) / k + 9); },
+    /* 시험이 자리를 재는 창구 */
+    spots() { const { x, z } = pro.position, u = z / -SP; return { pro: { side: x - cx(z), dry: edge(z, 1) - .9 - 1.1 - x, gap: u - Math.floor(u), ahead: man.position.z - z }, flags: flags.filter(f => f.visible).map(f => f.position.x - cx(f.position.z)) }; },
     peek() { lookT = 0; }, step, get at() { return at; },
   };
 }

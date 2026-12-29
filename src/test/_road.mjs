@@ -76,6 +76,12 @@ await p.evaluate(() => back()); await p.waitForTimeout(100);
 check('돌아오면 읽던 창 그대로', await p.evaluate(() => S.route === 'rd' && !!document.querySelector('.rd-sheet')));
 await p.click('[data-rd-back]'); await p.waitForTimeout(150);
 r = await p.evaluate(() => { const c = document.querySelector('[data-rd-card]'), t = document.querySelector('[data-rd-p]'); return { h: c.offsetHeight, one: getComputedStyle(t).textOverflow === 'ellipsis' && t.offsetHeight < 24 }; });
+r = await p.evaluate(() => { const at = [], keep = [__ROAD.cur, __ROAD.since, window.__ROADSKIP]; window.__ROADSKIP = 0;
+  for (let c = 0; c <= __ROAD.goals.length; c++) for (const d of [0, 5, 13]) { __ROAD.cur = c; __ROAD.since = rdToday() - d; roadSync(true); for (let i = 0; i < 6; i++) rdWorld.step(.5); at.push(rdWorld.spots()); }
+  [__ROAD.cur, __ROAD.since, window.__ROADSKIP] = keep; roadSync(true); return at; });
+check('프로는 늘 오른쪽 강, 큰 돌 사이에 있다', r.every(q => q.pro.side > 0 && q.pro.dry > 0 && q.pro.gap >= .29 && q.pro.gap <= .71 && q.pro.ahead > 0), r.find(q => !(q.pro.side > 0 && q.pro.dry > 0 && q.pro.gap >= .29 && q.pro.gap <= .71 && q.pro.ahead > 0)));
+check('필드 깃발은 왼쪽 물에 선다', r.every(q => q.flags.every(f => f < 0)));
+r = await p.evaluate(() => { const c = document.querySelector('[data-rd-card]'), t = document.querySelector('[data-rd-p]'); return { h: c.offsetHeight, one: getComputedStyle(t).textOverflow === 'ellipsis' && t.offsetHeight < 24 }; });
 check('아래 카드는 작고 답변은 한 줄', r.h < 130 && r.one, r);
 await p.evaluate(() => { document.querySelector('[data-rd-ask]').click(); });
 check('질문하기가 진짜로 이어진다', await p.evaluate(() => !!document.querySelector('[data-ask-sheet]') || /스윙|질문/.test(document.getElementById('toastbox').textContent)), await p.textContent('#toastbox'));
