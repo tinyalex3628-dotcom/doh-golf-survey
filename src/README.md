@@ -31,6 +31,7 @@ cp nextswing-admin.html ../docs/admin.html
 | `admin-inbox.js` | 관리자 「도착함」 — 영상 작업대(확대·선 긋기·캡처)와 답장 |
 | `admin-crm.js` | 회원 명부(상태·등급) + 주간 지표 다섯 + CSV — 전부 서버 데이터에서 계산 |
 | `road-core.js` | 나의 코스 셈(날짜·걸음·통과). 회원 앱과 관리자가 **같은 파일**을 쓴다 |
+| `font-pretendard.css` | 앱 글씨 — Pretendard 하나(한글 2,350자). `font_pretendard.py` 가 만든다. 명조(Hahmlet)는 2026-12 에 뺐다 |
 | `days.js` | 나의 코스 › 내 일정 — 회원이 적은 라운딩·스크린이 깃발로 서고 프로에게 간다 (`supabase/days.sql` 의 `golf_days` 표). 프로 쪽은 `admin-road.js` |
 | `record.js` | 연습기록에 갤러리를 합치고, 질문 카드를 레슨기록으로 옮긴다 |
 | `admin-road.js` | 관리자 「나의 코스」 — 목표·기간·통과 승인, 도착함의 작은 칸. `shelf.js` 의 `road` 에서 `admin` 이 켜져 있어야 보인다 (회원 앱 탭은 `on`) |

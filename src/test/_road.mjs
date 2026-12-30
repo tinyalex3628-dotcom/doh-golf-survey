@@ -79,8 +79,8 @@ await undo();
 if (PART.includes('2')) {
 /* 프로를 누르면 전부 거기 있다 */
 check('처음엔 눌러보라고 말한다', (await met()) === '저를 눌러보세요 ›');
-r = await p.textContent('.rd-sheet');
-check('목표 · 답변 · 질문하기 · 스윙 보내기가 다 있다', /지금 할 연습백스윙 수정/.test(r) && /왼팔 많이/.test(r) && /질문하기이번 주 2회 남음/.test(r) && /스윙 보내기/.test(r));
+r = await p.textContent('.rd-sheet'); const left = await p.evaluate(() => quota().left);   // 예시 질문이 이번 주인지는 요일마다 다르다
+check('목표 · 답변 · 질문하기 · 스윙 보내기가 다 있다', /지금 할 연습백스윙 수정/.test(r) && /왼팔 많이/.test(r) && r.includes('질문하기이번 주 ' + left + '회 남음') && /스윙 보내기/.test(r));
 /* 보내기 → 확인 → 한 걸음 */
 await p.click('[data-rd-send]'); await p.waitForTimeout(250);
 check('보내면 확인을 기다린다', (await p.textContent('[data-rd-send]')) === '스윙 확인 중' && /확인을 기다려요/.test(await line()));

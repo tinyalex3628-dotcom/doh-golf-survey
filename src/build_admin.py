@@ -9,8 +9,7 @@ OUT = os.path.join(HERE, 'nextswing-admin.html')
 PREVIEW = '--preview' in sys.argv
 if PREVIEW: OUT = os.path.join(HERE, 'nextswing-admin-preview.html')
 
-fonts = open(os.path.join(SRC, 'board-fonts.css'), encoding='utf-8').read()
-patch = open(os.path.join(HERE, 'font-patch.css'), encoding='utf-8').read()
+fonts = open(os.path.join(HERE, 'font-pretendard.css'), encoding='utf-8').read()   # 회원 앱과 같은 글씨
 data = open(os.path.join(HERE, 'admin-data.js'), encoding='utf-8').read()
 rt = open(os.path.join(HERE, 'admin-runtime.js'), encoding='utf-8').read()
 # 서버 — 회원 앱과 같은 연결 코드를 그대로 쓴다
@@ -127,7 +126,6 @@ if (/[?&]demo(=|&|$)/.test(location.search)) document.documentElement.classList.
 <title>NEXT SWING · 관리자 콘솔 (베타)</title>
 <style>
 {fonts}
-{patch}
 {CSS}
 </style>
 

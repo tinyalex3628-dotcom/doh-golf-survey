@@ -3736,7 +3736,6 @@ const WIRE = {
   pc1() { applyPc1(); },
 
   pc2() {
-    root().firstElementChild.style.fontFamily = 'var(--font-num)';   // 답변 화면과 같은 글씨
     wirePlayer();
     /* 「내가 남긴 기록」에 남의 연습이 적혀 있었다 —
        드라이버 · 45분 · 보통 · "톱에서 왼팔이 자꾸 접히는…".

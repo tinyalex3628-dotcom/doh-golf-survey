@@ -12,15 +12,8 @@ if PREVIEW: OUT = os.path.join(HERE, 'nextswing-preview.html')
 screens = json.load(open(os.path.join(HERE, 'screens-v3.json'), encoding='utf-8'))
 # 나의 코스 — 디자인 핸드오프에 없던 화면이라 따로 둔다
 screens.append({'id': 'rd', 'title': '나의 코스', 'group': '', 'html': open(os.path.join(HERE, 'road-screen.html'), encoding='utf-8').read()})
-fonts = open(os.path.join(SRC, 'board-fonts.css'), encoding='utf-8').read()
-# 연습기록 재설계가 쓰는 글자 중 board-fonts.css 서브셋에 없던 9자를 보강한 패치.
-# 같은 family·weight 로 두 번째 @font-face 를 선언하면, 브라우저가 앞 얼굴에 없는
-# 글리프만 이 얼굴에서 자동으로 찾아 쓴다 (나눔명조 폴백에도 썼던 방식).
-font_patch = open(os.path.join(HERE, 'font-patch.css'), encoding='utf-8').read()
-# 베타 안내 문구에 새로 나온 7자 — font_patch_beta.py 가 만든다
-font_patch += open(os.path.join(HERE, 'font-patch-beta.css'), encoding='utf-8').read()
-# Hahmlet 진짜 700 — 없으면 브라우저가 600을 억지로 굵혀 기기마다 다르게 뭉갠다
-font_patch += open(os.path.join(HERE, 'font-patch-700.css'), encoding='utf-8').read()
+# 글씨는 Pretendard 하나 — 완성형 한글 전부가 들어 있다 (font_pretendard.py 가 만든다)
+fonts = open(os.path.join(HERE, 'font-pretendard.css'), encoding='utf-8').read()
 # 연습기록 재설계 — 그날 하루(2d) 가 참조하는 날짜별 더미 데이터
 practice_data = json.load(open(os.path.join(HERE, 'practice-data.json'), encoding='utf-8'))
 # 스윙 보관함 — 진짜 영상 파일을 담는 곳 (IndexedDB). 런타임보다 먼저 실려야 한다
@@ -83,7 +76,7 @@ CSS = """
   --ns-white:#FFFFFF;
 }
 :root{ --pg:#EDEAE3; --ct:#1D2420; --cs:#6E6858; --cs2:#8A8375; --bd:#E4DED2; --panel:#FFFDF9;
-  --font-base:Hahmlet,serif; --font-num:Pretendard,-apple-system,sans-serif; }
+  --font-base:Pretendard,-apple-system,sans-serif; --font-num:var(--font-base); }
 @media (prefers-color-scheme: dark){ :root{ --pg:#1A1B18; --ct:#EDEAE3; --cs:#A39C8C; --cs2:#8A8375; --bd:#33342D; --panel:#23241F; } }
 :root[data-theme="dark"]{ --pg:#1A1B18; --ct:#EDEAE3; --cs:#A39C8C; --cs2:#8A8375; --bd:#33342D; --panel:#23241F; }
 :root[data-theme="light"]{ --pg:#EDEAE3; --ct:#1D2420; --cs:#6E6858; --cs2:#8A8375; --bd:#E4DED2; --panel:#FFFDF9; }
@@ -93,7 +86,7 @@ body{font-family:var(--font-base);background:var(--pg);color:var(--ct);-webkit-f
 @media (max-width:820px){ .wrap{flex-direction:column;align-items:center;padding:18px 12px} }
 .legend{width:266px;flex:none;position:sticky;top:26px}
 @media (max-width:820px){ .legend{position:static;width:100%;max-width:380px} }
-.legend h1{font-size:19px;font-weight:400;letter-spacing:.14em;font-family:Hahmlet,serif}
+.legend h1{font-size:19px;font-weight:400;letter-spacing:.14em;font-family:var(--font-base)}
 .legend .desc{font-size:12px;color:var(--cs);margin-top:8px;line-height:1.75}
 .legend .label{font-size:9.5px;font-weight:600;letter-spacing:.2em;color:var(--cs2);margin-top:18px;
   font-family:var(--font-num)}
@@ -166,9 +159,9 @@ html.demo body{background:#EDEAE3}
   transform:translateY(10px);transition:transform .26s cubic-bezier(.2,.7,.3,1)}
 #bgate.on .bgate-card{transform:none}
 .bgate-head{padding-bottom:15px;border-bottom:1px solid var(--ns-line)}
-.bgate-mark{font-family:Hahmlet,serif;font-size:17px;font-weight:500;letter-spacing:.19em;
+.bgate-mark{font-family:var(--font-base);font-size:17px;font-weight:500;letter-spacing:.19em;
   color:var(--ns-green)}
-.bgate-ko{font-family:Hahmlet,serif;font-size:12px;color:var(--ns-ink3);margin-top:5px;
+.bgate-ko{font-family:var(--font-base);font-size:12px;color:var(--ns-ink3);margin-top:5px;
   letter-spacing:.06em}
 .bgate-tag{display:inline-block;margin-top:12px;padding:3.5px 10px;border-radius:999px;
   font-family:Pretendard,-apple-system,sans-serif;font-size:10px;font-weight:600;letter-spacing:.09em;
@@ -196,12 +189,12 @@ html.demo body{background:#EDEAE3}
 .bgate-ul-x li::before{background:none;left:0;top:8px;width:6px;height:1.5px;border-radius:0;
   background:var(--ns-ink3);opacity:.55}
 .bgate-ask{margin-top:20px;padding-top:16px;border-top:1px solid var(--ns-line);
-  font-family:Hahmlet,serif;font-size:12.5px;line-height:1.75;color:var(--ns-ink3)}
+  font-family:var(--font-base);font-size:12.5px;line-height:1.75;color:var(--ns-ink3)}
 .bgate-btn{width:100%;margin-top:20px;min-height:50px;border:0;border-radius:13px;cursor:pointer;
   background:var(--ns-green);color:#fff;font-family:Pretendard,-apple-system,sans-serif;
   font-size:14.5px;font-weight:600;letter-spacing:-.01em;transition:opacity .15s}
 .bgate-btn:active{opacity:.78}
-.bgate-foot{margin-top:13px;text-align:center;font-family:Hahmlet,serif;font-size:11px;
+.bgate-foot{margin-top:13px;text-align:center;font-family:var(--font-base);font-size:11px;
   color:var(--ns-ink3);letter-spacing:.05em}
 
 /* 둘째 장 · 구독 안내 — 정식으로 열 때 어떻게 나뉘는지 */
@@ -211,7 +204,7 @@ html.demo body{background:#EDEAE3}
   background:var(--ns-card);cursor:pointer;font-family:Pretendard,-apple-system,sans-serif;
   font-size:11.5px;font-weight:600;color:var(--ns-ink2)}
 .bgate-back:active{opacity:.7}
-.bgate-h2{font-family:Hahmlet,serif;font-size:15px;font-weight:500;color:var(--ns-ink);
+.bgate-h2{font-family:var(--font-base);font-size:15px;font-weight:500;color:var(--ns-ink);
   letter-spacing:.02em}
 .bgate-plans{display:flex;flex-direction:column;gap:9px;margin-top:16px}
 .bplan{padding:13px 14px;border-radius:13px;border:1px solid var(--ns-line);
@@ -222,7 +215,7 @@ html.demo body{background:#EDEAE3}
 .bplan.how .bplan-ul li{padding-left:0;font-size:13px}
 .bplan.how .bplan-ul li::before{content:none}
 .bplan-top{display:flex;align-items:baseline;gap:7px}
-.bplan-nm{font-family:Hahmlet,serif;font-size:14px;font-weight:500;color:var(--ns-ink);
+.bplan-nm{font-family:var(--font-base);font-size:14px;font-weight:500;color:var(--ns-ink);
   letter-spacing:.01em}
 .bplan-tag{flex:none;padding:2.5px 7px;border-radius:6px;background:var(--ns-green);color:#fff;
   font-family:Pretendard,-apple-system,sans-serif;font-size:9.5px;font-weight:700;
@@ -248,7 +241,7 @@ html.demo body{background:#EDEAE3}
   padding:22px 20px 18px;box-shadow:0 26px 60px -22px rgba(20,24,22,.55);
   display:flex;flex-direction:column;gap:8px;max-height:92vh;overflow-y:auto}
 .join-top{display:flex;align-items:center;justify-content:space-between;padding-bottom:4px}
-.join-t{font-family:Hahmlet,serif;font-size:16px;font-weight:600;color:var(--ns-ink);
+.join-t{font-family:var(--font-base);font-size:16px;font-weight:600;color:var(--ns-ink);
   letter-spacing:-.01em}
 .join-x{border:1px solid var(--ns-line);background:var(--ns-card);border-radius:8px;
   padding:6px 11px;cursor:pointer;font-family:Pretendard,-apple-system,sans-serif;
@@ -284,7 +277,7 @@ html.demo body{background:#EDEAE3}
 .rv-tag{align-self:flex-start;font-family:Pretendard,-apple-system,sans-serif;font-size:9.5px;
   font-weight:700;letter-spacing:.12em;color:#fff;background:var(--ns-green);
   border-radius:6px;padding:3px 8px}
-.rv-t{font-family:Hahmlet,serif;font-size:18px;font-weight:600;color:var(--ns-ink);
+.rv-t{font-family:var(--font-base);font-size:18px;font-weight:600;color:var(--ns-ink);
   letter-spacing:-.025em;line-height:1.45}
 .rv-nums{display:flex;gap:8px}
 .rv-n{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px;padding:12px 11px;
@@ -318,7 +311,7 @@ html.demo body{background:#EDEAE3}
   background:var(--ns-green)}
 .rv-ll{font-family:Pretendard,-apple-system,sans-serif;font-size:10px;font-weight:700;
   letter-spacing:.14em;color:rgba(255,255,255,.62)}
-.rv-lb{font-family:Hahmlet,serif;font-size:15px;font-weight:500;line-height:1.75;color:#fff;
+.rv-lb{font-family:var(--font-base);font-size:15px;font-weight:500;line-height:1.75;color:#fff;
   white-space:pre-wrap;word-break:break-word}
 .rv-foot{position:sticky;bottom:0;margin:2px -20px 0;padding:11px 20px 16px;
   background:var(--ns-card);border-top:1px solid var(--ns-line)}
@@ -336,7 +329,7 @@ html.demo body{background:#EDEAE3}
   overflow-y:auto;box-shadow:0 26px 60px -22px rgba(20,24,22,.55);
   transform:scale(.96);transition:transform .2s}
 #quit.on .quit-card{transform:none}
-.quit-t{font-family:Hahmlet,serif;font-size:17px;font-weight:600;color:var(--ns-ink);
+.quit-t{font-family:var(--font-base);font-size:17px;font-weight:600;color:var(--ns-ink);
   letter-spacing:-.02em}
 .quit-p{font-family:Pretendard,-apple-system,sans-serif;font-size:12.5px;line-height:1.7;
   color:var(--ns-danger);font-weight:600}
@@ -379,7 +372,7 @@ html.demo body{background:#EDEAE3}
 .cmn-tag{align-self:flex-start;font-family:Pretendard,-apple-system,sans-serif;font-size:9.5px;
   font-weight:700;letter-spacing:.12em;color:#fff;background:var(--ns-bronze);
   border-radius:6px;padding:3px 8px}
-.cmn-t{font-family:Hahmlet,serif;font-size:17px;font-weight:600;color:var(--ns-ink);
+.cmn-t{font-family:var(--font-base);font-size:17px;font-weight:600;color:var(--ns-ink);
   letter-spacing:-.025em;padding-bottom:2px}
 .cmn-one{display:flex;flex-direction:column;gap:8px;padding:14px;border-radius:14px;
   border:1px solid var(--ns-line);background:#FBFAF6}
@@ -452,9 +445,9 @@ html.ns-boot #stage{visibility:hidden}
 .o-head{position:absolute;left:0;right:0;top:13%;display:flex;flex-direction:column;
   align-items:center}
 .o-ns{width:46px;height:46px;border-radius:14px;background:var(--ns-green);color:#FFF;
-  display:flex;align-items:center;justify-content:center;font-family:Hahmlet,serif;
+  display:flex;align-items:center;justify-content:center;font-family:var(--font-base);
   font-weight:600;font-size:15px;letter-spacing:.02em}
-.o-mk{margin-top:17px;font-family:Hahmlet,serif;font-weight:400;font-size:24px;
+.o-mk{margin-top:17px;font-family:var(--font-base);font-weight:400;font-size:24px;
   letter-spacing:.15em;text-indent:.15em;line-height:1.1;color:var(--ns-ink)}
 .o-ru{margin-top:13px;width:30px;height:1.5px;background:rgba(125,93,46,.34)}
 /* 슬로건 — 머리에서 유일하게 바뀌는 자리다. 요일마다 갈아 끼운다 */
@@ -503,7 +496,7 @@ html.ns-boot #stage{visibility:hidden}
 .o-tiles i{aspect-ratio:1;border-radius:3px;background:var(--ns-sand);display:block}
 .o-tiles i.on{background:var(--ns-green)}
 /* 프로가 남긴 말 — 앱이 스윙을 평가하지 않는다. 프로가 쓴 말을 그대로 인용한다 */
-.o-qw{position:relative;display:block;max-width:264px;font-family:Hahmlet,serif;
+.o-qw{position:relative;display:block;max-width:264px;font-family:var(--font-base);
   font-weight:400;font-size:14px;line-height:1.8;color:var(--ns-ink);text-align:center}
 .o-qw .o-qm{display:block;font-size:24px;line-height:.7;color:var(--ns-bronze);
   margin-bottom:7px}
@@ -570,7 +563,6 @@ html = f"""<script>
 <title>NEXT SWING (베타)</title>
 <style>
 {fonts}
-{font_patch}
 {CSS}
 </style>
 <style>

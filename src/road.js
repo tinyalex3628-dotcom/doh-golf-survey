@@ -123,7 +123,7 @@ const RD_CSS = `
 .rd-a>p{font-size:15px;line-height:1.7;white-space:pre-wrap;overflow-wrap:anywhere;margin-bottom:8px}
 .rd-body button.rd-v{margin-top:8px;border:1px solid var(--ns-line);border-radius:12px;background:none;min-height:44px;padding:0 14px;font:600 13px var(--font-num);color:var(--ns-ink);cursor:pointer}
 .rd-sh{flex:none;display:flex;align-items:center;gap:2px;padding:8px 18px 6px 8px;border-bottom:1px solid var(--ns-line)}.rd-sh b{font-size:17px;font-weight:800;letter-spacing:-.03em}
-.rd-sh button{border:0;background:none;min-width:44px;min-height:44px;display:grid;place-items:center;padding:0;color:var(--ns-ink);cursor:pointer}.rd-sh svg{width:22px;height:22px}
+.rd-sh button{font:inherit;border:0;background:none;min-width:44px;min-height:44px;display:grid;place-items:center;padding:0;color:var(--ns-ink);cursor:pointer}.rd-sh svg{width:22px;height:22px}
 .rd-g{position:relative;display:flex;gap:12px;padding-bottom:16px}
 .rd-g:not(:last-child)::before{content:"";position:absolute;left:12.5px;top:26px;bottom:0;width:2px;background:var(--ns-line)}
 .rd-g>i{flex:none;width:27px;height:27px;border-radius:50%;display:grid;place-items:center;font-style:normal;font-size:12px;font-weight:700;background:var(--ns-sand);color:var(--ns-ink3)}

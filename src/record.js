@@ -50,7 +50,6 @@ function recordMerge() {
 function lessonAsk() {
   const body = scrollBody(), src = tplBody('2b'), cm = src && sectionOf(src.querySelector('[data-cm]'), src);
   if (!body || !cm) return miss('레슨기록 질문 카드');
-  body.style.fontFamily = 'var(--font-num)';                   // 글씨는 나의 코스의 답변 창과 같게
   const box = cm.cloneNode(true); box.removeAttribute('data-lock'); box.setAttribute('data-lesson-ask', '');
   box.style.margin = '0 0 12px'; box.firstElementChild.remove();
   body.insertBefore(box, body.firstElementChild);

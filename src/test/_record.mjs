@@ -31,6 +31,15 @@ r = await p.evaluate(async () => { jump('rd'); rdOpenSheet('ans'); const f = s =
   const o = { at: S.route, same: a.join() === b.join(), a, serif, vid: !!document.querySelector('[data-pc-video] video') }; document.querySelector('[data-pc-back]').click(); o.back = S.route; return o; });
 check('나의 코스 창과 글씨 · 크기가 같고, 뒤로 가면 코스다', r.at === 'pc1' && r.same && !r.serif && r.vid && r.back === 'rd', r);
 
+r = await p.evaluate(() => { const gone = Object.values(SHELF).filter(f => !f.on).flatMap(f => f.screens), out = new Set();
+  [...document.querySelectorAll('template[data-scr]')].map(t => t.dataset.scr).filter(i => !gone.includes(i)).forEach(id => { jump(id); document.querySelectorAll('#stage *').forEach(e => { const f = getComputedStyle(e).fontFamily.split(',')[0]; if (!/Pretendard/.test(f)) out.add(id + ' ' + f); }); });
+  return [...out]; });
+check('모든 화면이 한 글씨다', !r.length, r);
+/* 글꼴에 없는 글자는 폰의 다른 글씨로 뜬다 — 자주 쓰는데 빠져 있던 글자들 */
+r = await p.evaluate(async () => { const c = document.createElement('canvas').getContext('2d'), w = (t, f) => { c.font = '40px ' + f; return c.measureText(t).width; }; await Promise.all([400, 600, 700].map(k => document.fonts.load(k + ' 40px Pretendard', '또')));
+  return [...'또강뜻떠덕량견뾱꿨쨌'].filter(t => w(t, 'Pretendard, monospace') !== w('가', 'Pretendard, monospace')); });
+check('회원 · 프로가 쓸 만한 글자가 다 들어 있다', !r.length, r);
+
 console.log('내 일정');
 await p.evaluate(() => { if (rdOpen) rdShut(); jump('rd'); }); await p.waitForTimeout(200);
 await p.click('[data-rd-day]'); await p.waitForTimeout(350);
