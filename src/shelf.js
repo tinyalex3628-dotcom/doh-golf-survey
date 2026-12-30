@@ -20,11 +20,10 @@ const SHELF = {
   plan:   { on: false, name: '구독 · 결제 · 등급',     screens: ['17', '18', '22', '23', '24'] },
   /* 하단의 따로 있던 스윙 탭. 갤러리는 연습기록 안으로 들어갔다 (record.js) — 켜면 두 탭으로 다시 갈라진다 */
   swing:  { on: false, name: '스윙 탭 (연습기록과 합침)', screens: [] },
-  /* 한 달치를 모아 보내던 월간 요약. 레슨기록은 프로 답변 하나로 간다. admin = 관리자 메뉴 — 회원 앱에 적용할 때 같이 끈다 */
-  fb:     { on: false, admin: true, name: '정기 피드백 (월간 요약)', screens: ['2f', 'fx', 'ar', 'r1', 'r2', 'r3', 'r4', 'r5', 'r6', 'r7', 'r8'] },
-  /* 아직 안 연 것 — 시안에서만 켜서 다듬는 중이다. 켜면 하단 탭에 한 칸이 생긴다 (road.js) */
-  /* on = 회원 앱의 탭, admin = 관리자 메뉴(build_admin.py 가 읽는다). 프로가 먼저 목표를 채워 두려고 따로 켠다 */
-  road:   { on: false, admin: true, name: '나의 코스 (징검다리 길)', screens: ['rd'] },
+  /* 한 달치를 모아 보내던 월간 요약. 레슨기록은 프로 답변 하나로 간다. admin = 관리자 메뉴 */
+  fb:     { on: false, admin: false, name: '정기 피드백 (월간 요약)', screens: ['2f', 'fx', 'ar', 'r1', 'r2', 'r3', 'r4', 'r5', 'r6', 'r7', 'r8'] },
+  /* on = 회원 앱의 탭(road.js), admin = 관리자 메뉴(build_admin.py 가 읽는다). 2026-12-30 회원 앱에 열었다 */
+  road:   { on: true, admin: true, name: '나의 코스 (징검다리 길)', screens: ['rd'] },
 };
 const shelved = id => Object.values(SHELF).find(f => !f.on && f.screens.includes(id)) || null;
 

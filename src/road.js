@@ -437,7 +437,7 @@ function makeRoad(host) {
     rdFlags().forEach(q => { const f = isle(1.75, q.c); road.add(f); flags.push(f); });
     placeFlags(true); shirt.color.set(m.shirt || '#ee6a4a');
     at = Math.min(from ? from.at : 1e9, rdStop(m)); hop = null; from0 = at; moss(); camU = stopU(at); look = vel = 0; lookT = null; homing = false; hold = from && from.at < rdStop(m) ? .7 : 0;
-    man.position.copy(posOf(at)); const rt = raftTo(); pro.position.set(rt[0], -.2, rt[1]); pro.visible = !m.empty; built = m.id; retag();
+    man.position.copy(posOf(at)); const rt = raftTo(); pro.position.set(rt[0], -.2, rt[1]); built = m.id; retag();
   };
   /* 필드 날 → 길 위의 자리. 그날쯤 어느 칸에 가 있을지로 정한다 */
   const fieldU = on => { const m = me(), n = m.goals.length; let i = m.cur, e = (i < n ? rdStep(m) / (P + 1) * m.goals[i].d : 0) + (on - rdToday());
@@ -463,13 +463,14 @@ function makeRoad(host) {
   const LOCK = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2"><rect x="2.5" y="7" width="11" height="7.5" rx="1.5" fill="currentColor"/><path d="M5 7V4.8a3 3 0 0 1 6 0V7"/></svg>';
   const met = () => { try { return localStorage.getItem('ns-road-met'); } catch (e) { return 1; } };
   const retag = () => { const m = me(), out = []; tags.textContent = '';
-    if (!m.empty) { let told = 0; m.goals.forEach((g, i) => { if (i > m.cur) out.push({ c: g.t ? (i > m.cur + 1 ? ' far' : '') : ' far blank', lock: !!g.t, pri: i === m.cur + 1 ? 3 : g.t ? 1.5 : told ? .5 : 1, t: g.t || (told++ ? '?' : RD_NONE), v: () => [cx(uz(i)), g.t ? 3.05 : 1.5, uz(i)] }); });
+    { let told = 0;   // 목표를 아직 안 받은 회원에게도 같은 말을 한다 — 질문하기 · 스윙 보내기가 프로를 눌러야 열린다
+       m.goals.forEach((g, i) => { if (i > m.cur) out.push({ c: g.t ? (i > m.cur + 1 ? ' far' : '') : ' far blank', lock: !!g.t, pri: i === m.cur + 1 ? 3 : g.t ? 1.5 : told ? .5 : 1, t: g.t || (told++ ? '?' : RD_NONE), v: () => [cx(uz(i)), g.t ? 3.05 : 1.5, uz(i)] }); });
       const long = out.find(o => o.t === RD_NONE); if (long) out.push(Object.assign({}, long, { t: '?', pri: .4, but: long })); }   // 설명 놓을 자리가 없으면 물음표라도
     /* 지나온 목표는 뒤로 끌어 볼 때만 */
     if (!m.empty) m.goals.forEach((g, i) => { if (i < m.cur) out.push({ c: ' was', pri: 2.2, on: () => look < -.2, t: '✓ ' + (g.t || '지나온 목표') + (rdEarly(g.pass) ? ' · ' + rdEarly(g.pass) : ''), v: () => [cx(uz(i)), 1.5, uz(i)] }); });
     /* 지금 하는 목표는 회원 머리 위에 */
-    if (!m.empty && m.cur < m.goals.length) out.push({ c: ' me', pri: 4, t: rdBlank(m, m.cur) ? '다음 목표 기다리는 중' : m.goals[m.cur].t + ' 중', v: () => [man.position.x, man.position.y + 3.1, man.position.z] });
-    if (!m.empty) out.push({ c: ' pro' + (S.unread || dyNew().length ? ' new' : ''), pro: 1, pri: 2.5, t: S.unread || dyNew().length ? '새 답변 ›' : rdPending() ? '스윙 확인 중' : met() ? '이도형 프로 ›' : '저를 눌러보세요 ›', v: () => [pro.position.x, 3.2, pro.position.z] });
+    if (m.cur < m.goals.length) out.push({ c: ' me', pri: 4, t: m.empty ? '첫 목표 기다리는 중' : rdBlank(m, m.cur) ? '다음 목표 기다리는 중' : m.goals[m.cur].t + ' 중', v: () => [man.position.x, man.position.y + 3.1, man.position.z] });
+    out.push({ c: ' pro' + (S.unread || dyNew().length ? ' new' : ''), pro: 1, pri: 2.5, t: S.unread || dyNew().length ? '새 답변 ›' : rdPending() ? '스윙 확인 중' : met() ? '이도형 프로 ›' : '저를 눌러보세요 ›', v: () => [pro.position.x, 3.2, pro.position.z] });
     rdFlags().forEach((f, j) => { const d = f.on - rdToday(); if (f.show) out.push({ c: ' play', fc: f.c, pri: 2, t: (d ? 'D-' + d : '오늘') + ' ' + f.at + (f.ok ? ' ✓' : ''), v: () => flags[j] ? [flags[j].position.x, 4.4, flags[j].position.z] : [0, 0, 99] }); });
     if (m.cur < m.goals.length && !m.empty) out.push({ c: ' end', t: '도착', v: () => [fin.position.x, 4.4, fin.position.z] });
     out.forEach(o => { const el = o.el = document.createElement('div'); el.className = 'rd-tag' + o.c; if (o.fc) el.style.setProperty('--fc', o.fc); if (o.lock) el.innerHTML = LOCK; el.append(o.t); tags.append(el); o.w = el.offsetWidth; o.hh = el.offsetHeight; }); tagEls = out; };
@@ -556,7 +557,7 @@ function makeRoad(host) {
       const [hx, hy] = at(3), [, fy] = at(-.3), r = Math.max(26, (fy - hy) * .42), o = tagEls.find(t => t.pro), b = o && o.el.style.visibility === 'visible' && o.el.getBoundingClientRect(), h = host.getBoundingClientRect(), k = h.width / W;
       return (Math.abs(x - hx) < r && y > hy - 8 && y < fy + 8) || !!(b && x > (b.left - h.left) / k - 6 && x < (b.right - h.left) / k + 6 && y > (b.top - h.top) / k - 9 && y < (b.bottom - h.top) / k + 9); },
     /* (x, y) 가 빈 징검다리나 그 이름표 위인가 */
-    onBlank(x, y) { const m = me(); return !!W && !m.empty && m.goals.some((g, i) => { if (g.t || i <= m.cur) return false; const z = uz(i), at = h => { vv.set(cx(z), h, z).project(cam); return [(vv.x * .5 + .5) * W, (-vv.y * .5 + .5) * H, vv.z]; };
+    onBlank(x, y) { const m = me(); return !!W && m.goals.some((g, i) => { if (g.t || i <= m.cur) return false; const z = uz(i), at = h => { vv.set(cx(z), h, z).project(cam); return [(vv.x * .5 + .5) * W, (-vv.y * .5 + .5) * H, vv.z]; };
       const [sx, sy, sz] = at(.3), [, ty] = at(2.6), r = Math.max(24, 900 / (cam.position.z - z)); return sz < 1 && Math.abs(x - sx) < r && y > ty - 14 && y < sy + r * .5; }); },
     /* 시험이 자리를 재는 창구 */
     spots() { const { x, z } = pro.position, u = z / -SP; return { pro: { side: x - cx(z), dry: edge(z, 1) - .9 - 1.1 - x, gap: u - Math.floor(u), ahead: man.position.z - z }, flags: flags.filter(f => f.visible).map(f => f.position.x - cx(f.position.z)) }; },

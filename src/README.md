@@ -13,6 +13,7 @@ python3 build_admin.py   # 관리자    → src/nextswing-admin.html
 
 cp nextswing-v3.html    ../docs/index.html
 cp nextswing-admin.html ../docs/admin.html
+cp preview/three.min.js ../docs/     # 나의 코스 3D — 그 화면에 들어올 때 앱이 불러온다
 ```
 
 두 HTML은 폰트·CSS·JS·55개 화면을 통째로 담은 단일 파일이다. 외부 요청이 없다

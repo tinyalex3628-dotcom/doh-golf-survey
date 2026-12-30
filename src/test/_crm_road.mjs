@@ -17,15 +17,15 @@ const row = id => '[data-cw-list] [data-cw-sel="u-' + id + '"]', saved = (p, id)
 const real = fs.readFileSync(path.join(HERE, '..', 'nextswing-admin.html'), 'utf8'), stub = fs.readFileSync(path.join(HERE, '..', 'preview', 'admin-stub.js'), 'utf8'), T = fs.mkdtempSync(path.join(os.tmpdir(), 'cw-'));
 const cutIn = h => { const z = 'window.NS = NS;', i = h.indexOf('const SB_URL'); return h.slice(0, i) + stub + h.slice(h.indexOf(z, i) + z.length); };
 fs.writeFileSync(T + '/off.html', cutIn(real.replace('const ROAD_ON = true', 'const ROAD_ON = false')));
-fs.writeFileSync(T + '/new.html', cutIn(real).replace('roads: () => ok(roads)', "roads: () => window.__made ? ok({}) : Promise.reject(Object.assign(new Error('x'), { code: 'PGRST205' }))"));
+fs.writeFileSync(T + '/new.html', cutIn(real).replace('roads: () => ok(roads)', "roads: () => window.__made ? ok({}) : Promise.reject(Object.assign(new Error('x'), { code: '42501' }))"));
 const at = f => path.relative(path.join(HERE, '..'), T + '/' + f);
 let p = await open(at('new.html'));
 for (const n of ['home', 'inbox', 'members', 'stats']) { await p.evaluate(n => { S.nav = n; render(); }, n); await p.waitForTimeout(120); }
 check('표를 만들기 전에도 다른 화면은 멀쩡하다', await p.evaluate(() => !document.querySelector('[data-cw-ib]') && !!document.querySelector('[data-nav=road]') && document.getElementById('frame').textContent.length > 200));
 await p.evaluate(() => { document.querySelectorAll('#askseen').forEach(e => e.remove()); S.nav = 'road'; render(); }); await p.waitForTimeout(150);
-const sql = await p.inputValue('.cw-setup textarea'); check('첫 화면이 표 만들기 · 구멍 막기를 한 번에 준다', /public\.roads/.test(sql) && /guard_profile/.test(sql));
+const sql = await p.inputValue('.cw-setup textarea'); check('첫 화면이 표 만들기 · 구멍 막기를 한 번에 준다', /public\.roads/.test(sql) && /guard_profile/.test(sql) && /golf_days/.test(sql) && (sql.match(/^grant select/gm) || []).length === 2);
 await p.evaluate(() => { window.__made = 1; }); await p.click('[data-cw-reload]'); await p.waitForTimeout(400);
-check('다시 불러오면 목록이 열리고, 회원에게 아직 안 보인다고 말한다', await p.evaluate(() => document.querySelectorAll('.cw-row').length === 9 && /아직 안 보여요/.test(document.querySelector('.cw-note').textContent)));
+check('권한이 없을 때도 표 만들기를 띄우고, 다시 불러오면 목록이 열린다', await p.evaluate(() => document.querySelectorAll('.cw-row').length === 9 && !/아직 안 보여요/.test(document.getElementById('frame').textContent) && !document.querySelector('[data-nav=fb]')));
 await p.screenshot({ path: process.env.SHOT || T + '/a.png' }); await p.close();
 p = await open(at('off.html'));
 check('꺼져 있으면 메뉴에 없다', await p.evaluate(() => !document.querySelector('[data-nav=road]') && cwInboxBox('x') === ''));

@@ -1,6 +1,6 @@
-/* 나의 코스(징검다리 길) — 앱의 둘째 기둥. 아직 꺼져 있어서 시안 빌드로 본다.
+/* 나의 코스(징검다리 길) — 앱의 둘째 기둥. 예시 회원이 있는 시안 빌드로 본다.
      python3 build_v3.py && python3 build_v3.py --preview 를 먼저 돌린다
-   ① 배포본에는 탭이 안 생긴다 (꺼져 있다)
+   ① 배포본에 탭이 있고, 스위치를 끄면 사라진다
    ② 켜면 탭바가 있는 화면 전부에 홈 옆 한 칸이 생기고, 다른 다섯 칸은 그대로 눌린다
    ③ 정한 기간에 맞춰 걷고, 기간이 다 되면 저절로 넘어간다. 프로가 승인하면 예상보다 빨리 넘어간다
    ③-2 손으로 끌면 앞길도 지나온 길도 볼 수 있다
@@ -24,7 +24,9 @@ const bars = ids => { const out = {}; ids.forEach(id => { jump(id); const h = by
 const c1 = await b.newContext({ viewport: { width: 390, height: 844 } });
 let p = await open('nextswing-v3.html', c1); await p.waitForTimeout(500);
 let r = await p.evaluate(bars, TABBED);
-check('배포본에는 탭이 없다', Object.values(r).every(t => t === '홈 연습기록 레슨기록 마이'), r);
+check('배포본에 탭이 있다', Object.values(r).every(t => t === '홈 나의 코스 연습기록 레슨기록 마이'), r);
+await p.evaluate(() => { SHELF.road.on = false; jump('2a'); }); r = await p.evaluate(bars, TABBED);
+check('끄면 사라진다', Object.values(r).every(t => t === '홈 연습기록 레슨기록 마이'), r); await p.evaluate(() => { SHELF.road.on = true; });
 await c1.close();
 
 const c2 = await b.newContext({ viewport: { width: 390, height: 844 } });
@@ -158,7 +160,8 @@ await p.evaluate(() => { __ROAD.since = rdToday(); __ROAD.cur = 0; __ROAD.step =
 await met(); await p.click('[data-rd-ask2]');
 check('질문하기가 진짜로 이어진다', await p.evaluate(() => !!document.querySelector('[data-ask-sheet]') || /스윙|질문/.test(document.getElementById('toastbox').textContent)), await p.textContent('#toastbox'));
 await p.evaluate(() => { rdShut(); __ROAD = null; jump('2a'); jump('rd'); }); await run(1);
-check('목표가 없으면 준비 중', await p.evaluate(() => !document.querySelector('.rd-tag') && /목표를 정하면 시작해요/.test(rdLine(rdData()))));
+r = await p.evaluate(() => { const t = [...document.querySelectorAll('.rd-tag')].map(e => e.textContent).join('|'); rdOpenSheet('ans'); const s = document.querySelector('.rd-sheet').innerText; rdOpenSheet(null); return { t, s, l: rdLine(rdData()) }; });
+check('목표를 아직 안 받은 회원도 프로를 눌러 질문한다', /첫 목표 기다리는 중/.test(r.t) && /아직 목표가 설정되지 않았어요/.test(r.t) && /이도형 프로|눌러보세요|새 답변|확인 중/.test(r.t) && /질문하기/.test(r.s) && /목표를 정하면 시작해요/.test(r.l), r);
 }
 check('빠진 배선 없음', await p.evaluate(() => !window.__MISS.length), await p.evaluate(() => window.__MISS.slice(0, 4)));
 console.log('JS 오류', errs.length ? errs : '없음'); if (errs.length) bad++;

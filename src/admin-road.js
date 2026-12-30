@@ -33,7 +33,7 @@ function cwLoad(force) {
     /* 회원 앱이 아직이면 일정을 적을 데가 없다 — 표를 찾지도 않는다 */
     return cwLive() ? NS.days(true).then(l => { CW.days = l; }) : 0;
   }).catch(e => { CW.err = (e && e.message) || '알 수 없는 오류';
-    CW.missing = /42P01|PGRST205/.test((e && e.code) || '') || /(roads|golf_days).*(does not exist|schema cache)/i.test(CW.err);
+    CW.missing = /42P01|PGRST205|42501/.test((e && e.code) || '') || /(roads|golf_days).*(does not exist|schema cache)/i.test(CW.err);
   }).then(() => { CW.busy = false; CW.ready = true; CW.ord = null; render(); });
 }
 const cwGet = id => CW.map[id] ? rdSettle(CW.map[id]) : (CW.map[id] = rdNew(id));

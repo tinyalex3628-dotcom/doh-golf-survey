@@ -30,3 +30,7 @@ create policy gd_upd on public.golf_days for update
   using (public.is_pro()) with check (public.is_pro());
 drop policy if exists gd_del on public.golf_days;
 create policy gd_del on public.golf_days for delete using (owner = auth.uid());
+
+-- 2026-10-30 부터 Supabase 는 새 표에 권한을 저절로 주지 않는다. 이 줄이 없으면 앱이 표를 못 읽는다.
+-- (누가 어느 줄을 보고 고치는지는 위의 접근 규칙이 정한다)
+grant select, insert, update, delete on public.golf_days to authenticated;

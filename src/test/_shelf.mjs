@@ -28,6 +28,7 @@ const NS = {
 window.NS = NS;`;
 const HTML = RAW.slice(0, A) + STUB + RAW.slice(B);
 const srv = http.createServer((q, r) => {
+  if (q.url.endsWith('.js')) { r.writeHead(200, { 'content-type': 'text/javascript' }); return r.end(fs.readFileSync(path.join(HERE, '..', 'preview', 'three.min.js'))); }
   r.writeHead(200, { 'content-type': 'text/html; charset=utf-8' }); r.end(HTML);
 }).listen(8897);
 const b = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium' });
@@ -43,7 +44,7 @@ await p.click('[data-bgate-next]'); await p.click('[data-bgate-close]'); await p
 
 const r = await p.evaluate(off => {
   const all = [...document.querySelectorAll('template[data-scr]')].map(t => t.dataset.scr);
-  const gone = Object.values(SHELF).flatMap(f => f.screens);
+  const gone = Object.values(SHELF).filter(f => !f.on).flatMap(f => f.screens);
   // 회원이 닿는 화면. r* · 01 · 02 · 6d 는 정기 피드백 예시 문서라 본문의 낱말을 따지지 않는다
   const live = all.filter(id => !gone.includes(id) && !/^(r\d|01|02|6d|fx)$/.test(id));
   const vis = () => [...document.querySelectorAll('#stage *')]
@@ -83,7 +84,7 @@ const r = await p.evaluate(off => {
   return out;
 }, OFF);
 console.log('보관함');
-check('꺼둔 여덟 가지', r.켜짐.length === 0, r.켜짐);
+check('켜진 것은 나의 코스뿐', r.켜짐.join() === 'road', r.켜짐);
 check('남은 말 없음', !r.남은말.length, r.남은말);
 check('못 들어간다', !r.막힘.length, r.막힘);
 check('켜면 원래와 똑같다', !r.다름.length, r.다름);
