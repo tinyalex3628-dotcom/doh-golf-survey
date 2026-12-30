@@ -2807,6 +2807,7 @@ const cwDayNew = id => CW.days.filter(d => !d.seen_at && cwDayN(d) >= rdToday() 
 const cwDayT = d => cwDate(cwDayN(d)) + ' ' + d.kind;
 /* 콘솔을 켜 두면 1분마다, 다른 창에 갔다 오면 바로 새 일정을 읽는다. 쓰던 칸은 건드리지 않는다 */
 function cwDayPull() {
+  if (CW.err && !CW.missing && !document.hidden) return cwLoad(true);      // 처음에 못 읽었으면 다시 해본다
   if (!cwOn() || !cwLive() || !CW.ready || CW.err || document.hidden || Object.values(CW.dBusy).some(Boolean)) return;
   NS.days(true).then(l => { if (JSON.stringify(l) === JSON.stringify(CW.days)) return;
     const had = CW.days.map(d => d.id), come = l.filter(d => !d.seen_at && !had.includes(d.id)); CW.days = l; cwDayPaint();
@@ -3085,7 +3086,8 @@ if (cwOn()) {
 /* 정기 피드백을 끄면 메뉴 · 대시보드 · 할 일에서 같이 빠진다 (shelf.js 의 fb) */
 if (!FB_ON) [NAV[1][1], TILES, TODAY].forEach(l => { const i = l.findIndex(x => (x.k || x[0]) === 'fb'); if (i >= 0) l.splice(i, 1); });
 /* render() 가 그린 뒤 부른다 */
-function cwAfter() { if (!cwOn()) return; if (S.nav === 'inbox' || S.nav === 'members') cwLoad(); if (CW.nav !== S.nav) { if (S.nav === 'road' && CW.nav) { CW.ord = null; CW.nav = S.nav; cwPatch(); } CW.nav = S.nav; } cwStat(); }
+/* 어느 화면에서 켜도 읽는다 — 종은 늘 떠 있는데 첫 화면(대시보드)에서만 안 읽어 새 일정이 안 떴다. 프로로 확인된 뒤에만 읽는다 */
+function cwAfter() { if (!cwOn()) return; if (S.nav !== 'road' && IN.ready && !IN.err && IN.pro) cwLoad(); if (CW.nav !== S.nav) { if (S.nav === 'road' && CW.nav) { CW.ord = null; CW.nav = S.nav; cwPatch(); } CW.nav = S.nav; } cwStat(); }
 
 document.head.insertAdjacentHTML('beforeend', `<style>
 .cw,.cw *,.cw-ib,.cw-wait{box-sizing:border-box}

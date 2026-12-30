@@ -27,7 +27,10 @@ const sql = await p.inputValue('.cw-setup textarea'); check('첫 화면이 표 �
 await p.evaluate(() => { window.__made = 1; }); await p.click('[data-cw-reload]'); await p.waitForTimeout(400);
 check('권한이 없을 때도 표 만들기를 띄우고, 다시 불러오면 목록이 열린다', await p.evaluate(() => document.querySelectorAll('.cw-row').length === 9 && !/아직 안 보여요/.test(document.getElementById('frame').textContent) && !document.querySelector('[data-nav=fb]')));
 await p.screenshot({ path: process.env.SHOT || T + '/a.png' }); await p.close();
-p = await open(at('off.html'));
+fs.writeFileSync(T + '/home.html', cutIn(real)); p = await open(at('home.html'));
+check('첫 화면(대시보드)에서 켜도 종에 새 일정이 뜬다', await p.evaluate(() => S.nav === 'home' && CW.ready && cwDayNew().length > 0 && +document.querySelector('[data-bell-n]').textContent >= cwDayNew().length));
+await p.click('[data-bell]'); check('종을 누르면 누가 적었는지 보인다', /님이 일정을 추가했어요/.test(await p.evaluate(() => document.getElementById('frame').innerText)));
+await p.close(); p = await open(at('off.html'));
 check('꺼져 있으면 메뉴에 없다', await p.evaluate(() => !document.querySelector('[data-nav=road]') && cwInboxBox('x') === ''));
 await p.close();
 
