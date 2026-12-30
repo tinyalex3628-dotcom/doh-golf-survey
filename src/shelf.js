@@ -22,6 +22,8 @@ const SHELF = {
   swing:  { on: false, name: '스윙 탭 (연습기록과 합침)', screens: [] },
   /* 한 달치를 모아 보내던 월간 요약. 레슨기록은 프로 답변 하나로 간다. admin = 관리자 메뉴 */
   fb:     { on: false, admin: false, name: '정기 피드백 (월간 요약)', screens: ['2f', 'fx', 'ar', 'r1', 'r2', 'r3', 'r4', 'r5', 'r6', 'r7', 'r8'] },
+  /* 상태바의 「베타」 표식. 시험판이 아니라 레슨 회원이 쓰는 앱이 됐다 (beta-gate.js 는 이제 처음 안내) */
+  beta:   { on: false, name: '베타 표식',              screens: [] },
   /* on = 회원 앱의 탭(road.js), admin = 관리자 메뉴(build_admin.py 가 읽는다). 2026-12-30 회원 앱에 열었다 */
   road:   { on: true, admin: true, name: '나의 코스 (징검다리 길)', screens: ['rd'] },
 };
@@ -65,6 +67,7 @@ const shelfText = (from, to) => byText(from).forEach(e => { e.textContent = to; 
 
 const SHELF_HIDE = {
   swing() {},                      // record.js 가 그릴 때 합친다
+  beta() {},                       // beta-gate.js 가 스위치를 보고 안 붙인다
   road() {},                       // 켜져 있을 때만 탭을 넣으니 걷을 것이 없다
   fb() {
     if (S.route === '2i') {                                    // 한 칸만 남는 전환 막대는 필요 없다

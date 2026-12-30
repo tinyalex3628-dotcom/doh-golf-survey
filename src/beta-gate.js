@@ -1,12 +1,12 @@
 "use strict";
-/* ── 베타 안내 ───────────────────────────────────────────────────────
+/* ── 처음 안내 (예전 이름: 베타 안내) ───────────────────────────────────────────────────────
    링크를 받고 처음 들어온 사람이 제일 먼저 궁금해하는 건 둘이다 —
    「이거 진짜야? 내 돈 나가는 거야?」 그리고 「그래서 얼마야?」
    두 장으로 나눠 차례로 답한다.
 
    ① 첫 장 — 지금 어디까지 됐는지. 되는 것 / 안 되는 것.
    ② 둘째 장 — 구독 안내. 정식으로 열 때 어떻게 나뉘는지.
-   ③ 표식  — 앱을 도는 내내 상태바 가운데에 「베타」 가 붙어 있다.
+   ③ 표식  — 앱을 도는 내내 상태바 가운데에 「베타」 가 붙어 있었다. 지금은 꺼 둔다 (shelf.js 의 beta).
              (상태바는 55개 화면이 전부 같은 구조라 가운데가 늘 비어 있다)  */
 
 (function () {
@@ -24,7 +24,6 @@
   <div class="bgate-head">
     <div class="bgate-mark">NEXT SWING</div>
     <div class="bgate-ko">넥스트 스윙</div>
-    <div class="bgate-tag">베타 · 시험판</div>
   </div>
 
   <div class="bgate-plan">
@@ -40,13 +39,12 @@
     <div class="bgate-st bgate-st-x">알아두실 것</div>
     <ul class="bgate-ul bgate-ul-x">
       <li><b>비용</b> &mdash; 없습니다. 결제하는 곳도 없어요</li>
-      <li><b>올린 영상</b> &mdash; 이도형 프로만 봅니다 · 베타가 끝나면 지웁니다</li>
+      <li><b>올린 영상</b> &mdash; 이도형 프로만 봅니다 · 탈퇴하면 바로 지웁니다</li>
       <li><b>&lsquo;예시&rsquo; 표시</b> &mdash; 미리 넣어둔 화면입니다</li>
     </ul>
   </div>
 
-  <p class="bgate-ask">다음 화면에서 계정을 만들고 시작합니다.<br>
-    이상한 곳이 보이면 그대로 알려주세요.</p>
+  <p class="bgate-ask">다음 화면에서 계정을 만들고 시작합니다.</p>
 
   <button class="bgate-btn" type="button" data-bgate-next>어떻게 쓰나요</button>
   <div class="bgate-foot">이도형 프로</div>`;
@@ -57,7 +55,7 @@
     return `<div class="bplan${on ? ' on' : ''}">
       <div class="bplan-top">
         <span class="bplan-nm">${nm}</span>
-        ${on ? '<span class="bplan-tag">베타에 열려 있어요</span>' : ''}
+        ${on ? '<span class="bplan-tag">지금 열려 있어요</span>' : ''}
       </div>
       <ul class="bplan-ul">${items.map(t => `<li>${t}</li>`).join('')}</ul>
     </div>`;
@@ -118,7 +116,7 @@
   function close() {
     if (!box) return;
     box.classList.remove('on');
-    try { sessionStorage.setItem(KEY, '1'); } catch (e) {}
+    try { localStorage.setItem(KEY, '1'); } catch (e) {}   // 처음 한 번만 — 올 때마다 뜨면 관문이 된다
     setTimeout(() => {
       if (box) box.hidden = true;
       // 안내가 끝나면 다음 관문(계정 만들기)이 이어받는다
@@ -131,7 +129,7 @@
      런타임을 건드리지 않고 #stage 를 지켜보다가 다시 붙인다. */
   function mark() {
     const stage = document.getElementById('stage');
-    if (!stage) return;
+    if (!stage || !SHELF.beta.on) return;
     const frame = stage.firstElementChild;
     if (!frame || frame.querySelector('.bmark')) return;
     if (getComputedStyle(frame).position === 'static') frame.style.position = 'relative';
@@ -139,7 +137,7 @@
     b.type = 'button';
     b.className = 'bmark';
     b.textContent = '베타';
-    b.title = '베타 안내 다시 보기';
+    b.title = '안내 다시 보기';
     b.addEventListener('click', e => { e.stopPropagation(); open(); });
     frame.appendChild(b);
   }
@@ -151,20 +149,21 @@
   }
 
   /* ── 여는 순서 ───────────────────────────────────────────────────
-     ① 여는 화면(오늘의 한 장) ② 베타 안내 ③ 계정 만들기 ④ 앱.
+     ① 여는 화면(오늘의 한 장) ② 처음 안내 ③ 계정 만들기 ④ 앱.
      여는 화면은 세션마다 한 번이다 — 탭을 오갈 때마다 뜨면 관문이 된다.
      서버에서 가입일과 지난번 카드를 받아와야 제대로 갈리므로 조금 기다린다.
      안 오면 그냥 연다 — 첫 방문으로 쳐도 카드는 나온다. */
   let seen = false;
-  try { seen = sessionStorage.getItem(KEY) === '1'; } catch (e) {}
+  try { seen = localStorage.getItem(KEY) === '1'; } catch (e) {}
   const unboot = window.__unboot || (() => {});
-  const gate = () => { if (!DEV && !seen) open(); };
+  const gate = () => { window.__openBusy = false; if (!DEV && !seen) open(); };
 
   let opened = false;
   try { opened = sessionStorage.getItem('ns-open-seen') === '1'; } catch (e) {}
 
   if (DEV || opened || !window.__openScreen) { unboot(); return gate(); }
   try { sessionStorage.setItem('ns-open-seen', '1'); } catch (e) {}
+  window.__openBusy = true;                       // 여는 화면이 걷힐 때까지 계정 창이 끼어들지 않게
 
   let went = false;
   /* 여는 화면을 붙인 「뒤에」 무대를 드러낸다 — 순서가 반대면 그 한 프레임에

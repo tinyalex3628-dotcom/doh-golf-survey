@@ -123,7 +123,7 @@ if (/[?&]demo(=|&|$)/.test(location.search)) document.documentElement.classList.
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex,nofollow">
-<title>NEXT SWING · 관리자 콘솔 (베타)</title>
+<title>NEXT SWING · 관리자 콘솔</title>
 <style>
 {fonts}
 {CSS}
@@ -172,7 +172,7 @@ if PREVIEW:
     a, b = 'const SB_URL', 'window.NS = NS;'
     i = html.index(a); j = html.index(b, i) + len(b)
     html = html[:i] + open(os.path.join(HERE, 'preview', 'admin-stub.js'), encoding='utf-8').read() + html[j:]
-    html = html.replace("nav: 'home',  ", "nav: 'road',  ", 1).replace('<title>NEXT SWING · 관리자 콘솔 (베타)</title>', '<title>나의 코스 관리 시안</title>\n<meta name="claude:search" content="골프 코치가 회원별 목표와 기간을 정하고 통과를 승인하는 관리자 화면 시안. 왼쪽은 챙길 회원 목록, 오른쪽은 목표 일곱 칸 편집칸이고, 예시 회원으로 채워져 있다. Golf coach admin console prototype for member goals.">', 1)
+    html = html.replace("nav: 'home',  ", "nav: 'road',  ", 1).replace('<title>NEXT SWING · 관리자 콘솔</title>', '<title>나의 코스 관리 시안</title>\n<meta name="claude:search" content="골프 코치가 회원별 목표와 기간을 정하고 통과를 승인하는 관리자 화면 시안. 왼쪽은 챙길 회원 목록, 오른쪽은 목표 일곱 칸 편집칸이고, 예시 회원으로 채워져 있다. Golf coach admin console prototype for member goals.">', 1)
     html = '<!DOCTYPE html>\n<html lang="ko">\n' + html + '\n</html>'
 open(OUT, 'w', encoding='utf-8').write(html)
 print(f'관리자 콘솔 · {os.path.getsize(OUT)/1024:.0f} KB → {os.path.basename(OUT)}')

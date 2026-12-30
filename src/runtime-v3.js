@@ -519,7 +519,7 @@ const TOOL_GO = { ai: goAI, draw: () => go('08'), cmp: goSwCompare };
 /* 프로와 비교는 견줄 프로 스윙이 있어야 성립한다. 아직 한 편도 안 찍었다.
    빈 화면으로 들여보내느니 문 앞에서 이유를 말하는 게 낫다. */
 const NO_PRO = '비교할 프로 스윙 영상이 아직 없어요';
-const NO_AI  = 'AI 분석은 베타 이후에 열어드릴게요';
+const NO_AI  = 'AI 분석은 준비 중이에요';
 /* AI 설문·자동진단으로 들어가는 문은 여럿이다 (홈 · 허브 · 도구 · 알림함).
    카드마다 막으면 하나를 빠뜨린다 — 한 곳에서 잡는다. */
 function goAI() {
@@ -539,7 +539,7 @@ function laterMark(el, msg, label) {
   const leaves = Array.from(el.querySelectorAll('span'))
     .filter(e => !e.childElementCount && e.textContent.trim());
   const sub = leaves[leaves.length - 1];
-  if (sub) sub.textContent = label || '베타 이후';
+  if (sub) sub.textContent = label || '준비 중';
   el.addEventListener('click', ev => {
     ev.preventDefault(); ev.stopImmediatePropagation();
     toast(msg);
@@ -572,7 +572,7 @@ function wireTools() {
     const msg = TOOL_LATER[t.dataset.swtool];
     if (msg) laterMark(t, msg);
   });
-  if (cmp) laterMark(cmp, '기간 비교 \u2014 베타 이후에 열어드릴게요');
+  if (cmp) laterMark(cmp, '기간 비교는 준비 중이에요');
 }
 
 /* 한 번에 한 칸만 펼친다 — 무엇을 눌러도 화면 높이가 크게 안 변해서 스크롤이 안 생긴다.
@@ -831,7 +831,7 @@ function joinSheet(required) {
       <input class="join-i" data-j-nick placeholder="주말골퍼">
       <label class="join-l">이름 <span>선택 · 프로만 봅니다</span></label>
       <input class="join-i" data-j-real placeholder="적지 않아도 돼요">
-      <p class="join-n">이름은 답변 전달에만 쓰고, 베타가 끝나면 지웁니다.</p>
+      <p class="join-n">이름은 이도형 프로만 봐요. 탈퇴하면 바로 지워요.</p>
     </div>
     <button class="join-btn" type="button" data-j-go>${signedUp ? '로그인' : '만들기'}</button>
     <button class="join-alt" type="button" data-j-flip>${signedUp ? '' :
@@ -1066,7 +1066,7 @@ function applyPlanMarks() {
   // 들어오면 「ELITE 플랜」이라 적혀 있으면 앞뒤가 안 맞는다
   if (BETA.on && S.route === 'fx') {
     const kick = byText('ELITE 플랜 · 월 1회')[0];
-    if (kick) kick.textContent = '베타 이후에 열립니다 · 월 1회';
+    if (kick) kick.textContent = '준비 중 · 월 1회';
   }
 
   // 쿠폰함 — 0장이라고 해놓고 열면 쿠폰이 들어 있으면 안 된다
@@ -1107,11 +1107,11 @@ function applyPlanMarks() {
    알림과 쿠폰은 '나에게 있었던 일'이다. 남의 것을 그대로 두면 예시가 아니라 착각이 된다.
    특히 알림함에는 「8월 1일에 79,000원이 결제돼요」가 들어 있다 —
    결제가 없다고 입구에서 말해놓고 이게 보이면 그 말이 통째로 무너진다. */
-/* 앱 공지 — 처리방침이 바뀌면 시행 7일 전에 앱으로도 알리기로 적어 두었다 (docs/privacy.html 10번).
+/* 앱 공지 — 처리방침이 바뀌면 앱으로도 알리기로 적어 두었다 (docs/privacy.html 10번). 알릴 게 생기면 on 을 켜고 id 를 바꾼다.
    알림함 맨 위에 서고, 열어볼 때까지 홈의 종에 점이 붙는다. until 이 지나면 저절로 사라진다 */
-const NOTICE = { id: 'privacy-1.1', until: '2027-02-06', t: '개인정보 처리방침이 바뀌어요',
-  s: '「나의 코스」에 직접 적는 골프 일정이 수집 항목에 추가돼요. 2027년 1월 6일부터 시행합니다.', url: 'privacy.html' };
-const noticeOn = () => new Date() < new Date(NOTICE.until + 'T00:00:00+09:00');
+const NOTICE = { on: false, id: 'privacy-1.2', until: '2099-01-01', t: '개인정보 처리방침이 바뀌었어요',
+  s: '무엇이 바뀌었는지 여기에 적는다.', url: 'privacy.html' };
+const noticeOn = () => NOTICE.on && new Date() < new Date(NOTICE.until + 'T00:00:00+09:00');
 const noticeNew = () => { try { return noticeOn() && localStorage.getItem('ns-notice') !== NOTICE.id; } catch (e) { return false; } };
 function noticeCard() {
   const body = scrollBody(); if (!noticeOn() || !body) return;
@@ -1233,8 +1233,8 @@ function planTable() {
     if (acc) return;              // 누르면 펼치는 화면이다 — planAccordion 이 맡는다
     tap(c, () => {
       if (BETA.on) return k === BETA.plan
-        ? toast('베타 기간에 열려 있는 모드예요')
-        : toast('베타에서는 Coaching 모드만 열려 있어요');
+        ? toast('지금 열려 있는 모드예요')
+        : toast('지금은 Coaching 모드만 열려 있어요');
       if (k === S.plan) return toast('지금 쓰고 계신 플랜이에요');
       if (k === 'free') return toast('무료는 결제 없이 지금 쓰고 계신 기능이에요');
       S.buy = k; go('22');
@@ -1245,7 +1245,7 @@ function planTable() {
 
   const line = root().querySelector('[data-plan-line]');
   if (line) line.textContent = BETA.on
-    ? '베타 기간에는 Coaching 모드만 열어드리고 있어요.'
+    ? '지금은 Coaching 모드만 열어드리고 있어요.'
     : S.plan === 'free'
       ? '지금은 무료 플랜이에요. 프로가 봐주는 건 Basic부터예요.'
       : '지금은 ' + PLAN[S.plan].name + '을(를) 쓰고 있어요.';
@@ -1254,7 +1254,7 @@ function planTable() {
   if (cta) {
     if (BETA.on) {
       cta.textContent = 'Coaching 모드로 쓰고 계세요';
-      tap(cta, () => toast('베타 기간에는 결제 없이 열어드려요'));
+      tap(cta, () => toast('지금은 결제 없이 열어드려요'));
     } else {
       const up = nx !== S.plan;
       cta.textContent = up
@@ -1603,7 +1603,7 @@ function applyFresh() {
   } else if (S.route === '2f' && !can('fb')) {
     /* 못 받는 기능이라도 「어떻게 오는지」는 봐야 기다릴 마음이 생긴다.
        실제 리포트 한 장을 그대로 열어준다 — 예시라고 위에 적어두고. */
-    emptyBody('정기 피드백은 베타 이후에 열립니다',
+    emptyBody('정기 피드백은 준비 중이에요',
               (swMerged() && monthSwings() ? '이번 달 올린 스윙 ' + monthSwings() + '개가 모였어요<br>' : '') + '한 달치 스윙을 모아 프로가 리포트로 만들어드릴 거예요',
               { label: '어떤 리포트인지 미리 보기 ›', go: () => goResult('r1') });
   }
@@ -1639,7 +1639,7 @@ function applyFresh() {
     bar.setAttribute('style', 'flex:none;display:flex;align-items:center;gap:8px;'
       + 'padding:9px 16px;background:var(--ns-bronze);color:#fff;' + P_FONT
       + 'font-size:11.5px;font-weight:700;letter-spacing:-.01em');
-    bar.textContent = '예시 리포트 · 베타 이후에 이렇게 받게 됩니다';
+    bar.textContent = '예시 리포트 · 이렇게 받게 됩니다';
     /* 상태바 바로 아래에 넣는다. 맨 위에 넣으면 「베타」 표식과 겹친다 —
        표식은 상태바 가운데에 떠 있다. */
     const status = Array.from(root().children).find(e => /9:41/.test(e.textContent));
@@ -2264,7 +2264,7 @@ function wireCommon() {
 const LOCK_MSG = {
   fb: BETA.on
     ? ['정기 피드백 · 준비 중', '한 달치를 모아 프로가 리포트로 만들어요',
-       '정기 피드백은 베타가 끝난 뒤에 열어드릴게요', 'fx']
+       '정기 피드백은 준비 중이에요', 'fx']
     : ['정기 피드백 · Elite 플랜 예시', '한 달치를 모아 프로가 리포트로 만들어요',
        '정기 피드백은 Elite 플랜부터 받을 수 있어요', 'fx'],
   cm: ['프로 답변 · Basic 플랜 예시', '올린 영상에 프로가 한두 마디 남겨줘요',
@@ -4587,7 +4587,7 @@ const WIRE = {
       if (label) label.textContent = '지금 플랜';
       if (pay) pay.innerHTML = '<div style="display:flex;align-items:center;gap:10px;padding:14px 0">'
         + '<span style="flex:1;font-size:12.5px;font-weight:600;color:var(--ns-ink);line-height:1.5">'
-        + (BETA.on ? 'Coaching 모드 · 베타 기간에는 나가는 돈이 없어요'
+        + (BETA.on ? 'Coaching 모드 · 나가는 돈이 없어요'
                    : '무료 플랜 · 나가는 돈이 없어요') + '</span>'
         + '<span data-tm-plans style="flex:none;font-size:11.5px;font-weight:700;'
         + 'color:var(--ns-green)">플랜 보기 ›</span></div>';
@@ -4641,7 +4641,7 @@ const WIRE = {
     });
     const btn = root().querySelector('[data-buy-btn]');
     if (btn) {
-      btn.textContent = BETA.on ? '베타 참여하기' : won(PRICE[k]) + '원 결제하기';
+      btn.textContent = BETA.on ? '시작하기' : won(PRICE[k]) + '원 결제하기';
       // 결제가 진짜로 등급을 바꾼다. 안 바꾸면 결제하고 홈에 와도 잠금이 그대로다
       tap(btn, () => { S.plan = k; S.buy = null; go('24'); });
     } else miss('결제 버튼');
@@ -4733,7 +4733,7 @@ render();
 /* 보관함은 비동기라 첫 그림보다 한 박자 늦게 온다.
    오면 개수를 맞추고 다시 그린다 — 앱을 껐다 켜도 올린 스윙이 그대로 있어야 한다. */
 /* 서버에 붙는다. 실패해도 앱은 그대로 돈다 — 영상은 기기에 남고 나중에 다시 간다. */
-/* 순서가 중요하다 — ① 베타 안내 ② 계정 만들기 ③ 앱.
+/* 순서가 중요하다 — ① 처음 안내 ② 계정 만들기 ③ 앱.
    가입 없이 들어가면 프로 쪽에는 이름 없는 스윙만 쌓인다.
    서버가 죽어 있을 때만 그냥 들여보낸다 — 그때 막으면 아무것도 못 한다. */
 const needJoin = () => window.NS && !NS.down() && !NS.named();
@@ -4748,9 +4748,9 @@ if (window.NS) NS.ready().then(u => {
   if (NS.nick()) { S.nick = NS.nick(); render(); }
   // 안내를 이미 본 세션(새로고침)이라 __afterGate 가 안 불렸으면 여기서
   let seen = false;
-  try { seen = sessionStorage.getItem('ns-beta-seen') === '1'; } catch (e) {}
+  try { seen = localStorage.getItem('ns-beta-seen') === '1'; } catch (e) {}
   const dev = /[?&]dev(=|&|$)/.test(location.search);
-  if ((seen || dev) && needJoin() && !dev) joinSheet(true);
+  if (seen && !dev) (function ask() { if (document.readyState === 'loading' || window.__openBusy) return setTimeout(ask, 150); if (needJoin()) joinSheet(true); })();
   resendAll();
   /* 여는 화면이 이 신호를 기다린다 — 스윙·답변이 와 있어야 카드가 제대로
      갈린다. 실패해도 신호는 준다. 안 주면 여는 화면이 끝까지 기다린다. */

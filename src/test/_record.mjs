@@ -40,8 +40,8 @@ r = await p.evaluate(async () => { const c = document.createElement('canvas').ge
   return [...'또강뜻떠덕량견뾱꿨쨌'].filter(t => w(t, 'Pretendard, monospace') !== w('가', 'Pretendard, monospace')); });
 check('회원 · 프로가 쓸 만한 글자가 다 들어 있다', !r.length, r);
 
-r = await p.evaluate(() => { localStorage.removeItem('ns-notice'); jump('2a'); const a = !!document.querySelector('[data-notice-dot]'); loadAccount('new'); go('nt'); const c = document.querySelector('[data-notice]'), n = document.querySelectorAll('[data-notice]').length; let u = null; window.open = x => { u = x; }; c.click(); jump('2a'); loadAccount('used'); return { a, n, t: /골프 일정/.test(c.innerText), u, b: !!document.querySelector('[data-notice-dot]') }; });
-check('처리방침 공지 — 종에 점, 알림함에 카드, 보면 점이 꺼진다', r.a && r.n === 1 && r.t && r.u === 'privacy.html' && !r.b, r);
+r = await p.evaluate(() => { jump('2a'); const off = !document.querySelector('[data-notice-dot]'); NOTICE.on = true; NOTICE.s = '골프 일정'; localStorage.removeItem('ns-notice'); jump('2a'); const a = !!document.querySelector('[data-notice-dot]'); loadAccount('new'); go('nt'); const c = document.querySelector('[data-notice]'), n = document.querySelectorAll('[data-notice]').length; let u = null; window.open = x => { u = x; }; c.click(); jump('2a'); loadAccount('used'); const b = !!document.querySelector('[data-notice-dot]'); NOTICE.on = false; return { off, a, n, t: /골프 일정/.test(c.innerText), u, b }; });
+check('공지는 꺼 두면 안 보이고, 켜면 — 종에 점, 알림함에 카드, 보면 점이 꺼진다', r.off && r.a && r.n === 1 && r.t && r.u === 'privacy.html' && !r.b, r);
 
 console.log('내 일정');
 await p.evaluate(() => { if (rdOpen) rdShut(); jump('rd'); }); await p.waitForTimeout(200);

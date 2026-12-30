@@ -247,7 +247,7 @@ await pm.waitForTimeout(500);
 const tab = await pm.evaluate(() => ({
   줄: document.querySelectorAll('[data-rv-row]').length,
   글: document.getElementById('stage').innerText.replace(/\s+/g, ' ').slice(0, 70),
-  베타이후남음: /베타 이후에 열립니다/.test(document.getElementById('stage').innerText),
+  베타이후남음: /정기 피드백은 준비 중이에요/.test(document.getElementById('stage').innerText),
 }));
 
 console.log('① 셈       ', JSON.stringify(built));

@@ -182,7 +182,7 @@ html.demo body{background:#EDEAE3}
 .bgate-st-x{color:var(--ns-ink3)}
 .bgate-ul{list-style:none;margin-top:8px}
 .bgate-ul li{position:relative;padding-left:13px;font-family:Pretendard,-apple-system,sans-serif;
-  font-size:12.5px;line-height:1.65;color:var(--ns-ink2);letter-spacing:-.01em}
+  font-size:12.5px;line-height:1.65;color:var(--ns-ink2);letter-spacing:-.01em;word-break:keep-all}
 .bgate-ul li+li{margin-top:5px}
 .bgate-ul li::before{content:'';position:absolute;left:1px;top:9px;width:4px;height:4px;
   border-radius:50%;background:var(--ns-green)}
@@ -560,7 +560,7 @@ html = f"""<script>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow">
 <meta name="theme-color" content="#F3EFE8">
-<title>NEXT SWING (베타)</title>
+<title>NEXT SWING</title>
 <style>
 {fonts}
 {CSS}
@@ -638,9 +638,9 @@ if PREVIEW:
     cut = lambda t, a, b, put: t[:t.index(a)] + put + t[t.index(b, t.index(a)) + len(b):]
     html = cut(html, 'const SB_URL', 'window.NS = NS;', pv('stub.js'))                 # 서버 대신 예시 자료
     html = html.replace("road:   { on: false", "road:   { on: true", 1)
-    html = html.replace(f'<script>\n{opening}\n</script>', '').replace(beta, '')        # 여는 화면·베타 안내는 건너뛴다
+    html = html.replace(f'<script>\n{opening}\n</script>', '').replace(beta, '')        # 여는 화면·처음 안내는 건너뛴다
     html = html.replace('</style>\n<div class="wrap">', pv('panel.css') + '</style>\n<div class="wrap">', 1)
-    html = html.replace('<title>NEXT SWING (베타)</title>', pv('head.html'), 1)
+    html = html.replace('<title>NEXT SWING</title>', pv('head.html'), 1)
     html = '<!DOCTYPE html>\n<html lang="ko">\n<meta charset="utf-8">\n' + html + '\n<script>\n' + pv('three.min.js') + '\n</script>\n<script>\n' + pv('panel.js') + '\n</script>\n</html>'
 open(OUT, 'w', encoding='utf-8').write(html)
 print(f'화면 {len(screens)}개 · {os.path.getsize(OUT)/1024:.0f} KB → {os.path.basename(OUT)}')

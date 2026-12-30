@@ -9,6 +9,8 @@ p.on('pageerror', e => errs.push(String(e)));
 await p.goto(URL + '?dev=1');
 await p.waitForTimeout(600);
 
+const shown = await p.evaluate(() => { jump('2b'); return new Promise(r => setTimeout(() => { const n = document.querySelectorAll('.bmark').length; SHELF.beta.on = true; jump('2a'); r(n); }, 150)); });
+if (shown) { console.log('실패 — 꺼둔 베타 표식이 보인다'); process.exitCode = 1; }
 const ids = await p.evaluate(() =>
   [...document.querySelectorAll('template[data-scr]')].map(t => t.dataset.scr));
 

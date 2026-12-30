@@ -28,6 +28,7 @@ const ST_ORDER = ['back', 'quiet', 'seed', 'live', 'sleep'];
    상태(가로축)와는 서로 안 부딪친다 — 등급은 「무엇을 팔았나」,
    상태는 「지금 쓰고 있나」다. */
 const PLANS = ['베타', '무료', 'Basic', 'Coaching', 'Elite'];
+const plNm = pl => !pl || pl === '베타' ? '회원' : pl;      // 서버에는 처음 이름(베타)으로 적혀 있다 — 보이는 말만 바꾼다
 
 /* 프로가 먼저 말을 걸어야 하는 사람. 여기 오르는 순간이 곧 할 일이다.
    활성·휴면은 안 부른다 — 활성은 잘 돌고 있고, 휴면은 한 줄로 될 일이
@@ -210,7 +211,7 @@ function crmMembers() {
         font-weight:700;color:var(--ns-ink2);background:var(--ns-sand);border:1px solid var(--ns-line);
         border-radius:7px;padding:3px 5px;font-family:inherit;cursor:pointer">
         ${PLANS.map(pl => `<option value="${pl}"${(m.plan || '베타') === pl ? ' selected' : ''}
-          >${pl}</option>`).join('')}
+          >${plNm(pl)}</option>`).join('')}
       </select>
     </span></div>`;
 
@@ -247,7 +248,7 @@ function crmMembers() {
             if (!g.length) return '';
             return `<div style="display:flex;flex-direction:column;gap:8px">
               <div style="display:flex;align-items:baseline;gap:8px;padding:0 3px">
-                <span style="font-size:13.5px;font-weight:700;color:var(--ns-ink)">${pl}</span>
+                <span style="font-size:13.5px;font-weight:700;color:var(--ns-ink)">${plNm(pl)}</span>
                 <span style="font-size:12px;font-weight:700;font-family:var(--font-num);
                   color:var(--ns-ink3)">${g.length}</span></div>
               <div style="background:var(--ns-card);border:1px solid var(--ns-line);
@@ -579,7 +580,7 @@ function crmCSV() {
   const rows = crmRoster().map(m => {
     const r = m.research || {};
     return [
-      m.name, m.real || '', m.plan || '베타', ST[m.state].nm,
+      m.name, m.real || '', plNm(m.plan), ST[m.state].nm,
       m.joinDays == null ? '' : m.joinDays, m.gap == null ? '' : m.gap,
       m.n, m.mon, m.cm, m.wait, m.unseen,
       r.asked_at ? '했음' : m.due ? '때 됐음' : '',
