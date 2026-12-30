@@ -22,6 +22,8 @@ const SHELF = {
   swing:  { on: false, name: '스윙 탭 (연습기록과 합침)', screens: [] },
   /* 한 달치를 모아 보내던 월간 요약. 레슨기록은 프로 답변 하나로 간다. admin = 관리자 메뉴 */
   fb:     { on: false, admin: false, name: '정기 피드백 (월간 요약)', screens: ['2f', 'fx', 'ar', 'r1', 'r2', 'r3', 'r4', 'r5', 'r6', 'r7', 'r8'] },
+  /* 홈 맨 아래 바로가기 칸. 올리기는 홈 맨 위 버튼, 갤러리는 연습기록에 있어서 두 번 있을 이유가 없다 */
+  htile:  { on: false, name: '홈의 스윙 분석 칸',     screens: [] },
   /* 상태바의 「베타」 표식. 시험판이 아니라 레슨 회원이 쓰는 앱이 됐다 (beta-gate.js 는 이제 처음 안내) */
   beta:   { on: false, name: '베타 표식',              screens: [] },
   /* on = 회원 앱의 탭(road.js), admin = 관리자 메뉴(build_admin.py 가 읽는다). 2026-12-30 회원 앱에 열었다 */
@@ -67,6 +69,12 @@ const shelfText = (from, to) => byText(from).forEach(e => { e.textContent = to; 
 
 const SHELF_HIDE = {
   swing() {},                      // record.js 가 그릴 때 합친다
+  htile() {
+    if (S.route !== '2a') return;
+    const t = shelfUp('스윙 분석', styleHas(/calc\(50% - 4px\)/)), row = t && t.parentElement;
+    if (t) t.remove();
+    if (row && !row.childElementCount) row.remove();            // 빈 줄이 아래 여백으로 남지 않게
+  },
   beta() {},                       // beta-gate.js 가 스위치를 보고 안 붙인다
   road() {},                       // 켜져 있을 때만 탭을 넣으니 걷을 것이 없다
   fb() {

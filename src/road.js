@@ -74,7 +74,7 @@ function addRoadTab() {
   tab.setAttribute('data-road-tab', '');
   tab.querySelector('svg').innerHTML = RD_ICON;
   const lab = tab.lastElementChild; lab.textContent = roadName(); lab.style.whiteSpace = 'nowrap';
-  if (on) { tab.style.color = 'var(--ns-green)'; tab.style.background = 'var(--ns-soft)'; tab.style.borderRadius = '10px'; lab.style.fontWeight = '600'; }
+  if (on) { tab.style.color = 'var(--ns-green)'; lab.style.fontWeight = '600'; }
   /* 일정에 프로가 한마디를 남겼다 — 다른 화면에 있어도 보이게 */
   if (!on && dyNew().length) { tab.style.position = 'relative'; tab.insertAdjacentHTML('beforeend', '<i data-road-dot aria-label="새 답변" style="position:absolute;top:5px;left:calc(50% + 8px);width:7px;height:7px;border-radius:50%;background:#d8402a"></i>'); }
   bar.insertBefore(tab, home.nextElementSibling);

@@ -43,6 +43,19 @@ check('회원 · 프로가 쓸 만한 글자가 다 들어 있다', !r.length, r
 r = await p.evaluate(() => { jump('2a'); const off = !document.querySelector('[data-notice-dot]'); NOTICE.on = true; NOTICE.s = '골프 일정'; localStorage.removeItem('ns-notice'); jump('2a'); const a = !!document.querySelector('[data-notice-dot]'); loadAccount('new'); go('nt'); const c = document.querySelector('[data-notice]'), n = document.querySelectorAll('[data-notice]').length; let u = null; window.open = x => { u = x; }; c.click(); jump('2a'); loadAccount('used'); const b = !!document.querySelector('[data-notice-dot]'); NOTICE.on = false; return { off, a, n, t: /골프 일정/.test(c.innerText), u, b }; });
 check('공지는 꺼 두면 안 보이고, 켜면 — 종에 점, 알림함에 카드, 보면 점이 꺼진다', r.off && r.a && r.n === 1 && r.t && r.u === 'privacy.html' && !r.b, r);
 
+console.log('홈 · 연습기록');
+r = await p.evaluate(() => { const rd = window.__COMMENTS.map(c => c.read); window.__COMMENTS.forEach(c => { c.read = c.read || c.at; }); const ac = S.acct; S.acct = 'new'; jump('2a'); const t = document.querySelector('#stage').innerText; S.acct = ac; window.__COMMENTS.forEach((c, i) => { c.read = rd[i]; }); toast('지웠어요', { label: '되돌리기', fn() {} }); const on = getComputedStyle(document.getElementById('toastbox')).pointerEvents;
+  jump('2b'); const b = document.querySelector('[data-pr-up]'), s = document.querySelector('#stage').innerText, h = b.firstElementChild.getBoundingClientRect().height; b.click(); return { t: /최근 답변/.test(t) && /남은 질문/.test(t) && !/스윙 분석|받은 프로 답변/.test(t), on, h, big: /오늘 스윙 올리기/.test(s), to: S.route }; });
+check('홈 문구가 바뀌고 스윙 분석 칸이 없다', r.t, r);
+r.z = await p.evaluate(() => { jump('2i'); const z = s => { const e = document.querySelector(s); return e ? parseFloat(getComputedStyle(e).fontSize) : 0; }; return { n: z('[data-ls-n] b'), tip: z('[data-cm-carry]'), one: (document.querySelector('#stage').innerText.match(/남은 질문|회 남음/g) || []).length }; }); await p.evaluate(() => jump('2c'));
+check('레슨기록은 남은 횟수가 제일 크고 규칙이 제일 작다 · 횟수는 한 번만', r.z.n >= 30 && r.z.tip < 12 && r.z.one === 1, r.z);
+ check('올리기는 제목 옆 작은 버튼 하나', r.h < 34 && !r.big && r.to === '2c', r);
+await p.waitForTimeout(4500); check('사라진 안내창이 그 아래를 막지 않는다', r.on === 'auto' && await p.evaluate(() => getComputedStyle(document.getElementById('toastbox')).pointerEvents === 'none'));
+
+r = await p.evaluate(() => { jump('2a'); const home = getComputedStyle([...document.querySelectorAll('#stage span')].find(e => /470px/.test(e.getAttribute('style')))).backgroundImage;
+  return ['2b', '2i', '2e'].filter(id => { jump(id); const s = document.querySelector('[data-sky]'); return !s || getComputedStyle(s).backgroundImage !== home || !document.querySelector('[data-glass]') || getComputedStyle(scrollBody()).backgroundColor !== 'rgba(0, 0, 0, 0)'; }); });
+check('연습기록 · 레슨기록 · 마이가 홈과 같은 바탕이다', !r.length, r);
+
 console.log('내 일정');
 await p.evaluate(() => { if (rdOpen) rdShut(); jump('rd'); }); await p.waitForTimeout(200);
 await p.click('[data-rd-day]'); await p.waitForTimeout(350);

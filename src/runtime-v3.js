@@ -764,7 +764,7 @@ function applyMyFacts() {
   const cmRows = root().querySelectorAll('[data-cmrow]');
   if (cmRows.length && got.length) {
     const holder = cmRows[0].parentElement;
-    holder.innerHTML = got.map(cmCard).join('');
+    holder.innerHTML = '<div style="display:flex;align-items:baseline;justify-content:space-between;padding:0 2px 11px;' + P_FONT + '"><b style="font-size:17px;font-weight:700;letter-spacing:-.03em;color:var(--ns-ink)">최근 답변</b><span style="font-size:12px;color:var(--ns-ink3)">' + got.length + '개</span></div>' + got.map(cmCard).join('');
     holder.querySelectorAll('[data-cm-open]').forEach(r =>
       tap(r, () => goCm(r.getAttribute('data-cm-open'))));
   }
@@ -1334,7 +1334,7 @@ let HERO_KIND = null;
    전에는 ①과 ④뿐이라, 몇 개를 올리든 홈이 계속 「스윙 올리기」 카드였다.
 
    머리말 · 제목 · 버튼이 전부다. 프로 카드(이도형 프로 · KPGA)와 남은
-   횟수를 되뇌는 설명 줄은 걷어냈다 — 바로 아래 「이번 주 남은 답변 횟수
+   횟수를 되뇌는 설명 줄은 걷어냈다 — 바로 아래 「이번 주 남은 질문
    N회」와 「최근 프로 답변」이 같은 말을 이미 하고 있어서, 첫 화면이
    같은 사실을 세 번 말하고 있었다.
    본문은 남이 대신 못 하는 말이 있을 때만 쓴다 — 프로가 쓴 글(②)과
@@ -1388,7 +1388,7 @@ function homeHero() {
      개수는 밑의 기록 줄이 이미 센다. 제목은 다음 걸음을 말한다. */
   if (upToday && left && !cmToday()) {
     return {
-      html: heroHTML('오늘', '오늘 스윙,<br>프로에게 보여줄까요?',
+      html: heroHTML('오늘', '올린 스윙,<br>프로에게 질문해볼까요?',
         '', '프로에게 질문하기'),
       go: askPro,
       kind: 'today',
@@ -1418,8 +1418,9 @@ function homeHero() {
   const gap = last ? Math.floor((today - new Date(last.at).setHours(0, 0, 0, 0)) / 864e5) : 0;
   return {
     html: heroHTML(gap > 0 ? '마지막 스윙 · ' + gap + '일 전' : '스윙 ' + v + '개',
-      '오늘도 스윙<br>올려볼까요?',
-      '', '오늘 스윙 올리기'),
+      /* 올리고 → 묻는다. 물을 수 없는 주에는 질문하라고 부르지 않는다 */
+      left ? '스윙 올리고<br>프로에게 질문하세요' : '오늘도 스윙<br>올려볼까요?',
+      '', '스윙 올리기'),
     go: () => go('2c'),
     kind: 'idle',
   };
@@ -1516,7 +1517,7 @@ function applyFresh() {
     const nu = all.filter(c => !c.read).length;
     const cnt = cmHead.nextElementSibling;
     if (all.length) {
-      cmHead.textContent = nu ? '새 프로 답변' : '받은 프로 답변';
+      cmHead.textContent = nu ? '새 프로 답변' : '최근 답변';
       if (cnt) cnt.textContent = nu ? nu + '개 안 읽음' : all.length + '회';
     } else { cmHead.textContent = '프로 답변'; if (cnt) cnt.remove(); }
   }
@@ -1940,12 +1941,14 @@ function toast(msg, act) {
     const b = document.createElement('button');
     b.className = 'toast-act';
     b.textContent = act.label;
-    b.onclick = () => { box.classList.remove('show'); clearTimeout(toastTimer); act.fn(); };
+    b.onclick = () => { hide(); clearTimeout(toastTimer); act.fn(); };
     box.appendChild(b);
   }
+  /* 사라진 뒤에는 눌리지도 않아야 한다 — 투명하게 남아 그 아래 버튼을 막고 있었다 */
+  const hide = () => { box.classList.remove('show'); box.style.pointerEvents = 'none'; };
   box.classList.add('show');
   clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => box.classList.remove('show'), act ? 4200 : 1900);
+  toastTimer = setTimeout(hide, act ? 4200 : 1900);
 }
 
 /* 되돌릴 수 없는 일 앞에 한 번 세운다.
@@ -2202,6 +2205,7 @@ function render() {
   layer('내 사실', applyMyFacts);
   layer('잠금', applyLock);
   layer('보관함', applyShelf);      // 꺼둔 기능의 입구를 걷는다 (shelf.js)
+  layer('바탕', applyGlass);        // 연습기록 · 레슨기록 · 마이도 홈과 같은 바탕 (record.js)
   layer('터치 영역', applyHits);
   layer('범례', renderLegend);
   layer('갤러리 자리', galleryScroll);
@@ -2815,25 +2819,14 @@ function cmHome(c) {
     + '</div>';
 }
 
-/* 목록 한 줄 — 안 읽은 것은 테두리가 초록이고 NEW 가 붙는다 */
+/* 목록 한 줄 — 날짜는 작게, 프로의 말은 크게. 오른쪽에 그 스윙 한 장. 안 읽은 것은 초록 테두리 */
 function cmCard(c) {
-  const n = (c.photos || []).length;
-  return '<div data-cm-open="' + c.id + '" style="background:var(--ns-card);border:1px solid '
-    + (c.read ? 'var(--ns-line)' : 'var(--ns-green)') + ';border-radius:13px;padding:12px 13px;'
-    + 'display:flex;flex-direction:column;gap:6px;margin-bottom:8px">'
-    + '<span style="display:flex;align-items:center;gap:6px">'
-    + '<span style="' + P_FONT + 'font-size:12px;font-weight:600;color:var(--ns-ink)">'
-    + cmWhen(c.at) + ' · ' + safe(c.view) + '</span>'
-    + (c.read ? '' : '<span style="' + P_FONT + 'font-size:9px;font-weight:700;letter-spacing:.06em;'
-        + 'color:var(--ns-green);background:rgba(33,64,47,.12);border-radius:4px;padding:2px 5px">'
-        + 'NEW</span>')
-    + '<span style="flex:1"></span>'
-    + (n ? '<span style="' + P_FONT + 'font-size:10px;font-weight:600;color:var(--ns-ink3)">사진 '
-        + n + '</span>' : '')
-    + '</span>'
-    + '<span style="' + P_FONT + 'font-size:12px;line-height:1.65;color:var(--ns-ink2);'
-    + 'display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden">'
-    + safe(c.body) + '</span></div>';
+  const n = (c.photos || []).length, sw = (window.__SWINGS || []).find(r => r.remoteId === c.swingId), pic = sw && sw.poster, s = 'font-size:12px;font-weight:600;color:var(--ns-';
+  return '<div data-cm-open="' + c.id + '" style="display:flex;gap:13px;margin-bottom:9px;padding:14px 15px;border:1px solid var(--ns-' + (c.read ? 'line' : 'green') + ');border-radius:15px;background:var(--ns-card);' + P_FONT + '">'
+    + '<div style="flex:1;min-width:0"><div style="display:flex;align-items:center;gap:7px;margin-bottom:6px"><span style="' + s + 'green);font-weight:700">' + cmWhen(c.at) + '</span><span style="' + s + 'ink3);font-weight:500">' + safe(c.view) + (n ? ' · 사진 ' + n : '') + '</span>'
+    + (c.read ? '' : '<span style="padding:2px 7px;border-radius:7px;background:var(--ns-green);font-size:11px;font-weight:700;color:#fff">새 답변</span>') + '</div>'
+    + '<div style="font-size:15px;line-height:1.6;letter-spacing:-.01em;color:var(--ns-ink);word-break:keep-all;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden">' + safe(c.body || '사진으로 답했어요') + '</div></div>'
+    + (pic ? '<img src="' + pic + '" alt="" style="flex:none;align-self:center;width:46px;height:62px;border-radius:9px;object-fit:cover">' : '') + '</div>';
 }
 
 /* 답변을 연다 — 시트(팝업) 대신 상세 화면(pc1)으로 바로 간다.
@@ -3360,7 +3353,7 @@ const WIRE = {
     });
     // 히어로 CTA — 온 리포트가 있으면 그걸 열고, 없으면 등급에 맞는 곳으로
     onBtn('피드백 확인하기', () => (can('fb') && S.unread) ? goResult('r1') : feedbackCTA());
-    onCardOf('이번 주 남은 답변 횟수', () => go('2i'));
+    onCardOf('이번 주 남은 질문', () => go('2i'));
     // 한 줄 통계(연습 · 영상 · 연속)는 홈에서 걷어냈다 — applyFresh 가 지운다.
     // 도착 줄을 눌러도 리포트가 열린다
     onText('오늘 도착 · 정기 피드백 No.06', () => goResult('r1'));

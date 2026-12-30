@@ -8,7 +8,7 @@ import http from 'node:http';
 import fs from 'node:fs';
 import path from 'node:path';
 
-const OFF = ['dict', 'ai', 'pro', 'then', 'noti', 'coupon', 'plan', 'fb'];
+const OFF = ['dict', 'ai', 'pro', 'then', 'noti', 'coupon', 'plan', 'fb', 'htile'];
 const HERE = path.dirname(new URL(import.meta.url).pathname);
 const RAW = fs.readFileSync(path.join(HERE, '..', 'nextswing-v3.html'), 'utf8');
 const A = RAW.indexOf('const SB_URL');
