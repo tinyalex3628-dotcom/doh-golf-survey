@@ -6600,8 +6600,9 @@ function makeRoad(host) {
   armL.rotation.z = -.14; armR.rotation.z = .14;
   const head = new THREE.Group(); head.position.y = 2.33; body.add(head);
   head.add(mesh(new THREE.SphereGeometry(.34, 20, 16), skin), mesh(new THREE.SphereGeometry(.37, 20, 12, 0, 7, 0, 1.5), white, 0, .05, 0), mesh(new THREE.BoxGeometry(.5, .05, .34), white, 0, .08, -.42), mesh(new THREE.CylinderGeometry(.375, .375, .07, 20), bagm, 0, .07, 0));
+  /* 가방 · 금테 · 입구는 윗면 높이가 서로 달라야 한다 — 같으면 두 색이 번갈아 비쳐 회오리처럼 보인다 */
   const bag = new THREE.Group(); bag.position.set(.05, 1.42, .52); bag.rotation.set(.1, 0, -.42); body.add(bag);
-  bag.add(mesh(new THREE.CylinderGeometry(.27, .22, 1.25, 14), bagm), mesh(new THREE.CylinderGeometry(.285, .285, .13, 14), mat(0xd9b36a, { flatShading: false }), 0, .56, 0), mesh(new THREE.BoxGeometry(.3, .42, .12), mat(0x2f5642), 0, -.12, .23));
+  bag.add(mesh(new THREE.CylinderGeometry(.27, .22, 1.25, 14), bagm), mesh(new THREE.CylinderGeometry(.285, .285, .13, 14), mat(0xd9b36a, { flatShading: false }), 0, .58, 0), mesh(new THREE.CylinderGeometry(.235, .235, .04, 14), mat(0x1d2a24), 0, .65, 0, false), mesh(new THREE.BoxGeometry(.3, .42, .12), mat(0x2f5642), 0, -.12, .23));
   [[-.1, .05, .5, 0xe9edf0], [.1, .02, .62, 0xe9edf0], [0, -.1, .42, 0xe9edf0], [.02, .13, .78, 0x1d2a24]].forEach(([x, z, l, c], i) => { bag.add(mesh(new THREE.CylinderGeometry(.018, .018, l, 6), mat(0xc9d2d6), x, .62 + l / 2, z)); bag.add(mesh(i === 3 ? new THREE.SphereGeometry(.13, 10, 8) : new THREE.BoxGeometry(.17, .1, .06), mat(c), x + .04, .64 + l, z)); });
   man.scale.setScalar(1.12);
 
