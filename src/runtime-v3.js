@@ -1107,6 +1107,27 @@ function applyPlanMarks() {
    알림과 쿠폰은 '나에게 있었던 일'이다. 남의 것을 그대로 두면 예시가 아니라 착각이 된다.
    특히 알림함에는 「8월 1일에 79,000원이 결제돼요」가 들어 있다 —
    결제가 없다고 입구에서 말해놓고 이게 보이면 그 말이 통째로 무너진다. */
+/* 앱 공지 — 처리방침이 바뀌면 시행 7일 전에 앱으로도 알리기로 적어 두었다 (docs/privacy.html 10번).
+   알림함 맨 위에 서고, 열어볼 때까지 홈의 종에 점이 붙는다. until 이 지나면 저절로 사라진다 */
+const NOTICE = { id: 'privacy-1.1', until: '2027-02-06', t: '개인정보 처리방침이 바뀌어요',
+  s: '「나의 코스」에 직접 적는 골프 일정이 수집 항목에 추가돼요. 2027년 1월 6일부터 시행합니다.', url: 'privacy.html' };
+const noticeOn = () => new Date() < new Date(NOTICE.until + 'T00:00:00+09:00');
+const noticeNew = () => { try { return noticeOn() && localStorage.getItem('ns-notice') !== NOTICE.id; } catch (e) { return false; } };
+function noticeCard() {
+  const body = scrollBody(); if (!noticeOn() || !body) return;
+  const c = document.createElement('button'); c.type = 'button'; c.setAttribute('data-notice', '');
+  c.setAttribute('style', 'flex:none;display:flex;flex-direction:column;gap:4px;width:100%;margin:4px 0 12px;padding:14px 16px;text-align:left;border:1px solid var(--ns-line);border-radius:13px;background:var(--ns-card);font-family:var(--font-base)');
+  c.innerHTML = '<span style="font-size:11px;font-weight:600;color:var(--ns-ink3)">공지</span><b style="font-size:14px;font-weight:700;letter-spacing:-.02em;color:var(--ns-ink)">' + NOTICE.t + '</b>'
+    + '<span style="font-size:12.5px;line-height:1.6;color:var(--ns-ink2)">' + NOTICE.s + '</span><span style="font-size:12.5px;font-weight:600;color:var(--ns-green);padding-top:2px">자세히 보기 ›</span>';
+  body.prepend(c); tap(c, () => window.open(NOTICE.url, '_blank'));
+  try { localStorage.setItem('ns-notice', NOTICE.id); } catch (e) {}
+}
+function noticeDot(bell) {
+  if (!noticeNew()) return;
+  const i = document.createElement('i'); i.setAttribute('data-notice-dot', ''); bell.style.position = 'relative';
+  i.setAttribute('style', 'position:absolute;right:calc(50% - 10px);top:calc(50% - 11px);width:7px;height:7px;border-radius:50%;background:var(--ns-danger)'); bell.append(i);
+}
+
 function emptyBody(title, sub, act) {
   const body = Array.from(root().querySelectorAll('div')).find(e => {
     const st = e.getAttribute('style') || '';
@@ -1631,7 +1652,7 @@ function applyFresh() {
 
   // 알림함 — 방금 가입한 사람 앞으로 온 알림이 있을 수 없다
   if (S.route === 'nt') {
-    emptyBody('아직 온 알림이 없어요', '프로 답변이나 분석이 끝나면 여기로 알려드릴게요');
+    emptyBody('아직 온 알림이 없어요', '프로 답변이나 분석이 끝나면 여기로 알려드릴게요'); noticeCard();
     const readall = root().querySelector('[data-nt-readall]');
     if (readall) readall.style.display = 'none';
   }
@@ -3351,7 +3372,7 @@ const WIRE = {
       '용어 찾아보기':      () => go('16'),
       '혜택 · 결제':        () => go('17'),
     });
-    root().querySelectorAll('[data-bell]').forEach(b => tap(b, () => go('nt')));
+    root().querySelectorAll('[data-bell]').forEach(b => { noticeDot(b); tap(b, () => go('nt')); });
 
     /* 도착 줄 = 인앱 알림. '안 읽은 도착 알림'이 있을 때만 뜬다. */
     const strip = root().querySelector('[data-strip]');
@@ -4020,6 +4041,7 @@ const WIRE = {
   ge() { galleryInto(scrollBody()); },   // 갤러리 · 아직 비어 있음
 
   'nt'() {
+    noticeCard();
     const DEST = { cm: 'pc1', reply: 'pc1', fb: () => goResult('r1'), ai: goAI,
                    streak: '2c', remind: '2c', pay: '18' };
     root().querySelectorAll('[data-nt-row]').forEach(r => tap(r, () => {
