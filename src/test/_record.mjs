@@ -26,8 +26,8 @@ check('정기 피드백은 못 들어간다 · 켜면 돌아온다', r.a === '2i
 
 console.log('답변 화면');
 r = await p.evaluate(async () => { jump('rd'); rdOpenSheet('ans'); const f = s => { const e = document.querySelector(s), c = getComputedStyle(e); return [c.fontFamily.split(',')[0], c.fontSize, c.lineHeight, c.color].join(); };
-  const a = [f('.rd-sheet .rd-a p'), f('.rd-sheet .rd-sh b'), f('.rd-sheet .rd-by>i')]; document.querySelector('.rd-sheet [data-rd-cm]').click(); await new Promise(r => setTimeout(r, 200));
-  const b = [f('.rd-page .rd-a p'), f('.rd-page .rd-sh b'), f('.rd-page .rd-by>i')], serif = [...document.querySelectorAll('.rd-page *')].filter(e => /Hahmlet/.test(getComputedStyle(e).fontFamily)).length;
+  const a = [f('.rd-sheet .rd-a p'), f('.rd-sheet .rd-sh b')]; document.querySelector('.rd-sheet [data-rd-cm]').click(); await new Promise(r => setTimeout(r, 200));
+  const b = [f('.rd-page .rd-a p'), f('.rd-page .rd-sh b')], serif = [...document.querySelectorAll('.rd-page *')].filter(e => /Hahmlet/.test(getComputedStyle(e).fontFamily)).length;
   const o = { at: S.route, same: a.join() === b.join(), a, serif, vid: !!document.querySelector('[data-pc-video] video') }; document.querySelector('[data-pc-back]').click(); o.back = S.route; return o; });
 check('나의 코스 창과 글씨 · 크기가 같고, 뒤로 가면 코스다', r.at === 'pc1' && r.same && !r.serif && r.vid && r.back === 'rd', r);
 
@@ -66,6 +66,20 @@ r = await p.evaluate(() => { rdWorld.step(1 / 30); const pro = document.querySel
 check('한마디가 오면 프로 이름표와 탭이 알려준다', /새 답변/.test(r.pro) && r.ok && r.dot, r);
 r = await p.evaluate(() => { jump('rd'); rdOpenSheet('ans'); const t = document.querySelector('.rd-sheet').innerText; rdShut(); jump('2b'); return { t: /거리보다 방향만 보세요/.test(t) && /스크린/.test(t), dot: !!document.querySelector('[data-road-dot]') }; });
 check('프로를 누르면 읽히고 점이 꺼진다', r.t && !r.dot, r);
+
+/* 수정 — 새것이 저장된 뒤에만 옛것이 빠지고, 프로에게는 새 일정으로 다시 간다 */
+const days = () => p.evaluate(() => window.__pvDays.map(d => [d.id, d.day, d.kind, d.memo, d.seen_at].join('|')));
+await p.evaluate(() => { jump('rd'); rdOpenSheet('day'); }); const d0 = await days();
+await p.click('[data-dy-edit=far]');
+r = await p.evaluate(() => ({ k: document.querySelector('[data-dy-kind][aria-pressed=true]').dataset.dyKind, d: document.querySelector('[data-dy-date]').value === dyIso(rdToday() + 30), go: document.querySelector('[data-dy-add]').textContent, on: /수정 중/.test(document.querySelector('[data-dy-list]').textContent) }));
+check('수정을 누르면 적어둔 내용이 칸에 채워진다', r.k === '대회' && r.d && r.go === '수정 완료' && r.on, r);
+await p.click('[data-dy-x]'); check('취소하면 그대로다', (await days()).join() === d0.join() && (await p.textContent('[data-dy-add]')) === '추가하기');
+await p.click('[data-dy-edit=far]'); await p.click('[data-dy-add]'); await p.waitForTimeout(150); check('안 바꾸고 누르면 프로에게 다시 안 알린다', (await days()).join() === d0.join());
+await p.click('[data-dy-edit=far]'); await p.fill('[data-dy-memo]', '남서울'); await p.evaluate(() => { window.__add = NS.addDay; NS.addDay = () => Promise.reject(new Error('net')); }); await p.click('[data-dy-add]'); await p.waitForTimeout(150);
+check('저장이 안 되면 예전 일정이 그대로 남는다', (await days()).join() === d0.join() && (await p.inputValue('[data-dy-memo]')) === '남서울' && /바꾸지 못했어요/.test(await p.textContent('body')));
+await p.evaluate(() => { NS.addDay = window.__add; }); await p.fill('[data-dy-date]', await p.evaluate(() => dyIso(rdToday() + 20))); await p.click('[data-dy-add]'); await p.waitForTimeout(400);
+r = await p.evaluate(() => loadDays().then(() => { const l = window.__DAYS.filter(d => d.kind === '대회'), s = window.__pvDays.filter(d => d.kind === '대회'); return { n: l.length, s: s.length, on: l[0].day === dyIso(rdToday() + 20), memo: l[0].memo, seen: s[0].seen_at, shut: !document.querySelector('.rd-sheet') }; }));
+check('수정하면 하나만 남고 새 일정으로 다시 간다', r.n === 1 && r.s === 1 && r.on && r.memo === '남서울' && !r.seen && r.shut, r);
 
 await p.evaluate(() => { jump('rd'); rdOpenSheet('day'); }); await p.click('[data-dy-del="' + id + '"]');
 check('지우면 바로 빠진다', await p.evaluate(id => !window.__DAYS.some(d => d.id === id), id));

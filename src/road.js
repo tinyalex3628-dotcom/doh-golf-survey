@@ -121,7 +121,10 @@ const RD_CSS = `
 .rd-a{padding:18px 0;border-bottom:1px solid var(--ns-line)}.rd-a:last-of-type{border:0}
 .rd-by{display:flex;align-items:center;gap:9px;margin-bottom:8px;font-size:13px;font-weight:700}.rd-by small{padding:2px 7px;border-radius:7px;background:var(--ns-sand);font-size:12px;font-weight:600;color:var(--ns-ink2)}.rd-by time{margin-left:auto;font-size:12px;font-weight:500;color:var(--ns-ink3)}
 .rd-a>p{font-size:15px;line-height:1.7;white-space:pre-wrap;overflow-wrap:anywhere;margin-bottom:8px}
-.rd-body button.rd-v{margin-top:8px;border:1px solid var(--ns-line);border-radius:12px;background:none;min-height:44px;padding:0 14px;font:600 13px var(--font-num);color:var(--ns-ink);cursor:pointer}
+.rd-now{display:flex;align-items:center;gap:9px;width:100%;box-sizing:border-box;min-height:44px;border:0;border-radius:12px;padding:0 13px;background:var(--ns-soft);font:500 14.5px var(--font-num);color:var(--ns-ink);text-align:left}
+button.rd-now{cursor:pointer}.rd-now span{flex:none;font-size:12px;font-weight:600;color:var(--ns-green)}.rd-now b{flex:1;min-width:0;font-weight:700;letter-spacing:-.02em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.rd-now i{font-style:normal;color:var(--ns-green)}
+.rd-a.sm{padding:10px 0 11px}.rd-a.sm .rd-by{margin:0;min-height:32px}.rd-a.sm time{margin:0;order:-1}.rd-a.sm p{margin:0}.rd-a.sm .cmn-shots{margin-top:8px}
+.rd-body button.rd-v{margin:0 0 0 auto;border:0;background:none;min-height:36px;padding:0;font:600 12.5px var(--font-num);color:var(--ns-green);cursor:pointer}
 .rd-sh{flex:none;display:flex;align-items:center;gap:2px;padding:8px 18px 6px 8px;border-bottom:1px solid var(--ns-line)}.rd-sh b{font-size:17px;font-weight:800;letter-spacing:-.03em}
 .rd-sh button{font:inherit;border:0;background:none;min-width:44px;min-height:44px;display:grid;place-items:center;padding:0;color:var(--ns-ink);cursor:pointer}.rd-sh svg{width:22px;height:22px}
 .rd-g{position:relative;display:flex;gap:12px;padding-bottom:16px}
@@ -142,7 +145,6 @@ const RD_CSS = `
 .rd-foot button{min-height:50px;border-radius:13px;border:1px solid var(--ns-line);background:var(--ns-card);font:700 14px/1.3 var(--font-num);color:var(--ns-ink);cursor:pointer}
 .rd-foot button.go{background:var(--ns-green);border-color:var(--ns-green);color:#fff}.rd-foot button.go small{color:#cfe0d5}.rd-foot button.wait{background:var(--ns-sand);border-color:var(--ns-sand);color:var(--ns-ink2)}
 .rd-foot small{display:block;font-size:11px;font-weight:500;color:var(--ns-ink3)}
-.rd-aim button{margin-top:10px;border:0;background:none;padding:0;min-height:32px;font:700 13px var(--font-num);color:var(--ns-green);cursor:pointer}
 .rd-g.no b{font-weight:500;color:var(--ns-ink3)}
 .rd-none{position:absolute;inset:34% 24px auto;text-align:center;font-family:var(--font-num);font-size:14px;font-weight:600;color:var(--ns-ink)}
 @media(prefers-reduced-motion:reduce){.rd-sheet.in,.rd-sheet.in>div{animation:none}.rd-night.on{animation:none}.rd-pop.on{animation-timing-function:linear}}`;
@@ -252,14 +254,12 @@ function rdSheet(slide) {
   root().style.position = 'relative'; root().appendChild(box);
   body.scrollTop = rdTop; body.addEventListener('scroll', () => { rdTop = body.scrollTop; });
 }
-/* 답변 — 지금 할 연습이 맨 위, 그 아래 프로가 한 말을 새것부터 전부 */
+/* 답변 — 프로가 한 말이 주인공이다. 지금 할 연습은 한 줄로만 두고(누르면 목표 전체), 말은 새것부터 촘촘히 쌓는다 */
 function rdAnsHtml(x, told) {
-  const m = rdData(), done = m.cur >= m.goals.length, no = !done && rdBlank(m, m.cur), g = m.goals[m.cur];
-  return '<div class="rd-aim"><span>지금 할 연습</span><b>' + (done ? '도착했어요' : no ? RD_NONE : x(g.t)) + '</b>' + (!done && !no && g.memo ? '<p>' + x(g.memo) + '</p>' : '')
-    + (done || no ? '' : '<div class="rd-go">' + Array.from({ length: RD_P + 1 }, (_, i) => '<i' + (i < rdStep(m) ? ' class="on"' : '') + '></i>').join('') + '</div>')
-    + '<p data-rd-l>' + rdLine(m) + '</p>' + (m.empty ? '' : '<button type="button" data-rd-all>목표 전체 보기 ›</button>') + '</div>'
-    + (told.map((a, i) => '<div class="rd-a" data-rd-i="' + i + '"><div class="rd-by"><i>이</i>이도형 프로' + (a.d ? '<small>' + rdMd(dyNum(a.d.day)) + ' ' + x(a.d.kind) + '</small>' : '') + '<time>' + rdAgo(a.on) + '</time></div><p>' + x(a.t) + '</p>'
-      + (a.c && a.c.photos.length ? shotStrip(a.c.photos, true) : '') + (a.c ? '<button type="button" class="rd-v" data-rd-cm="' + x(a.c.id) + '">내 스윙이랑 같이 보기</button>' : '') + '</div>').join('')
+  const m = rdData(), done = m.cur >= m.goals.length, no = !done && rdBlank(m, m.cur), g = m.goals[m.cur], tag = m.empty ? 'div' : 'button';
+  return '<' + tag + (m.empty ? '' : ' type="button" data-rd-all') + ' class="rd-now"><span>지금 할 연습</span><b>' + (done ? '도착했어요' : no ? RD_NONE : x(g.t)) + '</b>' + (m.empty ? '' : '<i>›</i>') + '</' + tag + '>'
+    + (told.map((a, i) => '<div class="rd-a sm" data-rd-i="' + i + '"><div class="rd-by"><time>' + rdAgo(a.on) + '</time>' + (a.d ? '<small>' + rdMd(dyNum(a.d.day)) + ' ' + x(a.d.kind) + '</small>' : '')
+      + (a.c ? '<button type="button" class="rd-v" data-rd-cm="' + x(a.c.id) + '">내 스윙이랑 같이 보기 ›</button>' : '') + '</div><p>' + x(a.t) + '</p>' + (a.c && a.c.photos.length ? shotStrip(a.c.photos, true) : '') + '</div>').join('')
       || '<div class="rd-a"><p>아직 받은 답변이 없어요.</p></div>');
 }
 /* 목표 전체 — 정해둔 칸은 전부 보여준다 */

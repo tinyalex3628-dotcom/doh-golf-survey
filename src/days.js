@@ -36,12 +36,14 @@ function loadDays() {
 let dyDraft = null, dyBusy = false;
 const dyFresh = () => ({ kind: '라운딩', on: rdToday() + 1, memo: '' });
 const dyEsc = t => String(t == null ? '' : t).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
+/* 고치기 — 위의 칸에 그대로 채워 준다. 프로가 본 표시와 한마디는 옛 내용에 단 것이라, 고치면 새 일정으로 다시 알린다 */
+const dyEdit = id => { const d = window.__DAYS.find(q => q.id === id); dyDraft = d ? { id, kind: RD_KIND[d.kind] ? d.kind : '기타', on: dyNum(d.day), memo: d.memo || '' } : null; rdTop = 0; rdSheet(); };
 function dayList() {
   const up = window.__DAYS.filter(d => dyNum(d.day) >= rdToday()).sort((a, b) => a.day < b.day ? -1 : 1);
   return up.length ? '<h4>다가오는 내 일정</h4>' + up.map(d => { const n = dyNum(d.day);
     return '<div class="dy-i" style="--fc:' + (RD_KIND[d.kind] || RD_KIND.기타) + '"><b>' + dyD(n) + '</b><div><strong>' + dyEsc(d.kind) + '</strong><span>' + dyKor(n) + (d.memo ? ' · ' + dyEsc(d.memo) : '') + '</span>'
       + (d.reply ? '<q><em>이도형 프로</em>' + dyEsc(d.reply) + '</q>' : '<span class="' + (d.seen_at ? 'ok' : '') + '">' + (d.seen_at ? '✓ 이도형 프로가 확인했어요' : '이도형 프로에게 보냈어요') + '</span>')
-      + '</div><button type="button" data-dy-del="' + dyEsc(d.id) + '" aria-label="' + dyEsc(d.kind) + ' 일정 지우기">지우기</button></div>'; }).join('') : '';
+      + '</div>' + (dyDraft && dyDraft.id === d.id ? '<em class="dy-on">수정 중</em>' : '<div class="dy-b"><button type="button" data-dy-edit="' + dyEsc(d.id) + '" aria-label="' + dyEsc(d.kind) + ' 일정 수정">수정</button><button type="button" data-dy-del="' + dyEsc(d.id) + '" aria-label="' + dyEsc(d.kind) + ' 일정 지우기">지우기</button></div>') + '</div>'; }).join('') : '';
 }
 function dayHtml() {
   const f = dyDraft = dyDraft || dyFresh(), t = rdToday(), wd = new Date(t * 864e5).getUTCDay(), quick = [['오늘', t], ['내일', t + 1]];
@@ -50,7 +52,7 @@ function dayHtml() {
     + '<div class="dy-d">' + quick.map(([n, k]) => '<button type="button" data-dy-on="' + k + '" aria-pressed="' + (k === f.on) + '">' + n + '</button>').join('')
     + '<input type="date" data-dy-date aria-label="날짜" min="' + dyIso(t) + '" value="' + dyIso(f.on) + '"></div>'
     + '<input class="dy-m" data-dy-memo maxlength="40" aria-label="덧붙일 말" placeholder="어디서, 누구와? (안 적어도 돼요)" value="' + dyEsc(f.memo) + '">'
-    + '<button type="button" class="dy-go" data-dy-add>추가하기</button><p class="dy-p">추가하면 이도형 프로도 함께 봐요</p><div data-dy-list>' + dayList() + '</div>';
+    + '<button type="button" class="dy-go" data-dy-add>' + (f.id ? '수정 완료' : '추가하기') + '</button>' + (f.id ? '<button type="button" class="dy-x" data-dy-x>수정 취소</button>' : '') + '<p class="dy-p">' + (f.id ? '바뀐 일정을 이도형 프로에게 다시 알려요' : '추가하면 이도형 프로도 함께 봐요') + '</p><div data-dy-list>' + dayList() + '</div>';
 }
 /* 창이 열려 있을 때 소식이 오면 목록만 바꾼다 — 쓰던 칸은 안 건드린다 */
 const dayPatch = () => { const e = root().querySelector('[data-dy-list]'); if (e) e.innerHTML = dayList(); return !!e; };
@@ -65,6 +67,8 @@ function dayClick(t) {
     const put = () => { dyGone.delete(d.id); if (!window.__DAYS.includes(d)) window.__DAYS = window.__DAYS.concat(d); roadSync(true); };
     const kill = setTimeout(() => NS.delDay(d.id).catch(() => { put(); toast('지우지 못했어요 · 연결을 확인해주세요'); }), 4200);
     toast('일정을 지웠어요', { label: '되돌리기', fn: () => { clearTimeout(kill); put(); } }); }
+  else if ((b = t.closest('[data-dy-edit]'))) dyEdit(b.dataset.dyEdit);
+  else if (t.closest('[data-dy-x]')) dyEdit(null);
   else if (t.closest('[data-dy-add]')) dayAdd();
   else return false;
   return true;
@@ -76,13 +80,17 @@ function dayInput(t) {
 function dayAdd() {
   const f = dyDraft; if (dyBusy) return;
   if (f.on < rdToday()) return toast('지난 날은 추가할 수 없어요');
-  if (window.__DAYS.some(d => dyNum(d.day) === f.on && d.kind === f.kind)) return toast('같은 날 같은 일정이 이미 있어요');
+  const old = f.id && window.__DAYS.find(d => d.id === f.id);
+  if (old && dyNum(old.day) === f.on && old.kind === f.kind && (old.memo || '') === f.memo.trim()) return dyEdit(null);   // 바뀐 게 없다
+  if (window.__DAYS.some(d => d !== old && dyNum(d.day) === f.on && d.kind === f.kind)) return toast('같은 날 같은 일정이 이미 있어요');
   dyBusy = true;
   NS.addDay({ day: dyIso(f.on), kind: f.kind, memo: f.memo.trim() || null }).then(d => {
-    window.__DAYS = window.__DAYS.concat(d); dyRaw = ''; dyDraft = null;
+    /* 새것이 저장된 뒤에만 옛것을 지운다 — 중간에 끊겨도 일정이 사라지지는 않는다 */
+    if (old) { dyGone.add(old.id); NS.delDay(old.id).catch(() => { dyGone.delete(old.id); dyRaw = ''; if (!window.__DAYS.includes(old)) window.__DAYS = window.__DAYS.concat(old); roadSync(true); toast('예전 일정이 남아 있어요 · 지우기를 눌러주세요'); }); }
+    window.__DAYS = window.__DAYS.filter(q => !old || q.id !== old.id).concat(d); dyRaw = ''; dyDraft = null;
     if (rdOpen === 'day') rdLeave();                      // 창을 걷어 길에 깃발이 선 것을 보여준다
-    roadSync(true); roadPlop(); toast(dyKor(f.on) + ' ' + f.kind + ' · 이도형 프로에게 알렸어요');
-  }).catch(() => toast('추가하지 못했어요 · 다시 눌러주세요')).then(() => { dyBusy = false; });
+    roadSync(true); roadPlop(); toast(dyKor(f.on) + ' ' + f.kind + (old ? '로 바꿨어요' : ' · 이도형 프로에게 알렸어요'));
+  }).catch(() => toast((old ? '바꾸지' : '추가하지') + ' 못했어요 · 다시 눌러주세요')).then(() => { dyBusy = false; });
 }
 
 const DAY_CSS = `
@@ -103,4 +111,6 @@ const DAY_CSS = `
 .dy-i strong{display:block;font-size:14.5px;line-height:1.7}.dy-i span{display:block;font-size:12.5px;line-height:1.6;color:var(--ns-ink3);overflow-wrap:anywhere}.dy-i .ok{color:var(--ns-green);font-weight:700}
 .dy-i q{display:block;margin-top:6px;padding:9px 11px;border-radius:12px;background:var(--ns-soft);font-size:13.5px;line-height:1.6;quotes:none;overflow-wrap:anywhere}.dy-i em{display:block;font-style:normal;font-size:12px;font-weight:700;color:var(--ns-green)}
 .dy-i button{border:0;background:none;min-height:32px;padding:0 2px;font:500 12.5px var(--font-num);color:var(--ns-ink3);cursor:pointer}
+.dy-b{display:flex;gap:4px}.dy-i .dy-b button{min-width:40px;min-height:40px}.dy-b [data-dy-edit]{color:var(--ns-green);font-weight:700}.dy-i .dy-on{padding-top:4px}
+.dy-x{display:block;width:100%;min-height:42px;border:0;background:none;font:600 13.5px var(--font-num);color:var(--ns-ink3);cursor:pointer}
 .rd-day:focus-visible,.rd-sheet button:focus-visible,.rd-sheet input:focus-visible{outline:2px solid #C98A2B;outline-offset:1px}`;
