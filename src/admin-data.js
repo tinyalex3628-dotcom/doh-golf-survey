@@ -160,7 +160,7 @@ const TILES = [
   { k: 'inbox',   t: '도착함',      d: '회원이 올린 실제 스윙',      tone: 'cm' },
   { k: 'queue',   t: '답변 요청함', d: '회원 스윙에 답변 남기기', tone: 'cm' },
   { k: 'members', t: '회원 관리',   d: '회원 카드 · 지난 이력',      tone: '' },
-  { k: 'stats',   t: '통계',        d: '이번 달 숫자로 보기',        tone: '' },
+  { k: 'stats',   t: '통계',        d: '이번 주 숫자로 보기',        tone: '' },
   { k: 'fb',      t: '정기 피드백', d: '월간 리포트 만들기',         tone: 'fb' },
   { k: 'sched',   t: '일정 · 예약', d: '오프라인 레슨',              tone: '' },
   { k: 'pay',     t: '쿠폰 · 결제', d: '구독 · 할인권',              tone: '' },
@@ -182,6 +182,11 @@ const TODAY = [
   { k: 'fb',     t: '이번 달 정기 피드백',     go: 'fb', sub: '7월 27일 도착 예정 · D-5' },
   { k: 'sleep',  t: '이번 달 답변을 안 쓴 회원', go: 'members' },
 ];
+
+/* 처음에 화면을 그려 보려고 넣은 가짜 회원 · 가짜 요청(M · Q · STAT)과, 아직 안 돌아가는 방들.
+   실제로 쓰기 시작해서 껐다 — true 로 바꾸면 예전 설계 화면이 그대로 돌아온다 */
+const DEMO = false, DEMO_NAV = ['queue', 'sched', 'pay', 'set', 'member'];
+if (!DEMO) [...NAV.map(g => g[1]), TILES].forEach(l => { for (let i = l.length; i--;) if (DEMO_NAV.includes(l[i].k || l[i][0])) l.splice(i, 1); });
 
 /* ── 통계 ──────────────────────────────────────────────────────────
    숫자를 늘어놓는 게 아니라 '이 장사가 도는가' 를 본다.

@@ -120,7 +120,7 @@ function crmOpener(m) {
    프로가 명부를 뒤져서 찾는 게 아니라, 화면이 먼저 올려준다.
    찾아다녀야 하는 일은 결국 안 하게 된다. */
 function crmCallBox(limit) {
-  const list = crmRoster().filter(m => m.call).slice(0, limit || 6);
+  const list = crmRoster().filter(m => m.call && (m.nick || m.real || m.n)).slice(0, limit || 6);
   if (!list.length) return '';
   return `<div data-crm-callbox style="background:var(--ns-card);border:1px solid var(--ns-line);
       border-radius:14px;padding:15px 17px;display:flex;flex-direction:column;gap:11px">
@@ -419,7 +419,7 @@ function crmWire() {
 /* 사이드바 배지 — 서버가 아직 안 왔으면 0. 없는 숫자로 빨간 점을 켜지 않는다. */
 function crmCallN() {
   if (!IN.ready || IN.err) return 0;
-  return crmRoster().filter(m => m.call).length;
+  return crmRoster().filter(m => m.call && (m.nick || m.real || m.n)).length;
 }
 
 /* ── 주간 지표 다섯 ───────────────────────────────────────────────────

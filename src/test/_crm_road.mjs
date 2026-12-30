@@ -36,6 +36,11 @@ const f = await p.evaluate(() => { S.bell = false; render(); const n = cwDayNew(
 check('대시보드와 나의 코스 맨 위에 새 일정이 펼쳐진다', f.n === 2 && /확인했어요/.test(f.h) && f.top === 4, f);
 check('프로 계정 · 이름 없는 계정이 적은 일정도 목록에서 찾는다', f.chip === '4' && f.rows.length === 2 && f.rows.some(x => /프로 계정/.test(x)) && f.bell);
 await p.click('.cw-fresh [data-cw-dok=d1]'); await p.waitForTimeout(300); check('확인하면 그 줄이 사라진다', await p.evaluate(() => document.querySelectorAll('.cw-fresh>div').length === 3));
+const real1 = await p.evaluate(() => { const names = Object.values(M).map(m => m.name).concat(['48시간', '알림톡']), out = [], live = new Set(IN.people.map(q => q.nickname));
+  ['pc', 'mo'].forEach(v => ['home', 'inbox', 'road', 'members', 'stats', 'queue', 'pay', 'sched', 'set', 'member'].forEach(n => { S.view = v; S.nav = n; S.bell = v === 'pc'; render(); const t = document.getElementById('frame').innerText;
+    names.filter(x => !live.has(x) && t.includes(x)).forEach(x => out.push(v + ' ' + n + ' ' + x)); })); S.bell = false; S.view = 'pc'; S.nav = 'home'; render(); return { out, nav: [...document.querySelectorAll('[data-nav]')].map(e => e.dataset.nav) }; });
+check('가짜 회원 · 요금 · 안 돌아가는 메뉴가 어디에도 없다', !real1.out.length && !real1.nav.some(n => ['queue', 'pay', 'sched', 'set'].includes(n)), real1.out);
+await p.evaluate(() => document.querySelectorAll('#askseen').forEach(e => e.remove())); await p.click('[data-home] [data-cw-f=goal]'); check('대시보드 숫자를 누르면 그 회원들만 나온다', await p.evaluate(() => S.nav === 'road' && CW.f === 'goal' && document.querySelector('[data-cw-f=goal]').getAttribute('aria-pressed') === 'true'));
 await p.close(); p = await open(at('off.html'));
 check('꺼져 있으면 메뉴에 없다', await p.evaluate(() => !document.querySelector('[data-nav=road]') && cwInboxBox('x') === ''));
 await p.close();

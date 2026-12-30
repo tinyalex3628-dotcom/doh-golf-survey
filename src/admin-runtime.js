@@ -39,7 +39,7 @@ const esc = s => String(s).replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', 
 /* 48시간 약속이니 시간으로 세는 게 맞다. '1.8일'은 급한지 안 급한지가 안 읽힌다. */
 const left = h => h + '시간 남음';
 const urgent = h => h <= 12;
-const waiting = () => Q.filter(q => !S.done[q.id]);
+const waiting = () => DEMO ? Q.filter(q => !S.done[q.id]) : [];
 const urgentN = () => waiting().filter(q => urgent(q.left)).length;
 const won = n => n.toLocaleString('ko-KR');
 const PRICE_OF = { '무료': 0, Basic: 19000, Coaching: 39000, Elite: 79000 };
@@ -86,7 +86,7 @@ function usage(m) {
   return { used, all, p, gone, state, col, word };
 }
 /* 이번 달 한 번도 안 쓴 유료 회원 — 먼저 연락할 사람들 */
-const sleeping = () => Object.entries(M).filter(([, m]) => m.plan !== '무료' && m.quota[0] === 0);
+const sleeping = () => !DEMO ? [] : Object.entries(M).filter(([, m]) => m.plan !== '무료' && m.quota[0] === 0);
 
 /* 퍼센트 바 하나 */
 function usageBar(m, big) {
@@ -418,13 +418,14 @@ function qmini(q, on) {
    세로줄은 '어디로 갈 수 있나', 대시보드는 '지금 뭘 해야 하나' 다. */
 function sidebar() {
   const badge = k => k === 'queue' ? waiting().length
+                   : k === 'inbox' ? bellAsk().length
                    : k === 'members' ? crmCallN()
                    : k === 'road' ? cwTodoN()
                    : k === 'fb' ? 1 : 0;
   const item = ([k, name, d]) => {
     const on = S.nav === k;
     const n = badge(k);
-    const hot = (k === 'queue' && urgentN()) || (k === 'members' && crmCallN());
+    const hot = (k === 'queue' && urgentN()) || k === 'inbox' || (k === 'members' && crmCallN());
     return `<div data-nav="${k}" style="display:flex;align-items:center;gap:10px;padding:9px 11px;
       border-radius:9px;cursor:pointer;background:${on ? 'rgba(237,237,232,.13)' : 'transparent'}">
       <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor"
@@ -443,7 +444,7 @@ function sidebar() {
     <div data-nav="home" style="display:flex;flex-direction:column;gap:2px;padding:2px 11px 4px;cursor:pointer">
       <span style="font-size:13.5px;font-weight:700;letter-spacing:.05em;color:#EDEDE8">NEXT SWING</span>
       <span style="font-size:11px;font-weight:400;color:rgba(237,237,232,.5)">관리자</span></div>
-    ${NAV.map(([g, items]) => `<div style="display:flex;flex-direction:column;gap:3px">
+    ${NAV.filter(g => g[1].length).map(([g, items]) => `<div style="display:flex;flex-direction:column;gap:3px">
       ${g ? `<span style="font-size:9.5px;font-weight:700;letter-spacing:.16em;
         color:rgba(237,237,232,.36);padding:0 11px 5px">${g}</span>` : ''}
       ${items.map(item).join('')}</div>`).join('')}
@@ -605,7 +606,45 @@ function pageSet() {
 }
 
 /* 대시보드 — 여기서 각 방으로 들어간다 */
+/* 대시보드 — 전부 서버에 있는 진짜 회원으로 센다. PC 와 폰이 같은 것을 쓴다 */
+function homeReal() {
+  if (!IN.ready) return `<div style="flex:1;display:flex;align-items:center;justify-content:center;font-size:13px;color:var(--ns-ink3)">불러오는 중…</div>`;
+  if (IN.err || !IN.pro) return pageInbox();
+  const mo = S.view === 'mo', d = new Date(), ask = bellAsk(), on = cwOn() && CW.ready && !CW.err, who = on ? cwRoster().map(cwInfo) : [];
+  const unseen = (IN.list || []).filter(s => !s.seen_at && !(s.comments || []).length).length;
+  const card = (t, n, sub, go) => `<div ${go} style="cursor:pointer;background:var(--ns-card);border:1px solid ${n ? 'rgba(192,57,43,.35)' : 'var(--ns-line)'};
+      border-radius:13px;padding:${mo ? '13px 14px' : '17px 18px'};display:flex;flex-direction:column;gap:6px">
+      <span style="font-size:12.5px;font-weight:600;color:var(--ns-ink2)">${t}</span>
+      <span style="font-size:${mo ? 22 : 26}px;font-weight:700;letter-spacing:-.03em;color:${n ? 'var(--ns-danger)' : 'var(--ns-ink)'}">${n}<small style="font-size:14px"> ${sub}</small></span></div>`;
+  const head = t => `<span style="font-size:15px;font-weight:700;color:var(--ns-ink)">${t}</span>`;
+  return `<div data-home style="flex:1;overflow-y:auto;background:var(--ns-bg);word-break:keep-all">
+    <div style="max-width:1120px;margin:0 auto;padding:${mo ? '16px 14px 26px' : '30px 30px 44px'};display:flex;flex-direction:column;gap:${mo ? 16 : 24}px">
+      <div style="display:flex;flex-direction:column;gap:6px">
+        ${mo ? '' : '<span style="font-size:24px;font-weight:700;letter-spacing:-.03em;color:var(--ns-ink)">오늘 할 일</span>'}
+        <span style="font-size:13.5px;color:var(--ns-ink3)">${d.getMonth() + 1}월 ${d.getDate()}일 ${'일월화수목금토'[d.getDay()]}요일</span></div>
+      ${cwFresh()}
+      <div style="display:grid;grid-template-columns:repeat(${mo ? 2 : 4},minmax(0,1fr));gap:${mo ? 9 : 12}px">
+        ${card('답변 기다리는 요청', ask.length, '건', 'data-nav="inbox"')}
+        ${card('아직 안 본 스윙', unseen, '개', 'data-nav="inbox"')}
+        ${on ? card('목표 정할 회원', who.filter(i => cwHit(i, 'goal')).length, '명', 'data-nav="road" data-cw-f="goal"')
+             + card('2주 안에 가입', who.filter(i => i.fresh).length, '명', 'data-nav="road" data-cw-f="new"') : ''}
+      </div>
+      ${ask.length ? `<div style="display:flex;flex-direction:column;gap:11px">${head('먼저 답할 사람')}
+        <div style="background:var(--ns-card);border:1px solid var(--ns-line);border-radius:13px;overflow:hidden">
+        ${ask.slice(0, 6).map(s => `<div data-cw-ask="${esc(s.id)}" style="display:flex;align-items:center;gap:12px;padding:13px 16px;border-bottom:1px solid #F2ECE2;cursor:pointer">
+          <span style="flex:1;min-width:0;display:flex;flex-direction:column;gap:3px"><b style="font-size:14px;color:var(--ns-ink)">${esc(inName(s.owner))}</b>
+          <span style="font-size:12.5px;color:var(--ns-ink3)">${esc(s.note || '남긴 말 없이 스윙만 보냈어요')}</span></span>
+          <span style="flex:none;font-size:12px;color:var(--ns-ink3)">${inWhen(s.created_at)}</span></div>`).join('')}</div></div>` : ''}
+      ${crmCallBox(3)}
+      <div style="display:flex;flex-direction:column;gap:11px">${head('바로 가기')}
+        <div style="display:grid;grid-template-columns:repeat(${mo ? 2 : 4},minmax(0,1fr));gap:${mo ? 9 : 12}px">
+          ${TILES.map(x => `<div data-nav="${x.k}" style="cursor:pointer;background:var(--ns-card);border:1px solid var(--ns-line);border-radius:13px;
+            padding:${mo ? '13px 14px' : '17px 18px'};display:flex;flex-direction:column;gap:5px"><b style="font-size:14.5px;color:var(--ns-ink)">${esc(x.t)}</b>
+            <span style="font-size:12px;line-height:1.5;color:var(--ns-ink3)">${esc(x.d)}</span></div>`).join('')}</div></div>
+    </div></div>`;
+}
 function pageHome() {
+  if (!DEMO) return homeReal();
   const u = urgentN(), w = waiting().length;
   const sl = sleeping().length;
   const val = { urgent: u + '건', wait: w + '명', fb: 'D-5', sleep: sl + '명' };
@@ -1041,11 +1080,12 @@ function moTabs() {
              ['queue', '요청함', 'M20 14.5A2.5 2.5 0 0 1 17.5 17H9l-4 3.5V7A2.5 2.5 0 0 1 7.5 4.5h10A2.5 2.5 0 0 1 20 7z'],
              ['members', '회원', 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 20c1-4 4-6 8-6s7 2 8 6'],
              ['stats', '통계', 'M5 20V10M12 20V4M19 20v-7']];
+  if (!DEMO) T[1] = ['inbox', '도착함', 'M3 12h5l2 3h4l2-3h5M4 6h16v12H4z'];
   if (cwOn()) T.splice(1, 0, ['road', '코스', 'M12 15V3.5l6 2.6-6 2.6M4.5 17.5a7.5 3 0 1 0 15 0 7.5 3 0 1 0-15 0']);
   return `<div style="flex:none;display:flex;border-top:1px solid var(--ns-line);background:var(--ns-card)">
     ${T.map(([k, n, d]) => {
       const on = S.nav === k;
-      const cnt = k === 'queue' ? waiting().length : 0;
+      const cnt = k === 'queue' ? waiting().length : k === 'inbox' ? bellAsk().length : 0;
       return `<span data-nav="${k}" style="flex:1;display:flex;flex-direction:column;align-items:center;
         gap:3px;padding:9px 0 11px;cursor:pointer;position:relative">
         <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor"
@@ -1077,6 +1117,7 @@ function renderMO() {
     ${body}${moTabs()}</div>`;
 
   // 목록 쪽 — 사이드바 대신 아래 탭
+  if (S.nav === 'home' && !DEMO) return page(bar('오늘 할 일') + homeReal());
   if (S.nav === 'home') {
     const u = urgentN();
     return page(`${bar('오늘 할 일')}
@@ -1170,7 +1211,7 @@ function renderMO() {
       </div>`);
   }
 
-  if (S.nav === 'inbox') return pageInbox();
+  if (S.nav === 'inbox') return page(pageInbox());
   if (S.nav === 'road' && cwOn()) return page((CW.open ? '' : bar('나의 코스')) + cwPage());
   if (!['queue'].includes(S.nav)) {
     const [t, d] = SOON[S.nav] || ['준비 중', ''];
@@ -1545,6 +1586,7 @@ function putScroll() {
 }
 
 function render() {
+  if (!DEMO && DEMO_NAV.includes(S.nav)) S.nav = 'home';
   // 도착함·회원 관리·대시보드가 같은 서버 데이터를 본다
   if (['inbox', 'members', 'home', 'stats', 'fb', 'road'].includes(S.nav)) inLoad();
   keepScroll();
