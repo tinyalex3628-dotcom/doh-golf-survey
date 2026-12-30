@@ -32,7 +32,7 @@ road_on = road_app or sw.group(2) == 'true'
 fb = re.search(r"fb:\s*\{ on: (true|false), admin: (true|false)", shelf)
 fb_on = fb.group(1) == 'true' or (fb.group(2) == 'true' and not PREVIEW)
 # 한 번에 붙여넣게 둘을 잇는다 — 표 만들기 + 회원이 스스로 프로가 되는 구멍 막기
-road_sql = '\n'.join(open(os.path.join(HERE, '..', 'supabase', f), encoding='utf-8').read() for f in ['road.sql', 'fix-profiles.sql'] + (['days.sql'] if road_app else []))
+road_sql = '\n'.join(open(os.path.join(HERE, '..', 'supabase', f), encoding='utf-8').read() for f in ['road.sql', 'fix-profiles.sql', 'asked.sql'] + (['days.sql'] if road_app else []))
 road_flag = f"const ROAD_ON = {'true' if road_on else 'false'}, ROAD_APP = {'true' if road_app else 'false'}, FB_ON = {'true' if fb_on else 'false'}, ROAD_SQL = {json.dumps(road_sql, ensure_ascii=False)};"
 
 CSS = """

@@ -160,8 +160,8 @@ function inRow(s, on) {
     <span style="display:flex;align-items:center;gap:6px">
       <span style="font-size:10.5px;font-weight:600;color:var(--ns-ink2);background:var(--ns-sand);
         border-radius:6px;padding:2px 7px">${esc(s.view)}</span>
-      ${c ? `<span style="font-size:10.5px;font-weight:700;color:var(--ns-green)">답변 ${c}</span>`
-        : s.want_comment
+      ${c && !askWait(s) ? `<span style="font-size:10.5px;font-weight:700;color:var(--ns-green)">답변 ${c}</span>`
+        : askWait(s)
           ? `<span style="font-size:10.5px;font-weight:700;color:var(--ns-bronze)">답 기다림</span>`
           : `<span style="font-size:10.5px;font-weight:600;color:var(--ns-ink3)">새 스윙</span>`}
       ${(!s.seen_at && !c) ? `<span title="아직 안 열어본 스윙" style="width:6px;height:6px;
@@ -304,7 +304,7 @@ function pageInbox() {
 
   const list = IN.list;
   const mo = S.view === 'mo';
-  const wait = list.filter(s => !(s.comments || []).length && s.want_comment).length;
+  const wait = list.filter(askWait).length;
   return `<div style="flex:1;display:flex;min-width:0;background:var(--ns-bg);
       ${mo ? 'flex-direction:column;overflow-y:auto' : ''}">
     <div style="flex:none;${mo ? 'width:100%;max-height:34vh' : 'width:clamp(200px,15vw,260px)'};

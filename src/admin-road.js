@@ -110,7 +110,7 @@ const cwFreshIn = () => { const l = cwOn() && cwLive() && CW.ready && !CW.err &&
 const cwFresh = () => '<div data-cw-fresh>' + cwFreshIn() + '</div>';
 const CW_NEW = 14;                                    // 가입하고 이만큼까지 신규
 /* 아직 답을 못 받은 요청 — 오래 기다린 것부터 */
-const cwReq = id => (IN.list || []).filter(s => s.owner === id && s.want_comment && !(s.comments || []).length).sort((a, b) => new Date(a.created_at) - new Date(b.created_at));
+const cwReq = id => (IN.list || []).filter(s => s.owner === id && askWait(s)).sort((a, b) => new Date(a.created_at) - new Date(b.created_at));
 /* ── 회원 한 사람의 지금 ── */
 const cwPend = id => (IN.list || []).filter(s => s.owner === id && !s.seen_at && !(s.comments || []).length);
 function cwInfo(m) {

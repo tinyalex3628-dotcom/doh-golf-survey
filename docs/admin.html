@@ -231,14 +231,20 @@ const NS = (() => {
      「내 것」으로 들어와서, 회원에게 답을 써주고 나면 자기 홈에
      「프로 답변이 도착했어요」가 떴다.
      규칙은 바닥이지 질문의 뜻이 아니다 — mine() 은 이름 그대로여야 한다. */
+  /* 질문한 시각(asked_at) 칸은 나중에 생겼다 — 서버에 아직 없으면 빼고 다시 읽는다 */
+  const SW_COLS = 'view,path,size,note,club,want_comment,seen_at,created_at,comments(id,body,photos,created_at,read_at)';
+  let noAsked = false;
+  async function swings(cols, more) {
+    const read = extra => more(client().from('swings').select(cols + extra + SW_COLS));
+    let r = await read(noAsked ? '' : 'asked_at,');
+    if (r.error && !noAsked && (r.error.code === '42703' || /asked_at/.test(r.error.message || ''))) { noAsked = true; r = await read(''); }
+    return r;
+  }
   async function mine() {
     const c = client();
     const u = await ready();
     if (!c || !u) return [];
-    const r = await c.from('swings')
-      .select('id,view,path,size,note,club,want_comment,seen_at,created_at,comments(id,body,photos,created_at,read_at)')
-      .eq('owner', u.id)
-      .order('created_at', { ascending: false });
+    const r = await swings('id,', q => q.eq('owner', u.id).order('created_at', { ascending: false }));
     return r.error ? [] : (r.data || []);
   }
 
@@ -247,9 +253,7 @@ const NS = (() => {
     const c = client();
     const u = await ready();
     if (!c || !u) return [];
-    const r = await c.from('swings')
-      .select('id,owner,view,path,size,note,club,want_comment,seen_at,created_at,comments(id,body,photos,created_at,read_at)')
-      .order('created_at', { ascending: false }).limit(200);
+    const r = await swings('id,owner,', q => q.order('created_at', { ascending: false }).limit(200));
     return r.error ? [] : (r.data || []);
   }
 
@@ -1008,8 +1012,8 @@ function inRow(s, on) {
     <span style="display:flex;align-items:center;gap:6px">
       <span style="font-size:10.5px;font-weight:600;color:var(--ns-ink2);background:var(--ns-sand);
         border-radius:6px;padding:2px 7px">${esc(s.view)}</span>
-      ${c ? `<span style="font-size:10.5px;font-weight:700;color:var(--ns-green)">답변 ${c}</span>`
-        : s.want_comment
+      ${c && !askWait(s) ? `<span style="font-size:10.5px;font-weight:700;color:var(--ns-green)">답변 ${c}</span>`
+        : askWait(s)
           ? `<span style="font-size:10.5px;font-weight:700;color:var(--ns-bronze)">답 기다림</span>`
           : `<span style="font-size:10.5px;font-weight:600;color:var(--ns-ink3)">새 스윙</span>`}
       ${(!s.seen_at && !c) ? `<span title="아직 안 열어본 스윙" style="width:6px;height:6px;
@@ -1152,7 +1156,7 @@ function pageInbox() {
 
   const list = IN.list;
   const mo = S.view === 'mo';
-  const wait = list.filter(s => !(s.comments || []).length && s.want_comment).length;
+  const wait = list.filter(askWait).length;
   return `<div style="flex:1;display:flex;min-width:0;background:var(--ns-bg);
       ${mo ? 'flex-direction:column;overflow-y:auto' : ''}">
     <div style="flex:none;${mo ? 'width:100%;max-height:34vh' : 'width:clamp(200px,15vw,260px)'};
@@ -1533,7 +1537,7 @@ function crmRoster() {
     m.ups.push(new Date(s.created_at).getTime());
     const n = (s.comments || []).length;
     m.cm += n;
-    if (s.want_comment && !n) m.wait++;
+    if (askWait(s)) m.wait++;
     if (!s.seen_at && !n) m.unseen++;
   });
 
@@ -2669,7 +2673,7 @@ function rvWire() {
 
 </script>
 <script>
-const ROAD_ON = true, ROAD_APP = true, FB_ON = false, ROAD_SQL = "-- ============================================================\n-- NEXT SWING · 나의 코스 — 회원마다 한 줄\n--\n-- 「나의 코스」를 켜기 전에 한 번만 돌린다. 이미 만들어져 있어도 다시 돌려도 된다.\n-- 다른 표는 건드리지 않는다.\n-- ============================================================\n\n-- data = 목표 일곱 칸 · 기간 · 지금 자리 · 필드 날짜 · 프로가 남긴 한 줄\n-- (모양은 src/road.js 머리말에 있다)\ncreate table if not exists public.roads (\n  owner      uuid primary key references auth.users(id) on delete cascade,\n  data       jsonb not null,\n  updated_at timestamptz not null default now()\n);\n\nalter table public.roads enable row level security;\n\n-- 회원은 자기 것만 본다. 쓰는 것은 프로만 한다.\ndrop policy if exists rd_sel on public.roads;\ncreate policy rd_sel on public.roads for select\n  using (owner = auth.uid() or public.is_pro());\ndrop policy if exists rd_ins on public.roads;\ncreate policy rd_ins on public.roads for insert with check (public.is_pro());\ndrop policy if exists rd_upd on public.roads;\ncreate policy rd_upd on public.roads for update\n  using (public.is_pro()) with check (public.is_pro());\ndrop policy if exists rd_del on public.roads;\ncreate policy rd_del on public.roads for delete using (public.is_pro());\n\n-- 2026-10-30 부터 Supabase 는 새 표에 권한을 저절로 주지 않는다. 이 줄이 없으면 앱이 표를 못 읽는다.\n-- (누가 어느 줄을 보고 고치는지는 위의 접근 규칙이 정한다)\ngrant select, insert, update, delete on public.roads to authenticated;\n\n-- ============================================================\n-- 보안 — 회원이 스스로 「프로」가 되는 것을 막는다\n--\n-- profiles 는 본인이 자기 줄을 고칠 수 있다(닉네임 때문에). 그런데 어느 칸을\n-- 고치는지는 안 가려서, 회원이 자기 is_pro 를 켜면 모두의 영상이 열렸다.\n-- 프로만 고치는 세 칸(is_pro · plan · research)은 회원이 보내도 원래 값으로 둔다.\n-- SQL Editor 에서 프로를 지정하는 것은 그대로 된다. 여러 번 돌려도 된다.\n-- ============================================================\nalter table public.profiles add column if not exists plan text not null default '베타';\nalter table public.profiles add column if not exists research jsonb;\n\ncreate or replace function public.guard_profile() returns trigger\nlanguage plpgsql security definer set search_path = public as $$\nbegin\n  if auth.uid() is null or public.is_pro() then return new; end if;\n  if tg_op = 'INSERT' then\n    new.is_pro := false; new.plan := '베타'; new.research := null;\n  else\n    new.is_pro := old.is_pro; new.plan := old.plan; new.research := old.research;\n  end if;\n  return new;\nend $$;\n\ndrop trigger if exists guard_profile on public.profiles;\ncreate trigger guard_profile before insert or update on public.profiles\n  for each row execute function public.guard_profile();\n\n-- 돌린 뒤 확인: 프로로 되어 있는 계정이 이도형 프로 것뿐인지 본다\nselect id, nickname, created_at from public.profiles where is_pro;\n\n-- ============================================================\n-- NEXT SWING · 내 일정 — 회원이 직접 적는 라운딩 · 스크린 같은 날\n--\n-- 회원 앱에 「나의 코스」를 열 때 한 번만 돌린다. 다시 돌려도 된다.\n-- 회원은 자기 일정을 넣고 지운다. 확인 표시와 한마디는 프로만 적는다.\n-- ============================================================\ncreate table if not exists public.golf_days (\n  id         uuid primary key default gen_random_uuid(),\n  owner      uuid not null default auth.uid() references auth.users(id) on delete cascade,\n  day        date not null,\n  kind       text not null check (char_length(kind) between 1 and 12),\n  memo       text check (char_length(memo) <= 40),\n  created_at timestamptz not null default now(),\n  seen_at    timestamptz,\n  reply      text check (char_length(reply) <= 120),\n  replied_at timestamptz\n);\ncreate index if not exists golf_days_owner on public.golf_days (owner, day);\n\nalter table public.golf_days enable row level security;\n\ndrop policy if exists gd_sel on public.golf_days;\ncreate policy gd_sel on public.golf_days for select\n  using (owner = auth.uid() or public.is_pro());\ndrop policy if exists gd_ins on public.golf_days;\ncreate policy gd_ins on public.golf_days for insert\n  with check (owner = auth.uid() and seen_at is null and reply is null and replied_at is null);\ndrop policy if exists gd_upd on public.golf_days;\ncreate policy gd_upd on public.golf_days for update\n  using (public.is_pro()) with check (public.is_pro());\ndrop policy if exists gd_del on public.golf_days;\ncreate policy gd_del on public.golf_days for delete using (owner = auth.uid());\n\n-- 2026-10-30 부터 Supabase 는 새 표에 권한을 저절로 주지 않는다. 이 줄이 없으면 앱이 표를 못 읽는다.\n-- (누가 어느 줄을 보고 고치는지는 위의 접근 규칙이 정한다)\ngrant select, insert, update, delete on public.golf_days to authenticated;\n";
+const ROAD_ON = true, ROAD_APP = true, FB_ON = false, ROAD_SQL = "-- ============================================================\n-- NEXT SWING · 나의 코스 — 회원마다 한 줄\n--\n-- 「나의 코스」를 켜기 전에 한 번만 돌린다. 이미 만들어져 있어도 다시 돌려도 된다.\n-- 다른 표는 건드리지 않는다.\n-- ============================================================\n\n-- data = 목표 일곱 칸 · 기간 · 지금 자리 · 필드 날짜 · 프로가 남긴 한 줄\n-- (모양은 src/road.js 머리말에 있다)\ncreate table if not exists public.roads (\n  owner      uuid primary key references auth.users(id) on delete cascade,\n  data       jsonb not null,\n  updated_at timestamptz not null default now()\n);\n\nalter table public.roads enable row level security;\n\n-- 회원은 자기 것만 본다. 쓰는 것은 프로만 한다.\ndrop policy if exists rd_sel on public.roads;\ncreate policy rd_sel on public.roads for select\n  using (owner = auth.uid() or public.is_pro());\ndrop policy if exists rd_ins on public.roads;\ncreate policy rd_ins on public.roads for insert with check (public.is_pro());\ndrop policy if exists rd_upd on public.roads;\ncreate policy rd_upd on public.roads for update\n  using (public.is_pro()) with check (public.is_pro());\ndrop policy if exists rd_del on public.roads;\ncreate policy rd_del on public.roads for delete using (public.is_pro());\n\n-- 2026-10-30 부터 Supabase 는 새 표에 권한을 저절로 주지 않는다. 이 줄이 없으면 앱이 표를 못 읽는다.\n-- (누가 어느 줄을 보고 고치는지는 위의 접근 규칙이 정한다)\ngrant select, insert, update, delete on public.roads to authenticated;\n\n-- ============================================================\n-- 보안 — 회원이 스스로 「프로」가 되는 것을 막는다\n--\n-- profiles 는 본인이 자기 줄을 고칠 수 있다(닉네임 때문에). 그런데 어느 칸을\n-- 고치는지는 안 가려서, 회원이 자기 is_pro 를 켜면 모두의 영상이 열렸다.\n-- 프로만 고치는 세 칸(is_pro · plan · research)은 회원이 보내도 원래 값으로 둔다.\n-- SQL Editor 에서 프로를 지정하는 것은 그대로 된다. 여러 번 돌려도 된다.\n-- ============================================================\nalter table public.profiles add column if not exists plan text not null default '베타';\nalter table public.profiles add column if not exists research jsonb;\n\ncreate or replace function public.guard_profile() returns trigger\nlanguage plpgsql security definer set search_path = public as $$\nbegin\n  if auth.uid() is null or public.is_pro() then return new; end if;\n  if tg_op = 'INSERT' then\n    new.is_pro := false; new.plan := '베타'; new.research := null;\n  else\n    new.is_pro := old.is_pro; new.plan := old.plan; new.research := old.research;\n  end if;\n  return new;\nend $$;\n\ndrop trigger if exists guard_profile on public.profiles;\ncreate trigger guard_profile before insert or update on public.profiles\n  for each row execute function public.guard_profile();\n\n-- 돌린 뒤 확인: 프로로 되어 있는 계정이 이도형 프로 것뿐인지 본다\nselect id, nickname, created_at from public.profiles where is_pro;\n\n-- ============================================================\n-- NEXT SWING · 질문한 시각 — 한 번만 돌린다. 다시 돌려도 된다.\n--\n-- 프로가 먼저 한마디 남긴 스윙에도 회원이 질문할 수 있으려면, 그 말이 질문보다\n-- 먼저였는지 나중이었는지 알아야 한다. 시각은 회원 폰이 아니라 서버가 적는다.\n-- 이 칸이 없어도 앱은 돈다 (그때는 프로가 아직 답하지 않은 스윙에만 질문할 수 있다).\n-- ============================================================\nalter table public.swings add column if not exists asked_at timestamptz;\n\ncreate or replace function public.stamp_asked() returns trigger\nlanguage plpgsql set search_path = public as $$\nbegin\n  if not new.want_comment then\n    new.asked_at := null;\n  elsif tg_op = 'INSERT' then\n    new.asked_at := now();\n  elsif not old.want_comment then\n    new.asked_at := now();\n  else\n    new.asked_at := old.asked_at;\n  end if;\n  return new;\nend $$;\n\n-- 전에 한 질문은 올린 때를 질문한 때로 본다 (시각을 적는 장치를 걸기 전에 채운다)\ndrop trigger if exists stamp_asked on public.swings;\nupdate public.swings set asked_at = created_at where want_comment and asked_at is null;\ncreate trigger stamp_asked before insert or update on public.swings\n  for each row execute function public.stamp_asked();\n\nnotify pgrst, 'reload schema';\n\n-- ============================================================\n-- NEXT SWING · 내 일정 — 회원이 직접 적는 라운딩 · 스크린 같은 날\n--\n-- 회원 앱에 「나의 코스」를 열 때 한 번만 돌린다. 다시 돌려도 된다.\n-- 회원은 자기 일정을 넣고 지운다. 확인 표시와 한마디는 프로만 적는다.\n-- ============================================================\ncreate table if not exists public.golf_days (\n  id         uuid primary key default gen_random_uuid(),\n  owner      uuid not null default auth.uid() references auth.users(id) on delete cascade,\n  day        date not null,\n  kind       text not null check (char_length(kind) between 1 and 12),\n  memo       text check (char_length(memo) <= 40),\n  created_at timestamptz not null default now(),\n  seen_at    timestamptz,\n  reply      text check (char_length(reply) <= 120),\n  replied_at timestamptz\n);\ncreate index if not exists golf_days_owner on public.golf_days (owner, day);\n\nalter table public.golf_days enable row level security;\n\ndrop policy if exists gd_sel on public.golf_days;\ncreate policy gd_sel on public.golf_days for select\n  using (owner = auth.uid() or public.is_pro());\ndrop policy if exists gd_ins on public.golf_days;\ncreate policy gd_ins on public.golf_days for insert\n  with check (owner = auth.uid() and seen_at is null and reply is null and replied_at is null);\ndrop policy if exists gd_upd on public.golf_days;\ncreate policy gd_upd on public.golf_days for update\n  using (public.is_pro()) with check (public.is_pro());\ndrop policy if exists gd_del on public.golf_days;\ncreate policy gd_del on public.golf_days for delete using (owner = auth.uid());\n\n-- 2026-10-30 부터 Supabase 는 새 표에 권한을 저절로 주지 않는다. 이 줄이 없으면 앱이 표를 못 읽는다.\n-- (누가 어느 줄을 보고 고치는지는 위의 접근 규칙이 정한다)\ngrant select, insert, update, delete on public.golf_days to authenticated;\n";
 "use strict";
 /* ── 나의 코스 — 셈 ──────────────────────────────────────────────────
    회원 앱(road.js)과 관리자(admin-road.js)가 같은 파일을 쓴다.
@@ -2744,6 +2748,15 @@ function rdSetGoal(m, i, t) {
     if (h && h.on === rdToday()) { m.since = h.since; m.step = h.step; m.fix = h.fix; } else { m.since = rdToday(); m.step = m.fix = 0; } }
   if (has && !m.made) m.made = rdToday();
 }
+
+/* ── 질문과 프로가 먼저 한 말 ── 회원 앱과 관리자가 같은 셈을 쓴다.
+   횟수는 회원이 질문한 것만 센다. 그래서 「그 말이 질문에 대한 답인가」를 한 곳에서 정한다.
+   asked_at 은 서버가 적는다(supabase/asked.sql). 그 칸이 아직 없으면 달린 말은 전부 답으로 본다. */
+const askAt = sw => sw.want_comment ? +new Date(sw.asked_at || sw.created_at) : 0;
+const askIsAns = (sw, c) => !!askAt(sw) && (!sw.asked_at || +new Date(c.created_at) >= askAt(sw));
+const askWait = sw => !!askAt(sw) && !(sw.comments || []).some(c => askIsAns(sw, c));
+/* 이 스윙에 새로 질문할 수 있나 — 스윙 하나에 질문 하나. 프로가 먼저 말한 스윙은 시각을 아는 서버에서만 된다 */
+const askFree = sw => !sw.want_comment && (!(sw.comments || []).length || 'asked_at' in sw);
 
 </script>
 <script>
@@ -2859,7 +2872,7 @@ const cwFreshIn = () => { const l = cwOn() && cwLive() && CW.ready && !CW.err &&
 const cwFresh = () => '<div data-cw-fresh>' + cwFreshIn() + '</div>';
 const CW_NEW = 14;                                    // 가입하고 이만큼까지 신규
 /* 아직 답을 못 받은 요청 — 오래 기다린 것부터 */
-const cwReq = id => (IN.list || []).filter(s => s.owner === id && s.want_comment && !(s.comments || []).length).sort((a, b) => new Date(a.created_at) - new Date(b.created_at));
+const cwReq = id => (IN.list || []).filter(s => s.owner === id && askWait(s)).sort((a, b) => new Date(a.created_at) - new Date(b.created_at));
 /* ── 회원 한 사람의 지금 ── */
 const cwPend = id => (IN.list || []).filter(s => s.owner === id && !s.seen_at && !(s.comments || []).length);
 function cwInfo(m) {
@@ -3688,7 +3701,7 @@ function topbar() {
 }
 
 /* 답을 기다리는 진짜 요청. 예전에는 화면 예시(waiting)를 세어, 아무도 안 물었는데 숫자가 떴다 */
-const bellAsk = () => (IN.pro && IN.list || []).filter(s => s.want_comment && !(s.comments || []).length)
+const bellAsk = () => (IN.pro && IN.list || []).filter(askWait)
   .sort((a, b) => new Date(a.created_at) - new Date(b.created_at));
 /* 종 위의 숫자 — 답을 기다리는 요청 + 회원이 새로 적은 일정 (일정은 확인을 눌러야 없어진다) */
 function bellN() {

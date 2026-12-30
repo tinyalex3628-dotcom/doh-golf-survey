@@ -34,6 +34,7 @@ cp preview/three.min.js ../docs/     # 나의 코스 3D — 그 화면에 들어
 | `road-core.js` | 나의 코스 셈(날짜·걸음·통과). 회원 앱과 관리자가 **같은 파일**을 쓴다 |
 | `font-pretendard.css` | 앱 글씨 — Pretendard 하나(한글 2,350자). `font_pretendard.py` 가 만든다. 명조(Hahmlet)는 2026-12 에 뺐다 |
 | `days.js` | 나의 코스 › 내 일정 — 회원이 적은 라운딩·스크린이 깃발로 서고 프로에게 간다 (`supabase/days.sql` 의 `golf_days` 표). 프로 쪽은 `admin-road.js` |
+| `road-core.js` 의 `ask*` | 회원이 물어서 받은 답인지, 프로가 먼저 한 말인지 — 이름표·횟수·답 기다림이 모두 이걸로 갈린다. 질문한 시각은 `supabase/asked.sql` 이 적는다 (안 돌려도 앱은 돈다) |
 | `record.js` | 연습기록에 갤러리를 합치고, 질문 카드를 레슨기록으로 옮긴다 |
 | `admin-road.js` | 관리자 「나의 코스」 — 목표·기간·통과 승인, 도착함의 작은 칸. `shelf.js` 의 `road` 에서 `admin` 이 켜져 있어야 보인다 (회원 앱 탭은 `on`) |
 | `admin-review.js` | 월간 요약 — 숫자·반복 주제는 기계가 세고, 마지막 한 줄은 프로가 쓴다 |

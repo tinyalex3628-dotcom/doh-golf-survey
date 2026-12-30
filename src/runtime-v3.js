@@ -630,11 +630,10 @@ const quota = () => {
   const cap = can('cm') ? PER_WEEK : 0;
   return { cap, left: Math.max(0, cap - S.cmUsed) };
 };
-/* 프로 답변은 하루 한 번이다. 오늘 요청해뒀거나 오늘 답을 받았으면 쓴 것. */
+/* 질문은 하루 한 번이다. 오늘 질문했으면 쓴 것 — 프로가 먼저 해준 말은 며칠을 해도 여기 안 걸린다. */
 const cmToday = () => {
   const t0 = new Date().setHours(0, 0, 0, 0);
-  return (window.__WAIT || []).some(w => w.at >= t0)
-      || (window.__COMMENTS || []).some(c => new Date(c.at).getTime() >= t0);
+  return (window.__WAIT || []).some(w => w.at >= t0) || (window.__ASKED || []).some(a => a.at >= t0);
 };
 
 const ago = t => {
@@ -885,14 +884,14 @@ function askPick() {
   const today = new Date().setHours(0, 0, 0, 0);
   const up = (window.__SWINGS || []).filter(r => r.remoteId);
   const waiting = new Set((window.__WAIT || []).map(w => w.id));
-  const open = r => !(window.__ANSWERED || {})[r.remoteId] && !waiting.has(r.remoteId);
+  const open = r => !(window.__NOASK || {})[r.remoteId] && !waiting.has(r.remoteId);
   const pick = up.filter(r => r.at >= today && open(r));
   return pick.length ? pick : up.slice(0, 1).filter(open);
 }
 /* 지금 질문할 수 있나 — 못 하면 이유를 돌려준다. 입구가 여럿이라 한 곳에서 정한다. */
 function askBlock() {
   if (cmToday()) return ['질문은 하루 한 번이에요 · 내일 다시 할 수 있어요'];
-  if (!quota().left) return ['이번 주 답변 ' + PER_WEEK + '회를 다 썼어요 · 월요일에 다시 채워져요'];
+  if (!quota().left) return ['이번 주 질문 ' + PER_WEEK + '회를 다 썼어요 · 월요일에 다시 채워져요'];
   const today = new Date().setHours(0, 0, 0, 0);
   // 방금 올린 영상이 아직 가는 중이면 지난 영상에 잘못 붙는다
   if ((window.__SWINGS || []).some(r => r.at >= today && !r.remoteId))
@@ -923,7 +922,7 @@ function askPro() {
     + 'background:var(--ns-card);padding:12px 13px;resize:none;outline:none;' + P_FONT
     + 'font-size:16px;line-height:1.6;color:var(--ns-ink)"></textarea>'
     + '<span style="' + P_FONT + 'font-size:12px;color:var(--ns-ink3)">안 적고 보내도 돼요 · '
-    + '이번 주 남은 답변 ' + quota().left + '회</span>'
+    + '이번 주 남은 질문 ' + quota().left + '회</span>'
     + '<div data-ask-go style="background:var(--ns-green);color:#fff;border-radius:13px;'
     + 'padding:15px;text-align:center;' + P_FONT + 'font-size:14.5px;font-weight:700;'
     + 'cursor:pointer">프로에게 보내기</div></div>';
@@ -953,7 +952,7 @@ function sendWant() {
   const known = new Set(window.__WAIT.map(w => w.id));
   send.forEach(r => {
     if (!known.has(r.remoteId))
-      window.__WAIT.push({ id: r.remoteId, view: r.view, at: r.at });
+      window.__WAIT.push({ id: r.remoteId, view: r.view, at: Date.now() });
   });
   return true;
 }
@@ -1370,7 +1369,7 @@ function homeHero() {
     /* 도장이 찍혔으면 그 사실이 「요청했어요」보다 진하다 — 프로가 이미
        열어봤다는 뜻이니까. 단, 「쓰는 중」이라고는 안 한다. 언제 답할지는
        도장이 약속하는 게 아니다. */
-    const st = (window.__SEEN || {})[waiting[0].id];
+    const s0 = (window.__SEEN || {})[waiting[0].id], st = s0 && +new Date(s0) >= waiting[0].at ? s0 : null;   // 질문하기 전에 본 것은 이 질문을 본 게 아니다
     return {
       html: heroHTML('프로 답변 · 확인 중',
         '이도형 프로가<br>스윙을 보고 있어요',
@@ -2176,7 +2175,7 @@ function render() {
     const t0 = new Date().setHours(0, 0, 0, 0);
     const held = window.__WAIT || [];
     const upT = (window.__SWINGS || []).some(r => r.at >= t0
-      && !(window.__ANSWERED || {})[r.remoteId] && !held.some(w => w.id === r.remoteId));
+      && !(window.__NOASK || {})[r.remoteId] && !held.some(w => w.id === r.remoteId));
     /* 답을 한 번 받으면 S.cm 이 'arrived' 로 굳어서 질문 버튼이 다시는 안 나왔다.
        질문은 매주 하는 일이다 — 지금 할 수 있는 일로 매번 다시 정한다. */
     /* 어제 질문이 아직 답을 기다려도, 오늘 새로 올렸고 횟수가 남았으면 또 물을 수 있다 */
@@ -2554,8 +2553,11 @@ function syncRemote(list) {
   if (!list.length && window.__REMOTE.length) return;
   /* 답을 기다리는 스윙 — 답변을 요청했는데 아직 안 온 것.
      서버가 기억하니 새로고침해도 폰을 바꿔도 그대로 남는다. */
-  window.__WAIT = list.filter(sw => sw.want_comment && !(sw.comments || []).length)
-    .map(sw => ({ id: sw.id, view: sw.view, note: sw.note || '', at: new Date(sw.created_at).getTime() }));
+  window.__WAIT = list.filter(askWait)
+    .map(sw => ({ id: sw.id, view: sw.view, note: sw.note || '', at: askAt(sw) }));
+  window.__ASKED = list.filter(askAt).map(sw => ({ id: sw.id, at: askAt(sw) }));
+  window.__NOASK = {};
+  list.forEach(sw => { if (!askFree(sw)) window.__NOASK[sw.id] = true; });
 
   /* 봤어요 도장 — 프로가 영상을 연 시각. 답변이 오기 전에도
      「프로가 확인했다」는 사실이 회원에게 먼저 닿는다. */
@@ -2579,9 +2581,9 @@ function syncRemote(list) {
     if (d.getTime() >= wStart) days.add(dkey(d));
   };
   /* 회원이 질문한 것만 센다. 프로가 먼저 남긴 답은 덤이라 횟수를 깎지 않는다.
-     세는 날은 스윙을 올린 날이다 — 일요일 질문에 월요일에 답했다고 다음 주 몫이
+     세는 날은 질문한 날이다 — 일요일 질문에 월요일에 답했다고 다음 주 몫이
      줄면 안 된다. */
-  list.filter(sw => sw.want_comment).forEach(sw => mark(sw.created_at));
+  window.__ASKED.forEach(a => mark(a.at));
   S.cmUsed = days.size;
   window.__REMOTE = list.map(sw => ({
     id: 'sv-' + sw.id, remoteId: sw.id, path: sw.path,
@@ -2645,7 +2647,8 @@ function loadComments() {
                  /* 상세 화면(pc1)이 영상과 메모까지 보여준다 — 어느 스윙에
                     달린 답인지 여기 실어 둔다 */
                  swingId: sw.id, swPath: sw.path, swAt: sw.created_at,
-                 note: sw.note || null })));
+                 note: sw.note || null,
+                 q: askIsAns(sw, c) })));       // 내가 물어서 받은 답인가, 프로가 먼저 해준 말인가
     out.sort((a, b) => new Date(b.at) - new Date(a.at));
     const had = window.__COMMENTS.length;
     window.__COMMENTS = out;
@@ -2780,6 +2783,11 @@ function shotWall(photos, view) {
    홈에는 제일 새 것 한 장만 세운다. 예전에는 세 개를 늘어놓았는데,
    글과 사진을 제대로 키우고 나면 세 개가 화면을 통째로 먹는다.
    나머지는 밑의 「모두 보기」가 맡는다. */
+/* 이름표 — 내가 물어본 답인지, 프로가 먼저 해준 말인지. 색과 말이 어디서나 같다 */
+const cmTag = q => '<span data-cm-tag="' + (q ? 'q' : 'pro') + '" style="flex:none;padding:2px 7px;border-radius:7px;white-space:nowrap;line-height:1.5;' + P_FONT + 'font-size:11.5px;font-weight:700;'
+  + (q ? 'background:rgba(33,64,47,.11);color:var(--ns-green)">내 질문' : 'background:rgba(201,138,43,.17);color:#7a4e0c">프로가 먼저') + '</span>';
+/* 물어본 말 한 줄 — 무엇을 물어 받은 답인지 */
+const cmAsked = c => c.q && (c.note || '').trim() ? '<span data-cm-asked style="display:block;margin:1px 0 5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;' + P_FONT + 'font-size:12.5px;font-weight:500;color:var(--ns-ink3)">“' + safe(c.note.trim()) + '”</span>' : '';
 function cmHome(c) {
   const ph = c.photos || [];
   return '<div data-cm-row="' + c.id + '" style="display:flex;flex-direction:column;gap:8px">'
@@ -2800,6 +2808,7 @@ function cmHome(c) {
           + '<span style="' + P_FONT + 'font-size:11px;font-weight:600;'
           + 'color:var(--ns-ink3)">' + md(new Date(c.swAt)) + ' 스윙</span>'
         : '')
+    + '<span style="flex:1"></span>' + cmTag(c.q)
     + '</span>'
     // ② 쓴 사람 — 한 줄을 통째로 준다
     + '<span style="' + P_FONT + 'font-size:12.5px;font-weight:700;letter-spacing:-.01em;'
@@ -2823,8 +2832,8 @@ function cmHome(c) {
 function cmCard(c) {
   const n = (c.photos || []).length, sw = (window.__SWINGS || []).find(r => r.remoteId === c.swingId), pic = sw && sw.poster, s = 'font-size:12px;font-weight:600;color:var(--ns-';
   return '<div data-cm-open="' + c.id + '" style="display:flex;gap:13px;margin-bottom:9px;padding:14px 15px;border:1px solid var(--ns-' + (c.read ? 'line' : 'green') + ');border-radius:15px;background:var(--ns-card);' + P_FONT + '">'
-    + '<div style="flex:1;min-width:0"><div style="display:flex;align-items:center;gap:7px;margin-bottom:6px"><span style="' + s + 'green);font-weight:700">' + cmWhen(c.at) + '</span><span style="' + s + 'ink3);font-weight:500">' + safe(c.view) + (n ? ' · 사진 ' + n : '') + '</span>'
-    + (c.read ? '' : '<span style="padding:2px 7px;border-radius:7px;background:var(--ns-green);font-size:11px;font-weight:700;color:#fff">새 답변</span>') + '</div>'
+    + '<div style="flex:1;min-width:0"><div style="display:flex;align-items:center;gap:7px;margin-bottom:6px"><span style="' + s + 'green);font-weight:700">' + cmWhen(c.at) + '</span><span style="' + s + 'ink3);font-weight:500">' + safe(c.view) + (n ? ' · 사진 ' + n : '') + '</span>' + cmTag(c.q)
+    + (c.read ? '' : '<span style="padding:2px 7px;border-radius:7px;background:var(--ns-green);font-size:11px;font-weight:700;color:#fff">새 답변</span>') + '</div>' + cmAsked(c)
     + '<div style="font-size:15px;line-height:1.6;letter-spacing:-.01em;color:var(--ns-ink);word-break:keep-all;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden">' + safe(c.body || '사진으로 답했어요') + '</div></div>'
     + (pic ? '<img src="' + pic + '" alt="" style="flex:none;align-self:center;width:46px;height:62px;border-radius:9px;object-fit:cover">' : '') + '</div>';
 }
@@ -3145,10 +3154,10 @@ function applyPc1() {
     const rows = mine.length ? mine : [c], wait = rdPending();
     box.innerHTML = head + '<div class="rd-body"><div class="rd-aim"><span>내가 보낸 스윙</span><b>' + md(when) + ' (' + DOW[when.getDay()] + ')' + (c.view ? ' · ' + safe(c.view) : '') + '</b>' + (note ? '<p>“' + safe(note) + '”</p>' : '') + '</div>'
       + '<div data-pc-body>' + rows.map((r, i) => { const n = (r.photos || []).length;
-        return '<div class="rd-a" data-cm-row2="' + i + '"><div class="rd-by' + (n ? ' ph' : '') + '"><i>이</i><span>이도형 프로</span><time>' + rdAgo(rdDay(new Date(r.at))) + '</time>' + (n ? shotStrip(r.photos, false) : '') + '</div>'
+        return '<div class="rd-a" data-cm-row2="' + i + '"><div class="rd-by' + (n ? ' ph' : '') + '"><i>이</i><span><span>이도형 프로</span> ' + cmTag(r.q) + '</span><time>' + rdAgo(rdDay(new Date(r.at))) + '</time>' + (n ? shotStrip(r.photos, false) : '') + '</div>'
           + (r.body ? '<p><span>' + safe(r.body) + '</span></p>' : '') + '</div>'; }).join('') + '</div>'
       + '<h4>내 스윙 영상</h4><div class="rd-vid" data-pc-video><video controls playsinline preload="metadata"></video></div></div>'
-      + '<div class="rd-foot"><button type="button" data-pc-ask>질문하기<small>이번 주 ' + quota().left + '회 남음</small></button><button type="button" class="' + (wait ? 'wait' : 'go') + '" data-pc-up>' + (wait ? '스윙 확인 중' : '스윙 보내기') + '</button></div>';
+      + '<div class="rd-foot"><button type="button" data-pc-ask>질문하기<small>이번 주 질문 ' + quota().left + '회 남음</small></button><button type="button" class="' + (wait ? 'wait' : 'go') + '" data-pc-up>' + (wait ? '스윙 확인 중' : '스윙 보내기') + '</button></div>';
     box.querySelectorAll('[data-cm-row2]').forEach(e => wireShots(e, rows[+e.dataset.cmRow2].photos || []));
     const v = box.querySelector('video'), put = u => { if (!u) return; PC1URL[c.swingId] = u; if (v.isConnected) v.src = u; };
     if (PC1URL[c.swingId]) v.src = PC1URL[c.swingId];
@@ -3815,14 +3824,14 @@ const WIRE = {
         '취소하면 이번 주 횟수는 돌려받아요.',
         '질문 취소하기', () => {
           /* 전에는 화면만 바꾸고 서버에는 안 알려서, 잠시 뒤 다시 「기다리는 중」이 됐다 */
-          const was = window.__WAIT.slice(), used = S.cmUsed;
+          const was = window.__WAIT.slice(), used = S.cmUsed, asked = window.__ASKED || [];
           const put = on => Promise.all(was.map(w => NS.want(w.id, on)))
             .catch(() => { toast('연결이 끊겨 바꾸지 못했어요'); return loadComments(); });
           put(false);
-          window.__WAIT = []; S.cmUsed = Math.max(0, used - 1);
+          window.__WAIT = []; window.__ASKED = asked.filter(a => !was.some(w => w.id === a.id)); was.forEach(w => { delete (window.__NOASK || {})[w.id]; }); S.cmUsed = Math.max(0, used - 1);
           go(swMerged() ? '2i' : '2b');
           toast('질문을 취소했어요 · 이번 주 ' + quota().left + '회 남음',
-            { label: '되돌리기', fn: () => { put(true); window.__WAIT = was; S.cmUsed = used; go('pc2'); } });
+            { label: '되돌리기', fn: () => { put(true); window.__WAIT = was; window.__ASKED = asked; S.cmUsed = used; go('pc2'); } });
         });
     });
   },

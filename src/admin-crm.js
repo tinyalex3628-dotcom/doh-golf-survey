@@ -49,7 +49,7 @@ function crmRoster() {
     m.ups.push(new Date(s.created_at).getTime());
     const n = (s.comments || []).length;
     m.cm += n;
-    if (s.want_comment && !n) m.wait++;
+    if (askWait(s)) m.wait++;
     if (!s.seen_at && !n) m.unseen++;
   });
 

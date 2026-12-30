@@ -72,3 +72,12 @@ function rdSetGoal(m, i, t) {
     if (h && h.on === rdToday()) { m.since = h.since; m.step = h.step; m.fix = h.fix; } else { m.since = rdToday(); m.step = m.fix = 0; } }
   if (has && !m.made) m.made = rdToday();
 }
+
+/* ── 질문과 프로가 먼저 한 말 ── 회원 앱과 관리자가 같은 셈을 쓴다.
+   횟수는 회원이 질문한 것만 센다. 그래서 「그 말이 질문에 대한 답인가」를 한 곳에서 정한다.
+   asked_at 은 서버가 적는다(supabase/asked.sql). 그 칸이 아직 없으면 달린 말은 전부 답으로 본다. */
+const askAt = sw => sw.want_comment ? +new Date(sw.asked_at || sw.created_at) : 0;
+const askIsAns = (sw, c) => !!askAt(sw) && (!sw.asked_at || +new Date(c.created_at) >= askAt(sw));
+const askWait = sw => !!askAt(sw) && !(sw.comments || []).some(c => askIsAns(sw, c));
+/* 이 스윙에 새로 질문할 수 있나 — 스윙 하나에 질문 하나. 프로가 먼저 말한 스윙은 시각을 아는 서버에서만 된다 */
+const askFree = sw => !sw.want_comment && (!(sw.comments || []).length || 'asked_at' in sw);

@@ -498,7 +498,7 @@ function topbar() {
 }
 
 /* 답을 기다리는 진짜 요청. 예전에는 화면 예시(waiting)를 세어, 아무도 안 물었는데 숫자가 떴다 */
-const bellAsk = () => (IN.pro && IN.list || []).filter(s => s.want_comment && !(s.comments || []).length)
+const bellAsk = () => (IN.pro && IN.list || []).filter(askWait)
   .sort((a, b) => new Date(a.created_at) - new Date(b.created_at));
 /* 종 위의 숫자 — 답을 기다리는 요청 + 회원이 새로 적은 일정 (일정은 확인을 눌러야 없어진다) */
 function bellN() {

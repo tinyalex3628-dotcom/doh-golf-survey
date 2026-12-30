@@ -30,6 +30,7 @@ const NS = {
 window.NS = NS;`;
 const HTML = RAW.slice(0, A) + STUB + RAW.slice(B);
 const srv = http.createServer((q, r) => {
+  if (/\.js$/.test(q.url)) { r.writeHead(404); return r.end(); }
   r.writeHead(200, { 'content-type': 'text/html; charset=utf-8' }); r.end(HTML);
 }).listen(8898);
 const b = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium' });
@@ -91,6 +92,26 @@ check('어제 질문을 기다리는 중에도 오늘 스윙으로 물을 수 �
 await load([Object.assign(sw('b', '2026-12-29', true), { note: '힘이 안 빠져요' })]);
 await p.evaluate(() => jump('pc2'));
 check('다시 켜도 보낸 질문이 보인다', await p.evaluate(() => document.querySelector('#stage').innerText.includes('“힘이 안 빠져요”')));
+
+console.log('프로가 먼저');
+await load([sw('a', '2026-12-30'), sw('b', '2026-12-28', false, '2026-12-30')]); s = await st();
+check('프로가 오늘 먼저 말했어도 질문할 수 있다', s.btn && s.left === 2 && await p.evaluate(() => !askBlock()), s);
+const AT = (o, t) => Object.assign(o, { asked_at: t });      // 질문한 시각을 아는 서버
+await load([AT(sw('b', '2026-12-28', false, '2026-12-29'), null)]); s = await st();
+check('프로가 먼저 말한 그 스윙에도 물을 수 있다', s.btn && await p.evaluate(() => askPick()[0].remoteId === 'b'), s);
+await load([sw('b', '2026-12-28', false, '2026-12-29')]);
+check('시각을 모르는 서버에서는 새 스윙을 올리라고 한다', await p.evaluate(() => /먼저 스윙/.test((askBlock() || [''])[0])));
+await load([AT(sw('b', '2026-12-20', true, '2026-12-22'), '2026-12-29T10:00:00+09:00')]);
+check('먼저 한 말 뒤에 물으면 기다리는 중이고, 질문한 주에서 한 번 준다', await p.evaluate(() => __WAIT.length === 1 && !__COMMENTS[0].q && quota().left === 1));
+await load([Object.assign(sw('q', '2026-12-28', true, '2026-12-29'), { note: '<i>왼팔</i>이 접혀요' }), sw('f', '2026-12-21', false, '2026-12-22')]);
+const r2 = await p.evaluate(() => { const g = e => [...e.querySelectorAll('[data-cm-tag]')].map(x => x.textContent), ls = g(document.querySelector('#stage')), ask = document.querySelector('#stage [data-cm-asked]'); jump('rd'); rdOpenSheet('ans'); const sh = g(document.querySelector('.rd-sheet')); rdShut(); jump('2a'); const h = g(document.querySelector('#stage')); goCm('c-f'); const d = g(document.querySelector('#stage')); return { ls, sh, h, d, ask: ask.textContent, html: ask.childElementCount }; });
+check('이름표가 네 화면에서 같다', r2.ls.join() === '내 질문,프로가 먼저' && r2.sh.join() === r2.ls.join() && r2.h[0] === '내 질문' && r2.d.join() === '프로가 먼저', r2);
+check('물어본 말이 붙고 코드로 안 돈다', r2.ask === '“<i>왼팔</i>이 접혀요”' && r2.html === 0);
+/* 서버에 칸이 아직 없어도 스윙이 사라지지 않는다 */
+{ const src = fs.readFileSync(new URL('../sb.js', import.meta.url), 'utf8'), a = src.indexOf('  const SW_COLS'), b = src.indexOf('  async function mine()'), log = [];
+  const fake = { from: () => ({ select: q => { log.push(/asked_at/.test(q)); return Promise.resolve(/asked_at/.test(q) ? { error: { code: '42703' } } : { data: [1] }); } }) };
+  const f = new Function('client', src.slice(a, b) + 'return swings;')(() => fake), x = await f('id,', q => q), y = await f('id,', q => q);
+  check('칸이 없으면 빼고 다시 읽고, 다음부터는 바로 읽는다', x.data && y.data && log.join() === 'true,false,false', log); }
 
 await load([sw('old', '2026-12-29')]);
 await p.evaluate(() => { window.__SWINGS.unshift({ id: 'x', at: Date.now(), view: '정면' }); askPro(); });

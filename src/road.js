@@ -239,7 +239,7 @@ function rdSheet(slide) {
   const box = document.createElement('div'); box.className = 'rd-sheet' + (day ? ' day' : '') + (slide ? ' in' : '');
   box.innerHTML = '<div role="dialog" aria-label="' + name + '"><div class="rd-sh"><button type="button" data-rd-back aria-label="뒤로"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"></path></svg></button><b>'
     + name + '</b></div><div class="rd-body">' + (ans ? rdAnsHtml(x, told) : day ? dayHtml() : rdGoalHtml(x)) + '</div>'
-    + (ans ? '<div class="rd-foot"><button type="button" data-rd-ask2>질문하기<small>이번 주 ' + quota().left + '회 남음</small></button><button type="button" class="' + (wait ? 'wait' : 'go') + '" data-rd-send>' + (wait ? '스윙 확인 중' : '스윙 보내기') + '</button></div>' : '') + '</div>';
+    + (ans ? '<div class="rd-foot"><button type="button" data-rd-ask2>질문하기<small>이번 주 질문 ' + quota().left + '회 남음</small></button><button type="button" class="' + (wait ? 'wait' : 'go') + '" data-rd-send>' + (wait ? '스윙 확인 중' : '스윙 보내기') + '</button></div>' : '') + '</div>';
   box.addEventListener('click', e => { const t = e.target, v = t.closest('[data-rd-cm]'); e.stopPropagation();
     if (t === box || t.closest('[data-rd-back]')) rdLeave();
     else if (day && dayClick(t)) return;
@@ -258,8 +258,8 @@ function rdSheet(slide) {
 function rdAnsHtml(x, told) {
   const m = rdData(), done = m.cur >= m.goals.length, no = !done && rdBlank(m, m.cur), g = m.goals[m.cur], tag = m.empty ? 'div' : 'button';
   return '<' + tag + (m.empty ? '' : ' type="button" data-rd-all') + ' class="rd-now"><span>지금 할 연습</span><b>' + (done ? '도착했어요' : no ? RD_NONE : x(g.t)) + '</b>' + (m.empty ? '' : '<i>›</i>') + '</' + tag + '>'
-    + (told.map((a, i) => '<div class="rd-a sm" data-rd-i="' + i + '"><div class="rd-by"><time>' + rdAgo(a.on) + '</time>' + (a.d ? '<small>' + rdMd(dyNum(a.d.day)) + ' ' + x(a.d.kind) + '</small>' : '')
-      + (a.c ? '<button type="button" class="rd-v" data-rd-cm="' + x(a.c.id) + '">내 스윙이랑 같이 보기 ›</button>' : '') + '</div><p>' + x(a.t) + '</p>' + (a.c && a.c.photos.length ? shotStrip(a.c.photos, true) : '') + '</div>').join('')
+    + (told.map((a, i) => '<div class="rd-a sm" data-rd-i="' + i + '"><div class="rd-by"><time>' + rdAgo(a.on) + '</time>' + (a.d ? '<small>' + rdMd(dyNum(a.d.day)) + ' ' + x(a.d.kind) + '</small>' : cmTag(a.c && a.c.q))
+      + (a.c ? '<button type="button" class="rd-v" data-rd-cm="' + x(a.c.id) + '">내 스윙 보기 ›</button>' : '') + '</div>' + (a.c ? cmAsked(a.c) : '') + '<p>' + x(a.t) + '</p>' + (a.c && a.c.photos.length ? shotStrip(a.c.photos, true) : '') + '</div>').join('')
       || '<div class="rd-a"><p>아직 받은 답변이 없어요.</p></div>');
 }
 /* 목표 전체 — 정해둔 칸은 전부 보여준다 */

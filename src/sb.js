@@ -112,14 +112,20 @@ const NS = (() => {
      「내 것」으로 들어와서, 회원에게 답을 써주고 나면 자기 홈에
      「프로 답변이 도착했어요」가 떴다.
      규칙은 바닥이지 질문의 뜻이 아니다 — mine() 은 이름 그대로여야 한다. */
+  /* 질문한 시각(asked_at) 칸은 나중에 생겼다 — 서버에 아직 없으면 빼고 다시 읽는다 */
+  const SW_COLS = 'view,path,size,note,club,want_comment,seen_at,created_at,comments(id,body,photos,created_at,read_at)';
+  let noAsked = false;
+  async function swings(cols, more) {
+    const read = extra => more(client().from('swings').select(cols + extra + SW_COLS));
+    let r = await read(noAsked ? '' : 'asked_at,');
+    if (r.error && !noAsked && (r.error.code === '42703' || /asked_at/.test(r.error.message || ''))) { noAsked = true; r = await read(''); }
+    return r;
+  }
   async function mine() {
     const c = client();
     const u = await ready();
     if (!c || !u) return [];
-    const r = await c.from('swings')
-      .select('id,view,path,size,note,club,want_comment,seen_at,created_at,comments(id,body,photos,created_at,read_at)')
-      .eq('owner', u.id)
-      .order('created_at', { ascending: false });
+    const r = await swings('id,', q => q.eq('owner', u.id).order('created_at', { ascending: false }));
     return r.error ? [] : (r.data || []);
   }
 
@@ -128,9 +134,7 @@ const NS = (() => {
     const c = client();
     const u = await ready();
     if (!c || !u) return [];
-    const r = await c.from('swings')
-      .select('id,owner,view,path,size,note,club,want_comment,seen_at,created_at,comments(id,body,photos,created_at,read_at)')
-      .order('created_at', { ascending: false }).limit(200);
+    const r = await swings('id,owner,', q => q.order('created_at', { ascending: false }).limit(200));
     return r.error ? [] : (r.data || []);
   }
 
