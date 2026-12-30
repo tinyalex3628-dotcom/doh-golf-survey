@@ -496,9 +496,12 @@ function topbar() {
   </div>`;
 }
 
-/* 종 위의 숫자 — 시간이 지난 요청 + 회원이 새로 적은 일정 (일정은 확인을 눌러야 없어진다) */
+/* 답을 기다리는 진짜 요청. 예전에는 화면 예시(waiting)를 세어, 아무도 안 물었는데 숫자가 떴다 */
+const bellAsk = () => (IN.pro && IN.list || []).filter(s => s.want_comment && !(s.comments || []).length)
+  .sort((a, b) => new Date(a.created_at) - new Date(b.created_at));
+/* 종 위의 숫자 — 답을 기다리는 요청 + 회원이 새로 적은 일정 (일정은 확인을 눌러야 없어진다) */
 function bellN() {
-  const n = unread() + cwDayNew().length;
+  const n = bellAsk().length + cwDayNew().length;
   return `<span data-bell-n style="position:absolute;top:3px;right:3px;min-width:15px;height:15px;
     border-radius:9px;background:var(--ns-danger);color:#FFF;font-size:9.5px;font-weight:700;
     font-family:var(--font-num);display:${n ? 'flex' : 'none'};align-items:center;justify-content:center;
@@ -513,40 +516,25 @@ function bellBox() {
         <span style="font-size:12.5px;font-weight:700;color:var(--ns-ink);line-height:1.5">${esc(cwName(d.owner))} 님이 일정을 추가했어요</span>
         <span style="font-size:11.5px;font-weight:500;color:var(--ns-ink3);line-height:1.5">${esc(cwDayT(d) + (d.memo ? ' · ' + d.memo : ''))}</span>
       </span></div>`).join('');
-  const list = alerts();
-  const row = a => {
-    const m = mem(a.q);
-    const isNew = !S.read[a.id];
-    return `<div data-alert="${a.id}" style="display:flex;gap:10px;padding:11px 12px;cursor:pointer;
-      border-bottom:1px solid #F2ECE2;background:${isNew ? 'var(--ns-soft)' : 'transparent'}">
-      <span style="flex:none;width:7px;height:7px;border-radius:50%;margin-top:6px;
-        background:${isNew ? (urgent(a.q.left) ? 'var(--ns-danger)' : 'var(--ns-bronze)') : 'transparent'}"></span>
+  const list = bellAsk();
+  const row = s => `<div data-cw-ask="${esc(s.id)}" style="display:flex;gap:10px;padding:11px 12px;cursor:pointer;
+      border-bottom:1px solid #F2ECE2;background:var(--ns-soft)">
+      <span style="flex:none;width:7px;height:7px;border-radius:50%;margin-top:6px;background:var(--ns-bronze)"></span>
       <span style="flex:1;min-width:0;display:flex;flex-direction:column;gap:3px">
-        <span style="font-size:12.5px;font-weight:${isNew ? 700 : 500};color:var(--ns-ink);line-height:1.5">
-          ${esc(m.name)} 님 요청이 온 지 <b style="font-family:var(--font-num)">${a.at}시간</b> 지났어요</span>
-        <span style="font-size:11px;font-weight:500;color:var(--ns-ink3);line-height:1.5;
-          display:-webkit-box;-webkit-line-clamp:1;-webkit-box-orient:vertical;overflow:hidden">
-          ${esc(a.q.note)}</span>
-        <span style="font-size:10.5px;font-weight:700;font-family:var(--font-num);
-          color:${urgent(a.q.left) ? 'var(--ns-danger)' : 'var(--ns-ink3)'}">${left(a.q.left)}
-          ${a.n > 1 ? ` · ${a.n}번째 알림` : ''}</span>
+        <span style="font-size:12.5px;font-weight:700;color:var(--ns-ink);line-height:1.5">${esc(inName(s.owner))} 님이 답변을 기다려요 · ${inWhen(s.created_at)}</span>
+        ${s.note ? `<span style="font-size:11.5px;font-weight:500;color:var(--ns-ink3);line-height:1.5">${esc(s.note)}</span>` : ''}
       </span></div>`;
-  };
   return `<div style="position:absolute;top:44px;right:-6px;width:330px;background:var(--ns-card);
     border:1px solid var(--ns-line);border-radius:12px;box-shadow:0 16px 38px -20px rgba(38,40,42,.5);
     z-index:9;overflow:hidden;display:flex;flex-direction:column">
     <div style="flex:none;display:flex;align-items:center;padding:12px 13px;border-bottom:1px solid var(--ns-line)">
       <span style="flex:1;font-size:13px;font-weight:700;color:var(--ns-ink)">알림</span>
-      ${unread() ? `<span data-readall style="font-size:11px;font-weight:700;color:var(--ns-green);
-        cursor:pointer">모두 읽음</span>` : ''}
     </div>
     <div style="max-height:340px;overflow-y:auto">
       ${days}${days || list.length ? list.map(row).join('')
         : `<div style="padding:26px 14px;text-align:center;font-size:12px;font-weight:500;
-            color:var(--ns-ink3);line-height:1.7">지금은 알릴 게 없어요.<br>${ALERT_STEPS.filter(h => S.steps[h]).join(' · ')}시간이 지나면 알려드릴게요.</div>`}
+            color:var(--ns-ink3);line-height:1.7">지금은 알릴 게 없어요.<br>새 일정이나 답변 요청이 오면 여기에 떠요.</div>`}
     </div>
-    <div data-nav="set" style="flex:none;padding:11px 13px;border-top:1px solid var(--ns-line);
-      font-size:11.5px;font-weight:600;color:var(--ns-ink3);cursor:pointer">알림 설정 ›</div>
   </div>`;
 }
 
@@ -649,7 +637,8 @@ function pageHome() {
     <div style="max-width:1120px;margin:0 auto;padding:30px 30px 44px;display:flex;flex-direction:column;gap:28px">
       <div style="display:flex;flex-direction:column;gap:6px">
         <span style="font-size:24px;font-weight:700;letter-spacing:-.03em;color:var(--ns-ink)">오늘 할 일</span>
-        <span style="font-size:13.5px;font-weight:400;color:var(--ns-ink3)">7월 22일 수요일</span></div>
+        <span style="font-size:13.5px;font-weight:400;color:var(--ns-ink3)">${(d => (d.getMonth() + 1) + '월 ' + d.getDate() + '일 ' + '일월화수목금토'[d.getDay()] + '요일')(new Date())}</span></div>
+      ${cwFresh()}
       ${crmCallBox(3)}
       <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(206px,1fr));gap:12px">
         ${TODAY.map(t => {
