@@ -18,3 +18,5 @@ src/_*.png
 
 # 테스트용 playwright — 세션 스크래치패드로 잇는 링크다
 src/node_modules
+
+__pycache__/

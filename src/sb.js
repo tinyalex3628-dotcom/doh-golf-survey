@@ -316,6 +316,40 @@ const NS = (() => {
     await c.from('reviews').update({ read_at: new Date().toISOString() }).eq('id', id);
   }
 
+  /* ── 레슨 요약 ── PC 가 초안을 올리고(lesson-pc/) 프로가 보내면 회원에게 보인다.
+     회원은 보낸 것만, 그 안에서도 자기에게 필요한 칸만 받는다 */
+  async function lessons(all) {
+    const c = client();
+    const u = await ready();
+    if (!c || !u) return [];
+    let q = c.from('lessons').select('id,day,mins,title,body,sent_at,read_at' + (all ? ',owner,file' : ''));
+    if (!all) q = q.eq('owner', u.id).not('sent_at', 'is', null);      // 프로가 회원 앱을 열어도 남의 것이 섞이지 않게
+    const r = await q.order('day', { ascending: false }).limit(all ? 500 : 200);
+    if (r.error) throw r.error;
+    return r.data || [];
+  }
+  async function lessonSet(id, row) {
+    const c = client();
+    await ready();
+    const r = await c.from('lessons').update(row).eq('id', id).select('id');
+    if (r.error) throw r.error;
+    if (!(r.data || []).length) throw new Error('레슨 요약을 못 찾았어요');
+  }
+  const saveLesson = (id, l) => lessonSet(id, { owner: l.owner, title: l.title, body: l.body });
+  const sendLesson = (id, l) => lessonSet(id, { owner: l.owner, title: l.title, body: l.body, sent_at: new Date().toISOString(), read_at: null });
+  const unsendLesson = id => lessonSet(id, { sent_at: null, read_at: null });
+  async function delLesson(id) {
+    const c = client();
+    await ready();
+    const r = await c.from('lessons').delete().eq('id', id);
+    if (r.error) throw r.error;
+  }
+  async function readLesson(id) {
+    const c = client();
+    await ready();
+    await c.rpc('read_lesson', { lid: id });
+  }
+
   /* ── 탈퇴 ─────────────────────────────────────────────────────────
      앱 안에서 계정을 정말로 지운다. 순서가 중요하다 —
        ① 창고의 영상 파일부터 (표가 사라지면 경로를 잃어서 못 지운다)
@@ -446,6 +480,7 @@ const NS = (() => {
     setName, setPlan, setResearch, note, want, wipe,
     reviews, sendReview, readReview,
     road, roads, saveRoad, days, addDay, delDay, markDay,
+    lessons, saveLesson, sendLesson, unsendLesson, delLesson, readLesson,
     saveOpen, refresh,
     signUp, signIn, signOut,
     nick: () => nickname,

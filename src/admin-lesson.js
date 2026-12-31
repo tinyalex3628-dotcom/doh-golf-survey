@@ -17,7 +17,7 @@ const lpDay = d => { const t = new Date(d + 'T00:00:00'); return (t.getMonth() +
 
 /* ── 누구 레슨인가 ── 파일 이름의 성함과 회원의 실명·닉네임을 견준다 */
 const lpKey = s => String(s || '').replace(/\s+/g, '').replace(/(회원님|회원|님)$/, '').toLowerCase();
-const lpFileName = l => lpKey(String(l.file || '').replace(/\.[a-z0-9]+$/i, '').replace(/\d+[년월일]?/g, ' ').replace(/[./_\-()]+/g, ' ').trim());
+const lpFileName = l => lpKey(String(l.file || '').replace(/\.[a-z0-9]+$/i, '').replace(/\d+(?:시|분|초)(?![가-힣])/g, ' ').replace(/\d+[년월일]?/g, ' ').replace(/[./_\-()]+/g, ' ').trim());
 const lpPeople = () => (IN.people || []).filter(p => !p.is_pro && (p.real_name || p.nickname));
 const lpWho = p => p.real_name || p.nickname;
 const lpNick = p => p.real_name && p.nickname ? p.nickname : '';
