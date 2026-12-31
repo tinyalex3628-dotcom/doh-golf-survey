@@ -15,7 +15,7 @@ class Names(unittest.TestCase):
             ('12-29 김민준.mp3', '2026-12-29', '김민준'), ('12.29 김민준 회원님.wav', '2026-12-29', '김민준'), ('2026-12-29 김민준.mp3', '2026-12-29', '김민준'), ('20261229_김민준.mp3', '2026-12-29', '김민준'),
             ('261229_1030 김민준.mp3', '2026-12-29', '김민준'), ('김민준 1229.mp3', '2026-12-29', '김민준'), ('1229 김민준 (2).mp3', '2026-12-29', '김민준'), ('1229 김민준 2.mp3', '2026-12-29', '김민준'),
             ('1229 김한일.mp3', '2026-12-29', '김한일'), ('12월 29일 김일도.mp3', '2026-12-29', '김일도'), ('1229김민준.mp3', '2026-12-29', '김민준'), ('12월29일일도.mp3', '2026-12-29', '일도'), ('1229 10시 이시우.mp3', '2026-12-29', '이시우'), ('1229 분이.mp3', '2026-12-29', '분이'),
-            ('김민준.mp3', '2026-12-20', '김민준'), ('1399 김민준.mp3', '2026-12-20', '김민준'), ('240101_1030.mp3', '2026-12-20', ''), ('190101_1030 김민준.mp3', '2026-12-20', '김민준'), ('1229.mp3', '2026-12-29', ''), ('1229 David Kim.m4a', '2026-12-29', 'David Kim')]:
+            ('김민준.mp3', '2026-12-20', '김민준'), ('1399 김민준.mp3', '2026-12-20', '김민준'), ('240101_1030.mp3', '2026-12-20', ''), ('190101_1030 김민준.mp3', '2026-12-20', '김민준'), ('1229.mp3', '2026-12-29', ''), ('REC00012.MP3', '2026-12-20', ''), ('새 녹음 3.m4a', '2026-12-20', ''), ('261229_1030_01.mp3', '2026-12-29', ''), ('261229_1030 - 복사본.mp3', '2026-12-29', ''), ('녹음/1229 김민준.mp3', '2026-12-29', '김민준'), ('FOLDER01/261229_1030 김민준.mp3', '2026-12-29', '김민준'), ('1229 David Kim.m4a', '2026-12-29', 'David Kim')]:
             with self.subTest(f): d, n = L.read_name(f, MT, TODAY); self.assertEqual((d.isoformat(), n), (day, name))
 
 class Base(unittest.TestCase):
@@ -33,7 +33,9 @@ class Folder(Base):
     def test_same_day_same_person_is_one_lesson(self):
         self.put('1229 김민준.mp3', b'1'); self.put('1229 김민준 2.mp3', b'2'); self.put('1229 이서연.mp3', b'3'); self.put('1230 김민준.mp3', b'4'); self.box.jobs(0, TODAY)
         self.assertEqual([(str(j.day), j.name, len(j.paths)) for j in self.box.jobs(9, TODAY)], [('2026-12-29', '김민준', 2), ('2026-12-29', '이서연', 1), ('2026-12-30', '김민준', 1)])
-    def test_no_name_files_are_not_joined(self): self.put('1229.mp3', b'1'); self.put('1229_1.mp3', b'2'); self.box.jobs(0, TODAY); self.assertEqual(len(self.box.jobs(9, TODAY)), 2)
+    def test_waits_for_the_name(self):
+        a = self.put('261229_1030.mp3', b'1'); self.put('REC001.mp3', b'2'); self.box.jobs(0, TODAY); self.assertEqual((self.box.jobs(99, TODAY), self.box.nameless), ([], 2))
+        a.rename(self.h / '261229_1030 김민준.mp3'); self.box.jobs(100, TODAY); j, = self.box.jobs(109, TODAY); self.assertEqual((j.name, str(j.day), self.box.nameless), ('김민준', '2026-12-29', 1))
     def test_away_never_overwrites(self):
         self.put('끝난 것/김민준/1229 김민준.mp3', b'old'); self.put('1229/김민준.mp3', b'new'); self.box.jobs(0, TODAY); self.box.away(self.box.jobs(9, TODAY)[0], L.DONE, '글')
         self.assertEqual(self.tree(), ['끝난 것/김민준/1229 김민준 (2).mp3', '끝난 것/김민준/1229 김민준 (2).txt', '끝난 것/김민준/1229 김민준.mp3']); self.assertEqual((self.h / '끝난 것/김민준/1229 김민준.mp3').read_bytes(), b'old'); self.assertFalse((self.h / '1229').exists())
@@ -75,7 +77,7 @@ class Round(Base):
     def notes(self): return [a[2] for a in self.said if a[2]]
     def test_one_round(self):
         self.put('1229 김민준.mp3', b'1'); self.put('1229 김민준 2.mp3', b'2'); self.turn(); self.assertTrue(self.turn()); r, = Fake.rows.values()
-        self.assertEqual((r['file'], r['day'][5:], r['mins'], r['title'], r['body']), ('1229 김민준 2.mp3', '12-29', 20, '왼팔 펴기', GOOD['body'])); self.assertNotIn('owner', r); self.assertNotIn('sent_at', r)
+        self.assertEqual((r['file'], r['day'][5:], r['mins'], r['title'], r['body']), ('1229 김민준.mp3', '12-29', 20, '왼팔 펴기', GOOD['body'])); self.assertNotIn('owner', r); self.assertNotIn('sent_at', r)
         self.assertEqual(self.tree(), ['끝난 것/김민준/1229 김민준 2.mp3', '끝난 것/김민준/1229 김민준 2.txt', '끝난 것/김민준/1229 김민준.mp3']); t = (self.h / '끝난 것/김민준/1229 김민준 2.txt').read_text('utf-8'); self.assertIn('[01:05] ', t); self.assertIn('[11:05] ', t)
         self.assertEqual(list((L.DATA / 'work').iterdir()), []); self.assertIn('올라갔어요', self.notes()[0]); self.assertNotIn('왼팔을 펴세요', json.dumps(Fake.log, ensure_ascii=False))           # 받아쓴 글은 서버로 안 간다
     def test_same_recording_twice(self):
@@ -83,6 +85,7 @@ class Round(Base):
     def test_server_down_does_not_listen_again(self):
         self.put('1229 김민준.mp3'); self.turn(); Fake.fail = [(500, {})]; self.assertFalse(self.turn()); self.assertEqual(self.tree(), ['1229 김민준.mp3']); self.turn(); self.assertEqual(self.ear.n, 1); self.assertTrue(self.turn(400)); self.assertEqual((self.ear.n, len(Fake.rows)), (1, 1))
     def test_offline(self): self.put('1229 김민준.mp3'); self.turn(); self.sv.url = 'http://127.0.0.1:9'; self.assertFalse(self.turn()); self.turn(70); self.assertEqual(len(self.notes()), 1); self.assertIn('인터넷', self.notes()[0]); self.assertEqual(self.said[-1][0], 'stop')
+    def test_flag_asks_for_the_name(self): self.put('261229_1030.mp3'); self.turn(); self.turn(); self.assertEqual(self.said[-1][:2], ('name', '성함을 적어 주세요 (1개)')); self.assertEqual(self.ear.n, 0)
     def test_no_table(self): self.put('1229 김민준.mp3'); self.turn(); Fake.fail = [(404, {'code': 'PGRST205'})]; self.turn(); self.assertIn('레슨 표', self.notes()[0])
     def test_expired_token_is_renewed(self): self.put('1229 김민준.mp3'); self.turn(); self.sv.token = 'old'; self.turn(); self.assertTrue(self.turn()); self.assertEqual(len(Fake.rows), 1)
     def test_login_lost_then_again(self): self.put('1229 김민준.mp3'); self.turn(); Fake.tokens = set(); self.sv.until = 0; self.turn(); self.assertIn('다시 로그인', self.notes()[0]); L.Server(self.sv.url, self.sv.file).login('pro', 'right'); self.w.again(); self.assertTrue(self.turn())

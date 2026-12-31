@@ -1,12 +1,12 @@
 # -*- coding: utf-8 -*-
 """작업 표시줄 아이콘 — 컴퓨터를 켜면 뜨고, 뒤에서 lesson.py 를 돌린다.
-   초록 = 기다리는 중 · 노랑 = 정리하는 중 · 빨강 = 봐줄 일이 있다 (올려 보면 무슨 일인지 적혀 있다)"""
+   초록 = 기다리는 중 · 노랑 = 정리하는 중 · 파랑 = 성함을 기다리는 중 · 빨강 = 봐줄 일이 있다 (올려 보면 무슨 일인지 적혀 있다)"""
 import os, socket, subprocess, sys, threading, webbrowser
 import lesson as L
 
 CONSOLE = 'https://tinyalex3628-dotcom.github.io/doh-golf-survey/admin.html'
 PORT = 47831      # setup.py 와 같은 번호
-COLOR = {'idle': '#21402F', 'busy': '#D9962B', 'stop': '#C0392B'}
+COLOR = {'idle': '#21402F', 'busy': '#D9962B', 'stop': '#C0392B', 'name': '#2F6FB0'}
 
 def picture(state):
     from PIL import Image, ImageDraw

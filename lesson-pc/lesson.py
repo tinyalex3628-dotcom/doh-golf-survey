@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 """레슨 녹음 → 글 → 요약 → 관리자 콘솔 「레슨 요약」
 
-  「레슨녹음」 폴더에 「1229 김민준.mp3」 를 넣으면
+  녹음기에서 「레슨녹음」 폴더로 바로 옮기고 이름을 「1229 김민준」 으로 바꾸면 (성함을 적기 전에는 안 건드린다)
     ① 이 컴퓨터 안에서 글로 바꾸고 (faster-whisper · 녹음은 밖으로 안 나간다)
     ② 그 글을 클로드가 요약하고 (claude -p · 이 컴퓨터에 로그인된 구독)
     ③ 요약만 서버에 올린다 (회원 이름은 파일 이름으로 콘솔이 찾는다)
@@ -56,6 +56,8 @@ DATES = [re.compile(p) for p in (
     r'(?<!\d)(?P<m>\d{1,2})\s*[-./_]\s*(?P<d>\d{1,2})(?!\d)',
     r'(?<!\d)(?P<m>\d\d)(?P<d>\d\d)(?!\d)')]
 
+NONAME = re.compile(r'새|new|sony|rec|record|recording|recorder|voice|audio|sound|track|file|folder|memo|mic|녹음|음성|녹음파일|파일|메모|복사본|레슨|lesson', re.I)      # 녹음기가 붙이는 말 — 성함이 아니다
+
 def read_name(rel, mtime, today=None):
     """「1229 김민준.mp3」 「1229/김민준.mp3」 → (날짜, '김민준'). 날짜가 없으면 녹음 파일의 시각"""
     today = today or dt.date.today()
@@ -74,13 +76,15 @@ def read_name(rel, mtime, today=None):
     name = re.sub(r'[()\[\]{}._\-+~,]+', ' ', name)
     name = ' '.join(name.split())
     name = re.sub(r'\s*(회원님|회원|님)$', '', name)
+    name = ' '.join(t for t in name.split() if not NONAME.fullmatch(t))
+    if re.fullmatch(r'[A-Za-z]?', name): name = ''
     return day or dt.date.fromtimestamp(mtime), name
 
 safe = lambda s: re.sub(r'[<>:"/\\|?*\x00-\x1f]', '', s).strip(' .') or '이름 없음'
 
 class Box:
     """「레슨녹음」 폴더 — 아직 안 한 것이 여기 있다. 한 것은 옮겨지므로 따로 적어 둘 장부가 없다"""
-    def __init__(self, home=HOME, quiet=8): self.home, self.quiet, self.seen = Path(home), quiet, {}
+    def __init__(self, home=HOME, quiet=8): self.home, self.quiet, self.seen, self.nameless = Path(home), quiet, {}, 0
     def files(self):
         out = []
         for p in sorted(self.home.rglob('*')):
@@ -98,13 +102,14 @@ class Box:
         except OSError: return False
     def jobs(self, now=None, today=None):
         """같은 날 같은 사람 것이 여러 개면(녹음이 끊긴 것) 한 레슨으로 묶는다"""
-        now = time.monotonic() if now is None else now; group, files = {}, self.files()
+        now = time.monotonic() if now is None else now; group, files, self.nameless = {}, self.files(), 0
         self.seen = {p: v for p, v in self.seen.items() if p in files}
         for p in files:
             try: ok = self.copied(p, now)
             except FileNotFoundError: continue
             rel = p.relative_to(self.home).as_posix(); day, name = read_name(rel, p.stat().st_mtime, today)
-            group.setdefault((day, name or rel), []).append((p, rel, name, ok))
+            if not name: self.nameless += 1; continue                       # 옮겨 놓고 이름을 바꾸는 중이다 — 성함이 붙을 때까지 기다린다
+            group.setdefault((day, name), []).append((p, rel, name, ok))
         return [Job(day, v[0][2], [q[0] for q in v], v[0][1]) for (day, _), v in sorted(group.items(), key=lambda q: q[0]) if all(q[3] for q in v)]
     def away(self, job, folder, text=None):
         """끝난 것 / 확인해주세요 로 옮긴다"""
@@ -249,7 +254,7 @@ class Server:
             raise Later('서버가 잠깐 안 돼요', 120)
     def put(self, job, mins, s):
         """초안으로 올린다. 이미 올린 녹음이면 그대로 둔다 (프로가 고쳐 놓은 것을 덮지 않게)"""
-        self.fresh(); row = {'id': job.id, 'file': job.rel[:120], 'day': job.day.isoformat(), 'mins': mins, 'title': s['title'], 'body': s['body']}
+        self.fresh(); row = {'id': job.id, 'file': f'{job.day:%m%d} {job.name}'[:120] + job.paths[0].suffix.lower(), 'day': job.day.isoformat(), 'mins': mins, 'title': s['title'], 'body': s['body']}
         try: return bool(self.call('POST', '/rest/v1/lessons?on_conflict=id&select=id', row, {'Prefer': 'resolution=ignore-duplicates,return=representation'}))
         except urllib.error.HTTPError as e:
             if e.code == 401: self.until = 0; raise Later('다시 로그인하는 중이에요', 5)
@@ -259,7 +264,7 @@ class Server:
 
 # ── 한 바퀴 ────────────────────────────────────────────────────────
 class Worker:
-    """say(상태, 글, 알림) — 상태: idle · busy · stop"""
+    """say(상태, 글, 알림) — 상태: idle · busy · stop · name(성함을 기다림)"""
     def __init__(self, say=lambda *a: None, box=None, ear=None, server=None, think=summarize): self.say, self.box, self.ear, self.server, self.think, self.wait, self.told = say, box or Box(), ear or Ear(), server or Server(), think, {}, {}
     def cache(self, job): return DATA / 'work' / (job.id + '.json')
     def one(self, job):
@@ -293,7 +298,8 @@ class Worker:
                 n = self.wait.get(key, (0, 0, 0)); n = (n[2] if len(n) > 2 else 0) + 1; log.exception('오류 %s', job.rel); left = e
                 if n >= 3: self.wait.pop(key, None); self.box.away(job, BAD); self.say('idle', '', f'{job.label}: 이 파일은 못 열었어요. 「{BAD}」 폴더로 옮겼어요'); did = True
                 else: self.wait[key] = (clock + 60, e, n); self.say('stop', job.label + ' 다시 해볼게요', None)
-        if left is None: self.say('idle', '', None)
+        if left is None:
+            n = self.box.nameless; self.say('name' if n else 'idle', f'성함을 적어 주세요 ({n}개)' if n else '', None)
         return did
     def again(self): self.wait.clear(); self.told.clear()               # 로그인을 다시 했을 때 — 기다리지 않고 바로
     def run(self, stop, pause=threading.Event()):
