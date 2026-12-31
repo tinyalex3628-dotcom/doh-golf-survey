@@ -1,6 +1,12 @@
 {
 document.documentElement.classList.remove('ns-boot');
-document.querySelector('.wrap').insertAdjacentHTML('beforeend', `<section class="ctl">
+document.querySelector('.wrap').insertAdjacentHTML('beforeend', `<section class="ctl" data-for="ls">
+  <h2>레슨기록 시안</h2>
+  <p class="lead">폰은 회원이 보는 앱입니다. 콘솔에서 「보내기」를 누르면 그 레슨이 날짜로 여기 올라옵니다. 폰에서 눌러 보세요.</p>
+  <h3>다른 모습도 보기</h3>
+  <div class="pick" id="p-ls"><button data-v="many" aria-pressed="true">레슨 네 번</button><button data-v="one">첫 레슨</button><button data-v="none">아직 없음</button></div>
+  <p class="foot">레슨 내용은 지어낸 예시입니다. 실제 앱에는 아직 없습니다. <button id="p-road">나의 코스 조종판 열기</button></p>
+</section><section class="ctl" data-for="rd">
   <h2>프로님 조종판</h2>
   <p class="lead">폰은 회원이 보는 앱입니다. 폰에서 뗏목 위 프로님을 누르면 목표와 답변이 나옵니다.</p>
   <div id="p-days"></div>
@@ -100,6 +106,14 @@ ctl.addEventListener('click', e => { const { delf } = e.target.dataset, m = me()
   if (delf !== undefined) { m.fields.splice(+delf, 1); full(); } });
 
 put(); paint(); forms(); jump('rd');
+/* 지금 다듬는 화면은 레슨기록이다 — 거기서 열고, 조종판도 보고 있는 화면 것만 */
+const side = () => document.querySelectorAll('.ctl').forEach(e => { e.hidden = (e.dataset.for === 'rd') !== (S.route === 'rd'); });
+const draw = render; render = function () { draw(); side(); };
+const all = window.__pvLessons;
+$('p-ls').onclick = e => { const v = e.target.dataset.v; if (!v) return; window.__pvLessons = v === 'many' ? all : v === 'one' ? all.slice(0, 1) : []; window.__LESSONS = []; S.les = 'les'; jump('2i'); loadLessons();
+  $('p-ls').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b === e.target)); };
+$('p-road').onclick = () => jump('rd');
+jump('2i');
 window.__pv = { get D() { return D; } };
 };
 window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data ?? null);

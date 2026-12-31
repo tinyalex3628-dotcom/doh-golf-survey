@@ -33,6 +33,7 @@ cp preview/three.min.js ../docs/     # 나의 코스 3D — 그 화면에 들어
 | `admin-crm.js` | 회원 명부(상태·등급) + 주간 지표 다섯 + CSV — 전부 서버 데이터에서 계산 |
 | `road-core.js` | 나의 코스 셈(날짜·걸음·통과). 회원 앱과 관리자가 **같은 파일**을 쓴다 |
 | `font-pretendard.css` | 앱 글씨 — Pretendard 하나(한글 2,350자). `font_pretendard.py` 가 만든다. 명조(Hahmlet)는 2026-12 에 뺐다 |
+| `lesson.js` | 레슨기록 탭을 레슨기록 / 답변기록 둘로 가르고, 레슨 요약을 날짜별로 보여준다. 콘솔 쪽은 `admin-lesson.js` (레슨 요약 보내기). **아직 시안에서만 켜져 있다** — `shelf.js` 의 `lesson` |
 | `days.js` | 나의 코스 › 내 일정 — 회원이 적은 라운딩·스크린이 깃발로 서고 프로에게 간다 (`supabase/days.sql` 의 `golf_days` 표). 프로 쪽은 `admin-road.js` |
 | `road-core.js` 의 `ask*` | 회원이 물어서 받은 답인지, 프로가 먼저 한 말인지 — 이름표·횟수·답 기다림이 모두 이걸로 갈린다. 질문한 시각은 `supabase/asked.sql` 이 적는다 (안 돌려도 앱은 돈다) |
 | `record.js` | 연습기록에 갤러리를 합치고, 질문 카드를 레슨기록으로 옮긴다 |
@@ -95,6 +96,7 @@ node test/_beta_overlap.mjs   # 55개 화면 전수 — JS 오류·「베타」�
 node test/_gallery_remote.mjs # 폰을 바꿔도 갤러리가 서버에서 보이는가
 node test/_road.mjs           # 나의 코스(징검다리) — 시안 빌드로 본다: build_v3.py --preview 먼저
 node test/_record.mjs         # 연습기록·레슨기록·답변 화면·내 일정 — 두 시안 빌드 먼저
+node test/_lesson.mjs         # 레슨 요약(회원 · 콘솔) — 네 가지 빌드를 다 해 두고
 node test/_crm_road.mjs       # 관리자 나의 코스 — build_admin.py --preview 와 build_v3.py --preview 먼저
 node test/_ask.mjs            # 프로에게 질문하기 — 주 2회 · 질문 글 · 취소
 node test/_home_hero.mjs      # 홈 첫 화면이 답변 한 바퀴를 따라가는가

@@ -22,10 +22,22 @@ const NS = (() => {
   };
   const iso = n => new Date((t0 + n) * 864e5).toISOString().slice(0, 10), day = (id, who, n, kind, memo, h, o) => Object.assign({ id, owner: 'u-' + who, day: iso(n), kind, memo, created_at: ago(h / 24), seen_at: null, reply: null, replied_at: null }, o);
   const days = [day('d1', 'a', 3, '라운딩', '남서울, 회사 분들이랑', 2), day('d2', 'e', 1, '스크린', null, 9), day('d3', 'g', 6, '라운딩', '첫 싱글 도전', 50, { seen_at: ago(2), reply: '퍼팅만 믿고 치세요. 잘 다녀오세요!', replied_at: ago(2) })];
+  /* PC 가 올린 레슨 요약 초안 — 지어낸 예시다. 파일 이름은 「날짜 성함」 */
+  const les = (id, file, n, mins, title, body, o) => Object.assign({ id, owner: null, file, day: iso(-n), mins, title, body, sent_at: null, read_at: null }, o), fn = (n, w) => { const d = iso(-n); return d.slice(5, 7) + d.slice(8) + ' ' + w + '.mp3'; };
+  const lessons = [
+    les('L1', fn(0, '김민준'), 0, 50, '톱에서 왼팔을 펴서 슬라이스 잡기', { said: '톱에서 왼팔이 펴져 있어야 돼요. 접히니까 엎어 치게 되고, 그래서 슬라이스가 나는 거예요.', fixed: ['톱에서 접히던 왼팔을 하프스윙으로 펴기. 왼팔이 땅과 평행할 때까지만 들어요.', '공이 오른발 쪽에 있어서 왼발 쪽으로 반 개 옮겼어요.'], todo: ['집: 거울 앞에서 톱 만들고 왼팔 확인, 하루 10번', '연습장: 7번 아이언 하프스윙 30개', '연습장: 드라이버는 5개만'], next: '하프스윙이 익으면 풀스윙으로 넘어가요. 연습한 영상 하나 보내주세요.', unsure: ['하프스윙 개수가 30개인지 13개인지 잘 안 들렸어요 (23분쯤)'] }),
+    les('L2', fn(0, '이수아'), 0, 45, '퍼팅 거리감, 걸음 수로 맞추기', { said: '세게 치려고 하지 말고 뒤로 빼는 크기로 거리를 맞추세요.', fixed: ['손목으로 때리던 퍼팅을 어깨로 밀게 바꿨어요.', '공을 왼쪽 눈 바로 아래에 두고 서요.'], todo: ['집: 매트에서 세 걸음 거리 하루 20번', '연습장: 다섯 걸음, 열 걸음 번갈아 10번씩'], next: '짧은 어프로치를 볼게요.', unsure: [] }),
+    les('L3', fn(1, '지우'), 1, 30, '벙커에서 공 뒤 모래 치기', { said: '공을 보지 말고 공 뒤 손가락 두 개 자리를 보세요.', fixed: ['클럽 얼굴을 먼저 열고 나서 잡게 했어요.'], todo: ['연습장: 모래에 선 긋고 선 맞히기 20번'], next: '', unsure: [] }),
+    les('L4', fn(7, '박서연'), 7, 50, '하체가 먼저 내려오는 순서 익히기', { said: '손은 가만히 있어도 돼요. 왼쪽 골반이 먼저 돌면 손은 따라 내려옵니다.', fixed: ['내려올 때 손부터 쓰던 것을 왼쪽 골반부터 돌리기로 바꿨어요.'], todo: ['집: 의자에 엉덩이 대고 골반 돌리기 20번'], next: '왼팔 모양을 같이 볼게요.' }, { owner: 'u-b', sent_at: ago(6.8), read_at: ago(6.5) }),
+    les('L5', fn(8, '최지훈'), 8, 50, '체중을 왼발로 끝까지 넘기기', { said: '피니시에서 오른발 뒤꿈치가 하늘을 봐야 돼요.', fixed: ['피니시에서 뒤로 넘어지던 것을 왼발로 버티게 했어요.'], todo: ['연습장: 피니시에서 3초 멈추기 20개'], next: '7번 아이언 정타를 볼게요.' }, { owner: 'u-c', sent_at: ago(7.9), read_at: null }),
+  ];
+  const wait = f => new Promise(r => setTimeout(() => { f(); r(); }, 250)), lf = id => lessons.find(l => l.id === id);
   const ok = v => Promise.resolve(v === undefined ? undefined : JSON.parse(JSON.stringify(v))), find = id => swings.find(s => s.id === id);
   return { ready: () => ok({ id: 'pro' }), refresh: () => ok(true), isPro: () => true, all: () => ok(swings), profiles: () => ok(people), people: () => ok(Object.fromEntries(people.map(p => [p.id, p.nickname]))),
     roads: () => ok(roads), saveRoad: (id, d) => { roads[id] = JSON.parse(JSON.stringify(d)); return new Promise(r => setTimeout(r, 250)); },
     days: () => ok(days), markDay: (id, t) => { const d = days.find(q => q.id === id); d.seen_at = new Date().toISOString(); if (t) { d.reply = t; d.replied_at = d.seen_at; } return new Promise(r => setTimeout(r, 150)); },
+    lessons: () => ok(lessons), saveLesson: (id, p) => wait(() => Object.assign(lf(id), JSON.parse(JSON.stringify(p)))), sendLesson: (id, p) => wait(() => Object.assign(lf(id), JSON.parse(JSON.stringify(p)), { sent_at: new Date().toISOString(), read_at: null })),
+    unsendLesson: id => wait(() => { lf(id).sent_at = null; }), delLesson: id => wait(() => { lessons.splice(lessons.indexOf(lf(id)), 1); }),
     link: () => ok(null), seen: id => { find(id).seen_at = new Date().toISOString(); return ok(); }, comment: (id, body, photos) => { find(id).comments.push({ id: 'n' + Date.now(), body, photos, created_at: new Date().toISOString(), read_at: null }); return ok({}); },
     setPlan: () => ok(), setResearch: () => ok(), reviews: () => ok([]), sendReview: () => ok({}), signIn: () => ok(), signUp: () => ok(), down: () => false, named: () => true, nick: () => '이도형', who: () => ({ id: 'pro' }) };
 })();

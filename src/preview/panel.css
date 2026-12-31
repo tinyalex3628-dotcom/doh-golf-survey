@@ -5,7 +5,7 @@ html.demo .wrap{padding:24px 20px 48px;gap:36px;align-items:flex-start}
 @media(min-width:660px){ html.demo .wrap{flex-direction:row;align-items:flex-start} .stagebox{position:sticky;top:24px} }
 .ctl{flex:1;min-width:0;max-width:540px;font:16px/1.55 Pretendard,-apple-system,"Apple SD Gothic Neo",sans-serif;color:var(--ct);word-break:keep-all}
 .ctl *{min-width:0}
-.ctl [hidden]{display:none!important}
+.ctl[hidden],.ctl [hidden]{display:none!important}
 .ctl button,.ctl input,.ctl select{font:inherit;color:inherit}
 .ctl button{cursor:pointer;border:0;background:none;min-height:44px}
 .ctl :focus-visible{outline:3px solid #f2a03d;outline-offset:2px}

@@ -28,6 +28,9 @@ const SHELF = {
   beta:   { on: false, name: '베타 표식',              screens: [] },
   /* on = 회원 앱의 탭(road.js), admin = 관리자 메뉴(build_admin.py 가 읽는다). 2026-12-30 회원 앱에 열었다 */
   road:   { on: true, admin: true, name: '나의 코스 (징검다리 길)', screens: ['rd'] },
+  /* 레슨 녹음을 정리한 요약. on = 회원 앱의 레슨기록/답변기록 두 칸(lesson.js), admin = 관리자 「레슨 요약」 메뉴(build_admin.py 가 읽는다).
+     시안에서만 켜져 있다 — 여는 순서는 SHELF.md */
+  lesson: { on: false, admin: false, name: '레슨 요약 (녹음 정리)', screens: ['ls'] },
 };
 const shelved = id => Object.values(SHELF).find(f => !f.on && f.screens.includes(id)) || null;
 
@@ -76,6 +79,7 @@ const SHELF_HIDE = {
     if (row && !row.childElementCount) row.remove();            // 빈 줄이 아래 여백으로 남지 않게
   },
   beta() {},                       // beta-gate.js 가 스위치를 보고 안 붙인다
+  lesson() {},                     // 켜져 있을 때만 칸을 가른다 (lesson.js)
   road() {},                       // 켜져 있을 때만 탭을 넣으니 걷을 것이 없다
   fb() {
     if (S.route === '2i') {                                    // 한 칸만 남는 전환 막대는 필요 없다

@@ -421,11 +421,12 @@ function sidebar() {
                    : k === 'inbox' ? bellAsk().length
                    : k === 'members' ? crmCallN()
                    : k === 'road' ? cwTodoN()
+                   : k === 'lesson' ? lpWait().length
                    : k === 'fb' ? 1 : 0;
   const item = ([k, name, d]) => {
     const on = S.nav === k;
     const n = badge(k);
-    const hot = (k === 'queue' && urgentN()) || k === 'inbox' || (k === 'members' && crmCallN());
+    const hot = (k === 'queue' && urgentN()) || k === 'inbox' || k === 'lesson' || (k === 'members' && crmCallN());
     return `<div data-nav="${k}" style="display:flex;align-items:center;gap:10px;padding:9px 11px;
       border-radius:9px;cursor:pointer;background:${on ? 'rgba(237,237,232,.13)' : 'transparent'}">
       <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor"
@@ -463,7 +464,7 @@ function sidebar() {
 
 /* 위 줄은 얇게 — 지금 어디인지 · 검색 · 알림만 */
 function topbar() {
-  const TITLE = { road: '나의 코스', home: '대시보드', queue: '답변 요청함', members: '회원 관리',
+  const TITLE = { lesson: '레슨 요약', road: '나의 코스', home: '대시보드', queue: '답변 요청함', members: '회원 관리',
                   stats: '통계', member: '회원 카드', fb: '정기 피드백', sched: '일정 · 예약',
                   pay: '쿠폰 · 결제', set: '설정' };
   return `<div style="flex:none;height:56px;display:flex;align-items:center;gap:12px;padding:0 22px 0 14px;
@@ -476,7 +477,7 @@ function topbar() {
         stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 5-7 7 7 7"/></svg></span>
     <span style="font-size:15px;font-weight:700;letter-spacing:-.02em;color:var(--ns-ink)">
       ${TITLE[S.nav] || ''}</span>
-    <span data-search style="flex:1;max-width:380px;display:${S.nav === 'road' ? 'none' : 'flex'};align-items:center;gap:8px;
+    <span data-search style="flex:1;max-width:380px;display:${S.nav === 'road' || S.nav === 'lesson' ? 'none' : 'flex'};align-items:center;gap:8px;
       background:var(--ns-bg);border:1px solid var(--ns-line);border-radius:9px;padding:8px 12px;
       cursor:pointer">
       <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="var(--ns-ink3)"
@@ -622,7 +623,7 @@ function homeReal() {
       <div style="display:flex;flex-direction:column;gap:6px">
         ${mo ? '' : '<span style="font-size:24px;font-weight:700;letter-spacing:-.03em;color:var(--ns-ink)">오늘 할 일</span>'}
         <span style="font-size:13.5px;color:var(--ns-ink3)">${d.getMonth() + 1}월 ${d.getDate()}일 ${'일월화수목금토'[d.getDay()]}요일</span></div>
-      ${cwFresh()}
+      ${lpHome()}${cwFresh()}
       <div style="display:grid;grid-template-columns:repeat(${mo ? 2 : 4},minmax(0,1fr));gap:${mo ? 9 : 12}px">
         ${card('답변 기다리는 요청', ask.length, '건', 'data-nav="inbox"')}
         ${card('아직 안 본 스윙', unseen, '개', 'data-nav="inbox"')}
@@ -1060,6 +1061,7 @@ function pageQueue() {
 function renderPC() {
   const page = S.nav === 'inbox' ? pageInbox()
              : S.nav === 'road' && cwOn() ? cwPage()
+             : S.nav === 'lesson' && lpOn() ? lpPage()
              : S.nav === 'home' ? pageHome()
              : S.nav === 'queue' ? pageQueue()
              : S.nav === 'members' ? crmMembers()
@@ -1082,10 +1084,11 @@ function moTabs() {
              ['stats', '통계', 'M5 20V10M12 20V4M19 20v-7']];
   if (!DEMO) T[1] = ['inbox', '도착함', 'M3 12h5l2 3h4l2-3h5M4 6h16v12H4z'];
   if (cwOn()) T.splice(1, 0, ['road', '코스', 'M12 15V3.5l6 2.6-6 2.6M4.5 17.5a7.5 3 0 1 0 15 0 7.5 3 0 1 0-15 0']);
+  if (lpOn()) T.splice(1, 0, ['lesson', '레슨', 'M12 3.5a3 3 0 0 0-3 3v5a3 3 0 0 0 6 0v-5a3 3 0 0 0-3-3zM5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3']);
   return `<div style="flex:none;display:flex;border-top:1px solid var(--ns-line);background:var(--ns-card)">
     ${T.map(([k, n, d]) => {
       const on = S.nav === k;
-      const cnt = k === 'queue' ? waiting().length : k === 'inbox' ? bellAsk().length : 0;
+      const cnt = k === 'queue' ? waiting().length : k === 'inbox' ? bellAsk().length : k === 'lesson' ? lpWait().length : 0;
       return `<span data-nav="${k}" style="flex:1;display:flex;flex-direction:column;align-items:center;
         gap:3px;padding:9px 0 11px;cursor:pointer;position:relative">
         <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor"
@@ -1212,6 +1215,7 @@ function renderMO() {
   }
 
   if (S.nav === 'inbox') return page(pageInbox());
+  if (S.nav === 'lesson' && lpOn()) return page((LP.open ? '' : bar('레슨 요약')) + lpPage());
   if (S.nav === 'road' && cwOn()) return page((CW.open ? '' : bar('나의 코스')) + cwPage());
   if (!['queue'].includes(S.nav)) {
     const [t, d] = SOON[S.nav] || ['준비 중', ''];
@@ -1588,7 +1592,7 @@ function putScroll() {
 function render() {
   if (!DEMO && DEMO_NAV.includes(S.nav)) S.nav = 'home';
   // 도착함·회원 관리·대시보드가 같은 서버 데이터를 본다
-  if (['inbox', 'members', 'home', 'stats', 'fb', 'road'].includes(S.nav)) inLoad();
+  if (['inbox', 'members', 'home', 'stats', 'fb', 'road', 'lesson'].includes(S.nav)) inLoad();
   keepScroll();
   const pc = S.view === 'pc';
   document.documentElement.classList.toggle('pcmode', pc);
@@ -1600,6 +1604,7 @@ function render() {
   wire();
   putScroll();
   cwAfter();
+  lpAfter();
 }
 
 /* 화면을 옮길 때는 위에서부터 읽어야 한다 — 기억한 위치를 버린다 */
@@ -1659,7 +1664,7 @@ function wire() {
     delete SCROLLS[e.currentTarget.dataset.nav];
     const to = e.currentTarget.dataset.nav;
     if (to !== S.nav) S.back.push({ nav: S.nav, card: S.card, mtab: S.mtab });
-    S.nav = to; S.card = null; S.more = false; S.bell = false; CW.open = false;
+    S.nav = to; S.card = null; S.more = false; S.bell = false; CW.open = false; LP.open = false;
     if (S.view === 'mo' && S.nav === 'queue') S.mo = 'q';
     render();
   });

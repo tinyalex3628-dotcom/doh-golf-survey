@@ -8,7 +8,7 @@ const GROUPS = [
   ['알림',          ['ar', 'nt', 'ns']],
   ['상태',          ['uf', 'ge']],
   ['스윙',          ['09', '2g']],
-  ['레슨기록',       ['2f', '2i']],
+  ['레슨기록',       ['2f', '2i', 'ls']],
   ['프로 답변',    ['pc1', 'pc2', 'pc3']],
   ['스윙 분석 신청', ['01', '02']],
   ['허브 · AI 설문', ['03', '04', '05', '06', '07']],
@@ -1188,7 +1188,7 @@ function growCard() {
   setText('[data-grow-t]', fb ? '5개월째 함께 만들고 있어요'
                              : '받은 답변에서 프로가 짚은 것들이에요');
   setText('[data-grow-go]', fb ? '여정 보기 ›' : '답변 보기 ›');
-  tap(root().querySelector('[data-grow-card]'), () => go(fb ? 'r2' : '2i'));
+  tap(root().querySelector('[data-grow-card]'), () => fb ? go('r2') : goAns());
 }
 
 /* 요금표(17 · 18) — 고민자가 보는 화면이다. 세 가지를 등급 따라 움직인다.
@@ -1557,7 +1557,7 @@ function applyFresh() {
         tap(row, () => goCm(got[0].id));
       }
       tap(holder.querySelector('[data-cm-all]'),
-          () => (got.length > 1 ? go('2i') : goCm(got[0].id)));
+          () => (got.length > 1 ? goAns() : goCm(got[0].id)));
     } else {
       holder.setAttribute('style', (holder.getAttribute('style') || '')
         + ';padding:22px 16px;text-align:center');
@@ -2204,6 +2204,7 @@ function render() {
   layer('내 사실', applyMyFacts);
   layer('잠금', applyLock);
   layer('보관함', applyShelf);      // 꺼둔 기능의 입구를 걷는다 (shelf.js)
+  layer('레슨', applyLesson);       // 레슨기록 / 답변기록 두 칸 (lesson.js)
   layer('바탕', applyGlass);        // 연습기록 · 레슨기록 · 마이도 홈과 같은 바탕 (record.js)
   layer('터치 영역', applyHits);
   layer('범례', renderLegend);
@@ -2233,7 +2234,7 @@ function wireCommon() {
   addRoadTab();        // 켜져 있으면 홈 옆에 「나의 코스」 한 칸 (road.js)
   dropSwingTab();      // 스윙은 연습기록 안에 있다 (record.js)
   const swTab = () => S.acct === 'new' ? 'ge' : '09';
-  const TABS = { '홈': '2a', '연습기록': '2b', '스윙': swTab, '레슨기록': lessonHome(), '마이': '2e' };
+  const TABS = { '홈': '2a', '연습기록': '2b', '스윙': swTab, '레슨기록': () => { S.les = null; return lessonHome(); }, '마이': '2e' };
   const dest = d => (typeof d === 'function' ? d() : d);
   // 표식이 달린 탭바(글래스 홈)는 그걸로 잡는다 — 글자 크기가 화면마다 달라
   // '글자 + font-size 11px' 만으로는 놓치는 탭바가 생긴다.
@@ -2637,7 +2638,7 @@ function remotePoster(r) {
 window.__COMMENTS = [];
 function loadComments() {
   if (!window.NS) return Promise.resolve([]);
-  loadRoad(); loadDays();
+  loadRoad(); loadDays(); loadLessons();
   return NS.mine().then(list => {
     syncRemote(list);
     const out = [];
@@ -3256,7 +3257,7 @@ function quitSheet(signed) {
       box.remove();
       /* 지운 뒤 화면에 옛 숫자가 남으면 안 지워진 것처럼 보인다.
          기억하고 있던 것을 전부 비우고 처음 화면으로 되돌린다. */
-      window.__SWINGS = []; window.__REMOTE = []; window.__COMMENTS = [];
+      window.__SWINGS = []; window.__REMOTE = []; window.__COMMENTS = []; window.__LESSONS = []; S.les = null;
       window.__WAIT = []; window.__SEEN = {}; window.__ANSWERED = {};
       S.nick = null; S.mine = { vids: 0, days: 0, streak: 0 };
       S.cm = 'none'; S.cmUsed = 0; S.unread = 0; S.upDone = false;
@@ -3358,11 +3359,11 @@ const WIRE = {
        여기서 거는 배선은 원본 히어로(정기 피드백)의 것이라 그때 같이 지워진다. */
     onGroup({
       '이도형 프로':     () => goResult('r1'),   // 원본 히어로의 프로 카드
-      '최근 프로 답변': () => go('2i'),
+      '최근 프로 답변': goAns,
     });
     // 히어로 CTA — 온 리포트가 있으면 그걸 열고, 없으면 등급에 맞는 곳으로
     onBtn('피드백 확인하기', () => (can('fb') && S.unread) ? goResult('r1') : feedbackCTA());
-    onCardOf('이번 주 남은 질문', () => go('2i'));
+    onCardOf('이번 주 남은 질문', goAns);
     // 한 줄 통계(연습 · 영상 · 연속)는 홈에서 걷어냈다 — applyFresh 가 지운다.
     // 도착 줄을 눌러도 리포트가 열린다
     onText('오늘 도착 · 정기 피드백 No.06', () => goResult('r1'));
@@ -3757,6 +3758,7 @@ const WIRE = {
      진짜 데이터가 없는 구역(짚은 지점 · 비교 사진 · 다음 연습 카드)은
      그럴듯하게 두지 않고 걷어낸다. */
   pc1() { applyPc1(); },
+  ls() { applyLs(); },             // 레슨 요약 한 장 — lesson.js
 
   pc2() {
     wirePlayer();
@@ -3829,7 +3831,7 @@ const WIRE = {
             .catch(() => { toast('연결이 끊겨 바꾸지 못했어요'); return loadComments(); });
           put(false);
           window.__WAIT = []; window.__ASKED = asked.filter(a => !was.some(w => w.id === a.id)); was.forEach(w => { delete (window.__NOASK || {})[w.id]; }); S.cmUsed = Math.max(0, used - 1);
-          go(swMerged() ? '2i' : '2b');
+          swMerged() ? goAns() : go('2b');
           toast('질문을 취소했어요 · 이번 주 ' + quota().left + '회 남음',
             { label: '되돌리기', fn: () => { put(true); window.__WAIT = was; window.__ASKED = asked; S.cmUsed = used; go('pc2'); } });
         });

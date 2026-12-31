@@ -9,7 +9,7 @@ const check = (n, ok, more) => { if (!ok) bad++; console.log(ok ? '  ✓' : '  �
 const b = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium', args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
 const open = async (f, w, h) => { const p = await (await b.newContext({ viewport: { width: w, height: h }, timezoneId: 'Asia/Seoul' })).newPage(); p.setDefaultTimeout(6000); p.on('pageerror', e => errs.push(String(e)));
   await p.route(/^https?:/, r => r.abort()); await p.goto('file://' + path.join(HERE, '..', f), { waitUntil: 'domcontentloaded' }); await p.waitForTimeout(500); return p; };
-let p = await open('nextswing-preview.html', 390, 844), r; await p.waitForFunction(() => window.__pv && rdWorld);
+let p = await open('nextswing-preview.html', 390, 844), r; await p.waitForFunction(() => window.__pv && rdWorld); await p.evaluate(() => { SHELF.lesson.on = false; S.les = null; jump('rd'); });   // 아직 안 연 기능은 끄고 본다 (_lesson.mjs 가 따로 본다)
 const text = () => p.evaluate(() => document.querySelector('#stage').innerText);
 
 console.log('연습기록');

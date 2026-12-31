@@ -25,6 +25,9 @@ rev = open(os.path.join(HERE, 'admin-review.js'), encoding='utf-8').read()
 road_core = open(os.path.join(HERE, 'road-core.js'), encoding='utf-8').read()
 road = open(os.path.join(HERE, 'admin-road.js'), encoding='utf-8').read()
 shelf = open(os.path.join(HERE, 'shelf.js'), encoding='utf-8').read()
+# 레슨 요약 보내기 — shelf.js 의 lesson 한 줄에서 admin 을 읽는다. 시안에서는 켠다
+lesson = open(os.path.join(HERE, 'admin-lesson.js'), encoding='utf-8').read()
+lesson_on = PREVIEW or re.search(r"lesson:\s*\{ on: (true|false), admin: (true|false)", shelf).group(2) == 'true'
 sw = re.search(r"road:\s*\{ on: (true|false), admin: (true|false)", shelf)
 road_app = PREVIEW or sw.group(1) == 'true'
 road_on = road_app or sw.group(2) == 'true'
@@ -33,7 +36,7 @@ fb = re.search(r"fb:\s*\{ on: (true|false), admin: (true|false)", shelf)
 fb_on = fb.group(1) == 'true' or (fb.group(2) == 'true' and not PREVIEW)
 # 한 번에 붙여넣게 둘을 잇는다 — 표 만들기 + 회원이 스스로 프로가 되는 구멍 막기
 road_sql = '\n'.join(open(os.path.join(HERE, '..', 'supabase', f), encoding='utf-8').read() for f in ['road.sql', 'fix-profiles.sql', 'asked.sql'] + (['days.sql'] if road_app else []))
-road_flag = f"const ROAD_ON = {'true' if road_on else 'false'}, ROAD_APP = {'true' if road_app else 'false'}, FB_ON = {'true' if fb_on else 'false'}, ROAD_SQL = {json.dumps(road_sql, ensure_ascii=False)};"
+road_flag = f"const LESSON_ON = {'true' if lesson_on else 'false'};\nconst ROAD_ON = {'true' if road_on else 'false'}, ROAD_APP = {'true' if road_app else 'false'}, FB_ON = {'true' if fb_on else 'false'}, ROAD_SQL = {json.dumps(road_sql, ensure_ascii=False)};"
 
 CSS = """
 /* 회원 앱과 같은 토큰을 쓴다. 프로가 보는 화면과 회원이 보는 화면의 색이
@@ -77,7 +80,7 @@ html.demo .pcbox{height:100vh}
    폰에서는 액자를 걷고 화면을 통째로 쓴다. */
 @media (max-width:430px){
   .wrap{padding:0}
-  .mobox{width:100%;margin:0;height:100vh;height:100dvh;border:0;border-radius:0;box-shadow:none}
+  .mobox{width:100%;margin:0;height:calc(100vh - 50px);height:calc(100dvh - 50px);border:0;border-radius:0;box-shadow:none}
 }
 
 #toast{position:fixed;left:50%;bottom:28px;transform:translate(-50%,14px);z-index:80;
@@ -165,6 +168,9 @@ if (/[?&]demo(=|&|$)/.test(location.search)) document.documentElement.classList.
 {road}
 </script>
 <script>
+{lesson}
+</script>
+<script>
 {rt}
 </script>"""
 
@@ -172,7 +178,7 @@ if PREVIEW:
     a, b = 'const SB_URL', 'window.NS = NS;'
     i = html.index(a); j = html.index(b, i) + len(b)
     html = html[:i] + open(os.path.join(HERE, 'preview', 'admin-stub.js'), encoding='utf-8').read() + html[j:]
-    html = html.replace("nav: 'home',  ", "nav: 'road',  ", 1).replace('<title>NEXT SWING · 관리자 콘솔</title>', '<title>나의 코스 관리 시안</title>\n<meta name="claude:search" content="골프 코치가 회원별 목표와 기간을 정하고 통과를 승인하는 관리자 화면 시안. 왼쪽은 챙길 회원 목록, 오른쪽은 목표 일곱 칸 편집칸이고, 예시 회원으로 채워져 있다. Golf coach admin console prototype for member goals.">', 1)
+    html = html.replace("nav: 'home',  ", "nav: 'lesson',  ", 1).replace('<title>NEXT SWING · 관리자 콘솔</title>', '<title>나의 코스 관리 시안</title>\n<meta name="claude:search" content="골프 코치가 회원별 목표와 기간을 정하고 통과를 승인하는 관리자 화면 시안. 왼쪽은 챙길 회원 목록, 오른쪽은 목표 일곱 칸 편집칸이고, 예시 회원으로 채워져 있다. Golf coach admin console prototype for member goals.">', 1)
     html = '<!DOCTYPE html>\n<html lang="ko">\n' + html + '\n</html>'
 open(OUT, 'w', encoding='utf-8').write(html)
 print(f'관리자 콘솔 · {os.path.getsize(OUT)/1024:.0f} KB → {os.path.basename(OUT)}')

@@ -45,7 +45,7 @@ await p.close(); p = await open(at('off.html'));
 check('꺼져 있으면 메뉴에 없다', await p.evaluate(() => !document.querySelector('[data-nav=road]') && cwInboxBox('x') === ''));
 await p.close();
 
-p = await open('nextswing-admin-preview.html');
+p = await open('nextswing-admin-preview.html'); await p.click('[data-nav=road]'); await p.evaluate(() => { S.back = []; });   // 시안은 지금 다듬는 화면에서 열린다
 let r = await p.evaluate(() => [...document.querySelectorAll('[data-cw-list] .who b')].map(e => e.textContent));
 check('스윙 볼 사람 → 새 일정 → 목표 정할 사람 → 잘 가는 사람', r.length === 9 && r.slice(0, 2).sort().join() === '백돌이탈출,아이언맨' && r.slice(2, 4).sort().join() === '버디한번만,주말골퍼' && r.slice(4, 7).sort().join() === '공좀맞자,드라이버250,새벽티업', r);
 await p.click('[data-cw-f=new]'); r = await p.evaluate(() => [...document.querySelectorAll('[data-cw-list] .who')].map(e => e.textContent));
@@ -107,7 +107,7 @@ await p.evaluate(() => { NS.roads = () => Promise.reject(Object.assign(new Error
 check('표가 없으면 붙여넣을 것을 준다', /create table if not exists public\.roads/.test(await p.inputValue('.cw-setup textarea'))); await p.close();
 
 /* 폰 */
-p = await open('nextswing-admin-preview.html?view=mo'.split('?')[0], 390, 844); await p.click('[data-v=mo]'); await p.click('.cw-row');
+p = await open('nextswing-admin-preview.html?view=mo'.split('?')[0], 390, 844); await p.click('[data-v=mo]'); await p.click('[data-nav=road]'); await p.click('.cw-row');
 r = await p.evaluate(() => { const e = document.querySelector('.cw-side'); e.scrollTop = 400; return { s: e.scrollTop, over: document.documentElement.scrollWidth - innerWidth, wide: e.scrollWidth - e.clientWidth }; });
 check('폰에서 끝까지 내려가고 옆으로 안 밀린다', r.s === 400 && r.over <= 0 && r.wide <= 0, r); await p.click('[data-cw-close]'); check('목록으로 돌아온다', await p.evaluate(() => !!document.querySelector('.cw-row'))); await p.close();
 

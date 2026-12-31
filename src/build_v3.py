@@ -12,6 +12,8 @@ if PREVIEW: OUT = os.path.join(HERE, 'nextswing-preview.html')
 screens = json.load(open(os.path.join(HERE, 'screens-v3.json'), encoding='utf-8'))
 # 나의 코스 — 디자인 핸드오프에 없던 화면이라 따로 둔다
 screens.append({'id': 'rd', 'title': '나의 코스', 'group': '', 'html': open(os.path.join(HERE, 'road-screen.html'), encoding='utf-8').read()})
+# 레슨 요약 한 장 — 위와 같다
+screens.append({'id': 'ls', 'title': '레슨 요약', 'group': '', 'html': open(os.path.join(HERE, 'lesson-screen.html'), encoding='utf-8').read()})
 # 글씨는 Pretendard 하나 — 완성형 한글 전부가 들어 있다 (font_pretendard.py 가 만든다)
 fonts = open(os.path.join(HERE, 'font-pretendard.css'), encoding='utf-8').read()
 # 연습기록 재설계 — 그날 하루(2d) 가 참조하는 날짜별 더미 데이터
@@ -27,6 +29,7 @@ shelf = open(os.path.join(HERE, 'shelf.js'), encoding='utf-8').read()
 road = open(os.path.join(HERE, 'road.js'), encoding='utf-8').read()
 days = open(os.path.join(HERE, 'days.js'), encoding='utf-8').read()              # 나의 코스 › 내 일정
 record = open(os.path.join(HERE, 'record.js'), encoding='utf-8').read()          # 연습기록·스윙 합치기
+lesson = open(os.path.join(HERE, 'lesson.js'), encoding='utf-8').read()          # 레슨기록 · 답변기록 두 칸
 road_core = open(os.path.join(HERE, 'road-core.js'), encoding='utf-8').read()   # 관리자와 같이 쓰는 셈
 runtime = open(os.path.join(HERE, 'runtime-v3.js'), encoding='utf-8').read()
 # 여는 화면 — 오늘의 한 장. 런타임의 quota()·S 를 쓰므로 런타임 뒤에 실린다
@@ -617,6 +620,9 @@ window.__PRACTICE = {json.dumps(practice_data, ensure_ascii=False)};
 {record}
 </script>
 <script>
+{lesson}
+</script>
+<script>
 {days}
 </script>
 <script>
@@ -638,6 +644,7 @@ if PREVIEW:
     cut = lambda t, a, b, put: t[:t.index(a)] + put + t[t.index(b, t.index(a)) + len(b):]
     html = cut(html, 'const SB_URL', 'window.NS = NS;', pv('stub.js'))                 # 서버 대신 예시 자료
     html = html.replace("road:   { on: false", "road:   { on: true", 1)
+    html = html.replace("lesson: { on: false", "lesson: { on: true", 1)                              # 아직 안 연 기능
     html = html.replace(f'<script>\n{opening}\n</script>', '').replace(beta, '')        # 여는 화면·처음 안내는 건너뛴다
     html = html.replace('</style>\n<div class="wrap">', pv('panel.css') + '</style>\n<div class="wrap">', 1)
     html = html.replace('<title>NEXT SWING</title>', pv('head.html'), 1)
