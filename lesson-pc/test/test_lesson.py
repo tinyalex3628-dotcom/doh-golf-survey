@@ -71,14 +71,15 @@ class Round(Base):
     def setUp(self):
         super().setUp(); Fake.rows, Fake.log, Fake.fail, Fake.tokens, Fake.pro = {}, [], [], set(), True
         self.s = http.server.ThreadingHTTPServer(('127.0.0.1', 0), Fake); threading.Thread(target=self.s.serve_forever, daemon=True).start(); self.addCleanup(self.s.server_close); self.addCleanup(self.s.shutdown)
-        self.sv = L.Server(f'http://127.0.0.1:{self.s.server_port}', L.DATA / 'login.bin'); self.sv.login('Pro', 'right'); self.said, self.ear, self.think = [], Ear(), lambda t: json.loads(json.dumps(GOOD))
-        self.w = L.Worker(lambda *a: self.said.append(a), self.box, self.ear, self.sv, lambda t: self.think(t)); self.now = 0
+        self.sv = L.Server(f'http://127.0.0.1:{self.s.server_port}', L.DATA / 'login.bin'); self.sv.login('Pro', 'right'); self.sent, self.said, self.ear, self.think = [], [], Ear(), lambda t: json.loads(json.dumps(GOOD))
+        self.w = L.Worker(lambda *a: self.said.append(a), self.box, self.ear, self.sv, lambda t: (self.sent.append(t), self.think(t))[1]); self.now = 0
     def turn(self, sec=10): self.now += sec; return self.w.turn(self.now)
     def notes(self): return [a[2] for a in self.said if a[2]]
     def test_one_round(self):
         self.put('1229 김민준.mp3', b'1'); self.put('1229 김민준 2.mp3', b'2'); self.turn(); self.assertTrue(self.turn()); r, = Fake.rows.values()
         self.assertEqual((r['file'], r['day'][5:], r['mins'], r['title'], r['body']), ('1229 김민준.mp3', '12-29', 20, '왼팔 펴기', GOOD['body'])); self.assertNotIn('owner', r); self.assertNotIn('sent_at', r)
         self.assertEqual(self.tree(), ['끝난 것/김민준/1229 김민준 2.mp3', '끝난 것/김민준/1229 김민준 2.txt', '끝난 것/김민준/1229 김민준.mp3']); t = (self.h / '끝난 것/김민준/1229 김민준 2.txt').read_text('utf-8'); self.assertIn('[01:05] ', t); self.assertIn('[11:05] ', t)
+        self.assertNotIn('김민준', self.sent[0]); self.assertIn('김민준', t)
         self.assertEqual(list((L.DATA / 'work').iterdir()), []); self.assertIn('올라갔어요', self.notes()[0]); self.assertNotIn('왼팔을 펴세요', json.dumps(Fake.log, ensure_ascii=False))           # 받아쓴 글은 서버로 안 간다
     def test_same_recording_twice(self):
         self.put('1229 김민준.mp3'); self.turn(); self.turn(); self.put('1229 김민준.mp3'); self.turn(); self.turn(); self.assertEqual(len(Fake.rows), 1); self.assertIn('전에 올린', self.notes()[-1]); self.assertEqual(len([x for x in self.tree() if x.endswith('.mp3')]), 2)
@@ -121,6 +122,11 @@ class Claude(Base):
             except L.Later as e: self.assertEqual(e.who, who); self.assertIn(word, str(e))
         self.fake('이건 JSON 이 아니다'); self.assertRaises(L.Later, L.summarize, self.TALK)
     def test_nothing(self): self.assertRaises(L.Bad, L.summarize, '[00:00] 네'); self.fake(self.ok(fixed=[], todo=[], said='')); self.assertRaises(L.Bad, L.summarize, self.TALK)
+
+class Hide(unittest.TestCase):
+    def test_names(self):
+        for t, n, out in [('김민준 회원님 왼팔', '김민준', '회원님 왼팔'), ('민준 씨 펴세요', '김민준', '회원님 펴세요'), ('김 민준님', '김민준', '회원님'), ('김민준이 왔네', '김민준', '회원님이 왔네'), ('하늘을 보고 하늘님', '김하늘', '하늘을 보고 회원님'), ('어깨가 현이 아니라', '현이', '어깨가 현이 아니라'), ('David Kim, 왼팔', 'david kim', '회원님, 왼팔')]:
+            with self.subTest(t): self.assertEqual(L.hide(t, n), out)
 
 class Listen(unittest.TestCase):
     def test_missing_model(self):

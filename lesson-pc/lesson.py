@@ -194,6 +194,12 @@ def claude(args, text=None, sec=300):
         return subprocess.run([find_claude(), *args], input=text, capture_output=True, text=True, encoding='utf-8', errors='replace', cwd=d, env=env, timeout=sec,
                               creationflags=subprocess.CREATE_NO_WINDOW if WIN else 0)
 
+def hide(text, name):
+    """클로드에게는 성함을 빼고 보낸다. 이름만 부른 것은 뒤에 님 · 씨가 붙었을 때만 (「하늘」 같은 이름이 흔한 말까지 지우지 않게)"""
+    n = re.sub(r'\s', '', name); short = [n] + ([n[1:]] if re.fullmatch(r'[가-힣]{3,4}', n) else [])
+    for s in [r'\s*'.join(map(re.escape, x)) + r'\s*(?:회원님|회원|님|씨)' for x in short if len(x) > 1] + ([r'\s*'.join(map(re.escape, n))] if len(n) > 2 else []): text = re.sub(s, '회원님', text, flags=re.I)
+    return text
+
 def summarize(text):
     if len(re.sub(r'\[\d+:\d+\]|\s', '', text)) < 120: raise Bad('말소리가 거의 없어요')
     try: r = claude(['-p', (APP / 'prompt.txt').read_text(encoding='utf-8'), '--output-format', 'json', '--json-schema', json.dumps(SCHEMA),
@@ -276,7 +282,7 @@ class Worker:
             parts = []
             for i, p in enumerate(job.paths): parts.append(self.ear.hear(p, lambda pct: self.say('busy', f'{job.label} 듣는 중 {(i * 100 + pct) // len(job.paths)}%', None)))
             c['text'], c['mins'] = script(parts); keep(); log.info('듣기 끝 %s · %d분 녹음 · %.0f초', job.rel, c['mins'], time.time() - t0)
-        if 'sum' not in c: self.say('busy', job.label + ' 요약하는 중', None); c['sum'] = self.think(c['text']); keep()
+        if 'sum' not in c: self.say('busy', job.label + ' 요약하는 중', None); c['sum'] = self.think(hide(c['text'], job.name)); keep()
         new = self.server.put(job, c['mins'], c['sum'])
         try: self.box.away(job, DONE, c['text'])
         except PermissionError: raise Later(job.label + ' 녹음이 다른 프로그램에 열려 있어요. 닫으면 옮겨 둘게요', 30)
