@@ -52,7 +52,7 @@ html.demo .pcbox{height:100vh}
    폰에서는 액자를 걷고 화면을 통째로 쓴다. */
 @media (max-width:430px){
   .wrap{padding:0}
-  .mobox{width:100%;margin:0;height:100vh;height:100dvh;border:0;border-radius:0;box-shadow:none}
+  .mobox{width:100%;margin:0;height:calc(100vh - 50px);height:calc(100dvh - 50px);border:0;border-radius:0;box-shadow:none}
 }
 
 #toast{position:fixed;left:50%;bottom:28px;transform:translate(-50%,14px);z-index:80;
@@ -722,7 +722,7 @@ const SNIP = [
    대시보드가 집이고, 네모 카드가 각 방으로 들어가는 문이다. */
 const NAV = [
   ['', [
-    ['inbox',   '도착함',      'M3 12h5l2 3h4l2-3h5M4 6h16v12H4z'],
+    ['inbox',   '답변요청',    'M3 12h5l2 3h4l2-3h5M4 6h16v12H4z'],
     ['home',    '대시보드',    'M4 11 12 4l8 7v8a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 19z'],
     ['queue',   '답변 요청함', 'M20 14.5A2.5 2.5 0 0 1 17.5 17H9l-4 3.5V7A2.5 2.5 0 0 1 7.5 4.5h10A2.5 2.5 0 0 1 20 7z'],
     ['members', '회원 관리',   'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 20c1-4 4-6 8-6s7 2 8 6'],
@@ -738,7 +738,7 @@ const NAV = [
 
 /* 대시보드에서 들어가는 네모 카드 */
 const TILES = [
-  { k: 'inbox',   t: '도착함',      d: '회원이 올린 실제 스윙',      tone: 'cm' },
+  { k: 'inbox',   t: '답변요청',    d: '회원이 올린 실제 스윙',      tone: 'cm' },
   { k: 'queue',   t: '답변 요청함', d: '회원 스윙에 답변 남기기', tone: 'cm' },
   { k: 'members', t: '회원 관리',   d: '회원 카드 · 지난 이력',      tone: '' },
   { k: 'stats',   t: '통계',        d: '이번 주 숫자로 보기',        tone: '' },
@@ -851,7 +851,7 @@ const MEMO = {
 </script>
 <script>
 "use strict";
-/* ── 도착함 ──────────────────────────────────────────────────────────
+/* ── 답변요청 (예전 이름: 도착함) ──────────────────────────────────────────────────────────
    여기만 진짜다. 나머지 화면은 아직 더미로 그린 설계도고, 이 화면은
    회원이 방금 올린 영상을 서버에서 그대로 읽어 온다.
 
@@ -1164,7 +1164,7 @@ function pageInbox() {
       ${mo ? 'border-bottom' : 'border-right'}:1px solid var(--ns-line);background:var(--ns-card)">
       <div style="flex:none;height:47px;display:flex;align-items:center;gap:7px;padding:0 13px;
         border-bottom:1px solid var(--ns-line)">
-        <span style="font-size:13px;font-weight:700;color:var(--ns-ink)">도착함</span>
+        <span style="font-size:13px;font-weight:700;color:var(--ns-ink)">답변요청</span>
         <span style="font-size:11px;font-weight:700;color:#fff;background:var(--ns-bronze);
           border-radius:8px;padding:1px 7px;font-family:var(--font-num)">${wait}</span>
         <span style="flex:1"></span>
@@ -2046,7 +2046,7 @@ function crmStatsPage() {
           flex:none"></span>
         <span style="flex:1;font-size:12.5px;font-weight:700;color:var(--ns-ink)">
           아직 안 열어본 스윙 ${k.unseen}개</span>
-        <span style="font-size:11.5px;font-weight:700;color:var(--ns-danger)">도착함으로 ›</span>
+        <span style="font-size:11.5px;font-weight:700;color:var(--ns-danger)">답변요청으로 ›</span>
       </div>` : ''}
 
       <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding-top:4px">
@@ -2673,6 +2673,7 @@ function rvWire() {
 
 </script>
 <script>
+const LESSON_ON = false;
 const ROAD_ON = true, ROAD_APP = true, FB_ON = false, ROAD_SQL = "-- ============================================================\n-- NEXT SWING · 나의 코스 — 회원마다 한 줄\n--\n-- 「나의 코스」를 켜기 전에 한 번만 돌린다. 이미 만들어져 있어도 다시 돌려도 된다.\n-- 다른 표는 건드리지 않는다.\n-- ============================================================\n\n-- data = 목표 일곱 칸 · 기간 · 지금 자리 · 필드 날짜 · 프로가 남긴 한 줄\n-- (모양은 src/road.js 머리말에 있다)\ncreate table if not exists public.roads (\n  owner      uuid primary key references auth.users(id) on delete cascade,\n  data       jsonb not null,\n  updated_at timestamptz not null default now()\n);\n\nalter table public.roads enable row level security;\n\n-- 회원은 자기 것만 본다. 쓰는 것은 프로만 한다.\ndrop policy if exists rd_sel on public.roads;\ncreate policy rd_sel on public.roads for select\n  using (owner = auth.uid() or public.is_pro());\ndrop policy if exists rd_ins on public.roads;\ncreate policy rd_ins on public.roads for insert with check (public.is_pro());\ndrop policy if exists rd_upd on public.roads;\ncreate policy rd_upd on public.roads for update\n  using (public.is_pro()) with check (public.is_pro());\ndrop policy if exists rd_del on public.roads;\ncreate policy rd_del on public.roads for delete using (public.is_pro());\n\n-- 2026-10-30 부터 Supabase 는 새 표에 권한을 저절로 주지 않는다. 이 줄이 없으면 앱이 표를 못 읽는다.\n-- (누가 어느 줄을 보고 고치는지는 위의 접근 규칙이 정한다)\ngrant select, insert, update, delete on public.roads to authenticated;\n\n-- ============================================================\n-- 보안 — 회원이 스스로 「프로」가 되는 것을 막는다\n--\n-- profiles 는 본인이 자기 줄을 고칠 수 있다(닉네임 때문에). 그런데 어느 칸을\n-- 고치는지는 안 가려서, 회원이 자기 is_pro 를 켜면 모두의 영상이 열렸다.\n-- 프로만 고치는 세 칸(is_pro · plan · research)은 회원이 보내도 원래 값으로 둔다.\n-- SQL Editor 에서 프로를 지정하는 것은 그대로 된다. 여러 번 돌려도 된다.\n-- ============================================================\nalter table public.profiles add column if not exists plan text not null default '베타';\nalter table public.profiles add column if not exists research jsonb;\n\ncreate or replace function public.guard_profile() returns trigger\nlanguage plpgsql security definer set search_path = public as $$\nbegin\n  if auth.uid() is null or public.is_pro() then return new; end if;\n  if tg_op = 'INSERT' then\n    new.is_pro := false; new.plan := '베타'; new.research := null;\n  else\n    new.is_pro := old.is_pro; new.plan := old.plan; new.research := old.research;\n  end if;\n  return new;\nend $$;\n\ndrop trigger if exists guard_profile on public.profiles;\ncreate trigger guard_profile before insert or update on public.profiles\n  for each row execute function public.guard_profile();\n\n-- 돌린 뒤 확인: 프로로 되어 있는 계정이 이도형 프로 것뿐인지 본다\nselect id, nickname, created_at from public.profiles where is_pro;\n\n-- ============================================================\n-- NEXT SWING · 질문한 시각 — 한 번만 돌린다. 다시 돌려도 된다.\n--\n-- 프로가 먼저 한마디 남긴 스윙에도 회원이 질문할 수 있으려면, 그 말이 질문보다\n-- 먼저였는지 나중이었는지 알아야 한다. 시각은 회원 폰이 아니라 서버가 적는다.\n-- 이 칸이 없어도 앱은 돈다 (그때는 프로가 아직 답하지 않은 스윙에만 질문할 수 있다).\n-- ============================================================\nalter table public.swings add column if not exists asked_at timestamptz;\n\ncreate or replace function public.stamp_asked() returns trigger\nlanguage plpgsql set search_path = public as $$\nbegin\n  if not new.want_comment then\n    new.asked_at := null;\n  elsif tg_op = 'INSERT' then\n    new.asked_at := now();\n  elsif not old.want_comment then\n    new.asked_at := now();\n  else\n    new.asked_at := old.asked_at;\n  end if;\n  return new;\nend $$;\n\n-- 전에 한 질문은 올린 때를 질문한 때로 본다 (시각을 적는 장치를 걸기 전에 채운다)\ndrop trigger if exists stamp_asked on public.swings;\nupdate public.swings set asked_at = created_at where want_comment and asked_at is null;\ncreate trigger stamp_asked before insert or update on public.swings\n  for each row execute function public.stamp_asked();\n\nnotify pgrst, 'reload schema';\n\n-- ============================================================\n-- NEXT SWING · 내 일정 — 회원이 직접 적는 라운딩 · 스크린 같은 날\n--\n-- 회원 앱에 「나의 코스」를 열 때 한 번만 돌린다. 다시 돌려도 된다.\n-- 회원은 자기 일정을 넣고 지운다. 확인 표시와 한마디는 프로만 적는다.\n-- ============================================================\ncreate table if not exists public.golf_days (\n  id         uuid primary key default gen_random_uuid(),\n  owner      uuid not null default auth.uid() references auth.users(id) on delete cascade,\n  day        date not null,\n  kind       text not null check (char_length(kind) between 1 and 12),\n  memo       text check (char_length(memo) <= 40),\n  created_at timestamptz not null default now(),\n  seen_at    timestamptz,\n  reply      text check (char_length(reply) <= 120),\n  replied_at timestamptz\n);\ncreate index if not exists golf_days_owner on public.golf_days (owner, day);\n\nalter table public.golf_days enable row level security;\n\ndrop policy if exists gd_sel on public.golf_days;\ncreate policy gd_sel on public.golf_days for select\n  using (owner = auth.uid() or public.is_pro());\ndrop policy if exists gd_ins on public.golf_days;\ncreate policy gd_ins on public.golf_days for insert\n  with check (owner = auth.uid() and seen_at is null and reply is null and replied_at is null);\ndrop policy if exists gd_upd on public.golf_days;\ncreate policy gd_upd on public.golf_days for update\n  using (public.is_pro()) with check (public.is_pro());\ndrop policy if exists gd_del on public.golf_days;\ncreate policy gd_del on public.golf_days for delete using (owner = auth.uid());\n\n-- 2026-10-30 부터 Supabase 는 새 표에 권한을 저절로 주지 않는다. 이 줄이 없으면 앱이 표를 못 읽는다.\n-- (누가 어느 줄을 보고 고치는지는 위의 접근 규칙이 정한다)\ngrant select, insert, update, delete on public.golf_days to authenticated;\n";
 "use strict";
 /* ── 나의 코스 — 셈 ──────────────────────────────────────────────────
@@ -3202,6 +3203,206 @@ document.head.insertAdjacentHTML('beforeend', `<style>
 </script>
 <script>
 "use strict";
+/* ── 레슨 요약 보내기 ────────────────────────────────────────────────
+   PC 가 녹음을 정리해 올린 초안을 한 장씩 훑고 「보내기」를 누르는 자리. 켜고 끄기: shelf.js 의 lesson (admin).
+     · 한 번에 한 장만 크게. 왼쪽은 이름과 날짜뿐이다
+     · 녹음 파일 이름(날짜 성함)으로 회원을 찾아 둔다. 못 찾았거나 둘 이상이면 고르기 전에는 못 보낸다
+     · 글은 누르면 바로 고쳐진다. 저장 단추는 없다
+     · 보내면 다음 사람이 뜬다. 잘못 보냈으면 「보낸 것」에서 거둔다
+   한 장: { id, owner, file, day, mins, title, body:{ fixed[], said, todo[], next, unsure[] }, sent_at, read_at } */
+const LP = { list: [], ready: false, busy: false, err: null, sel: null, open: false, tab: 'wait', t: {}, rev: 0, sure: null, sending: null };
+const lpOn = () => typeof LESSON_ON !== 'undefined' && LESSON_ON;
+const lpx = t => cwx(t);
+const lpGet = id => LP.list.find(l => l.id === id);
+/* 회원이 정해진 것부터 — 바로 보낼 수 있다. 그 안에서는 먼저 한 레슨부터 */
+const lpWait = () => LP.list.filter(l => !l.sent_at).map(l => [l, lpOwner(l) ? 0 : 1]).sort(([a, x], [b, y]) => x - y || (a.day < b.day ? -1 : a.day > b.day ? 1 : 0)).map(q => q[0]);
+const lpSent = () => LP.list.filter(l => l.sent_at).sort((a, b) => a.sent_at < b.sent_at ? 1 : -1);
+const lpDay = d => { const t = new Date(d + 'T00:00:00'); return (t.getMonth() + 1) + '월 ' + t.getDate() + '일 ' + '일월화수목금토'[t.getDay()] + '요일'; };
+
+/* ── 누구 레슨인가 ── 파일 이름의 성함과 회원의 실명·닉네임을 견준다 */
+const lpKey = s => String(s || '').replace(/\s+/g, '').replace(/(회원님|회원|님)$/, '').toLowerCase();
+const lpFileName = l => lpKey(String(l.file || '').replace(/\.[a-z0-9]+$/i, '').replace(/\d+[년월일]?/g, ' ').replace(/[./_\-()]+/g, ' ').trim());
+const lpPeople = () => (IN.people || []).filter(p => !p.is_pro && (p.real_name || p.nickname));
+const lpWho = p => p.real_name || p.nickname;
+const lpNick = p => p.real_name && p.nickname ? p.nickname : '';
+function lpGuess(l) {
+  const n = lpFileName(l), all = lpPeople(); if (!n) return { sure: null, may: [] };
+  const same = all.filter(p => lpKey(p.real_name) === n || lpKey(p.nickname) === n);
+  if (same.length === 1) return { sure: same[0].id, may: same };
+  return { sure: null, may: same.length ? same : all.filter(p => [p.real_name, p.nickname].some(v => v && (lpKey(v).includes(n) || n.includes(lpKey(v))))).slice(0, 3) };
+}
+const lpOwner = l => { const id = l.owner || (l.sent_at ? null : lpGuess(l).sure); return id && (IN.people || []).find(p => p.id === id) || null; };
+const lpTitle = l => { const p = lpOwner(l); return p ? lpWho(p) : ''; };
+
+/* ── 읽고 저장하기 ── */
+function lpLoad(force) {
+  if (LP.busy || (LP.ready && !force) || !lpOn() || !NS.lessons) return;
+  LP.busy = true; const rev = LP.rev, first = !LP.ready || !!LP.err; let diff = first;
+  NS.lessons(true).then(l => {
+    /* 읽는 사이에 고쳤거나 저장을 기다리는 글이 있으면 서버 것으로 덮지 않는다 */
+    if (LP.rev !== rev || LP.sending || Object.keys(LP.t).length) return;
+    if (JSON.stringify(l) !== JSON.stringify(LP.list)) { LP.list = l; diff = true; } LP.err = null;
+  }).catch(e => { LP.err = (e && e.message) || '불러오지 못했어요'; }).then(() => { LP.busy = false; LP.ready = true; if (diff) lpPaint(); });
+}
+function lpSave(id) {
+  LP.rev++; clearTimeout(LP.t[id]); LP.t[id] = setTimeout(() => lpFlush(id), 700); lpStat('저장하는 중…');
+}
+function lpFlush(id) {
+  const l = lpGet(id); clearTimeout(LP.t[id]); if (!l) return Promise.resolve();
+  return NS.saveLesson(id, { owner: l.owner || null, title: l.title, body: l.body }).then(() => { delete LP.t[id]; lpStat('저장했어요'); })
+    .catch(e => { LP.t[id] = setTimeout(() => lpFlush(id), 5000); lpStat('저장을 못 했어요. 연결되면 다시 저장할게요', 1); throw e; });
+}
+const lpStat = (t, bad) => { const e = document.querySelector('[data-lp-stat]'); if (e) { e.textContent = t; e.classList.toggle('bad', !!bad); } };
+/* 다른 메뉴에서 쓰던 글이 안 날아가게 — 이 화면일 때만 통째로 다시 그린다 */
+const lpPaint = () => { if (S.nav === 'lesson' || S.nav === 'home') { const a = document.activeElement; if (a && a.closest && a.closest('.lp-sheet') && a.tagName === 'TEXTAREA') return; } render(); };
+setInterval(() => { if (!document.hidden && lpOn() && IN.pro) lpLoad(true); }, 60000);
+
+/* ── 화면 ── */
+function lpPage() {
+  if (!IN.ready || !LP.ready) { if (IN.ready && !IN.err && IN.pro) lpLoad(); if (IN.err || (IN.ready && !IN.pro)) return pageInbox(); return '<div class="lp"><p class="lp-none">불러오는 중…</p></div>'; }
+  if (IN.err || !IN.pro) return pageInbox();
+  if (LP.err && !LP.list.length) return '<div class="lp"><p class="lp-none"><b>레슨 요약을 못 불러왔어요</b>' + lpx(LP.err) + '<button type="button" data-lp-again>다시 불러오기</button></p></div>';
+  const mo = S.view === 'mo', w = lpWait(), s = lpSent(), list = LP.tab === 'sent' ? s : w;
+  if (!list.some(l => l.id === LP.sel)) { LP.sel = list.length ? list[0].id : null; if (mo) LP.open = false; }
+  const cur = lpGet(LP.sel), side = '<aside class="lp-side"><div class="lp-tabs" role="tablist">' + [['wait', '보낼 것', w.length], ['sent', '보낸 것', 0]].map(([k, t, n]) => '<button type="button" role="tab" data-lp-tab="' + k + '" aria-selected="' + (LP.tab === k) + '">' + t + (n ? ' <b>' + n + '</b>' : '') + '</button>').join('') + '</div>'
+    + '<div class="lp-list">' + list.map(l => { const n = lpTitle(l);
+      return '<button type="button" class="lp-row' + (l.id === LP.sel && !mo ? ' on' : '') + '" data-lp-open="' + lpx(l.id) + '"><b' + (n ? '' : ' class="q"') + '>' + (n ? lpx(n) : '누구 레슨인지 골라주세요') + '</b><span>' + lpDay(l.day) + (l.sent_at ? (l.read_at ? ' · 읽음' : ' · 아직 안 읽음') : '') + '</span></button>'; }).join('')
+    + (list.length ? '' : '<p class="lp-none">' + (LP.tab === 'sent' ? '아직 보낸 요약이 없어요.' : '<b>다 보냈어요</b>녹음 파일을 PC에 옮기면 정리해서 여기에 올려둘게요.') + '</p>') + '</div></aside>';
+  if (mo) return '<div class="lp mo">' + (LP.open && cur ? lpSheet(cur) : side) + '</div>';
+  return '<div class="lp">' + side + (cur ? lpSheet(cur) : '<main class="lp-main"></main>') + '</div>';
+}
+const lpArea = (k, v, ph, i) => '<textarea rows="1" data-lp-k="' + k + '"' + (i == null ? '' : ' data-lp-i="' + i + '"') + ' placeholder="' + ph + '" aria-label="' + ph + '">' + lpx(v) + '</textarea>';
+function lpSheet(l) {
+  const b = l.body || (l.body = {}), p = lpOwner(l), g = p ? null : lpGuess(l), sent = !!l.sent_at;
+  /* 줄 더하기는 제목 옆에 작게 — 칸마다 한 줄씩 차지하면 읽을 글이 밀린다 */
+  const add = (t, k) => t + '<button type="button" class="lp-add" data-lp-add="' + k + '" aria-label="' + t + ' 한 줄 추가">+ 추가</button>';
+  const rows = (k, ph) => (b[k] || []).map((t, i) => '<div class="lp-li">' + lpArea(k, t, ph, i) + '<button type="button" data-lp-del="' + k + '" data-lp-i="' + i + '" aria-label="이 줄 지우기">×</button></div>').join('');
+  const sec = (t, h) => '<section><h3>' + t + '</h3>' + h + '</section>';
+  const pick = '<select data-lp-who aria-label="회원 고르기"><option value="">' + (p ? '다른 회원으로 바꾸기' : '전체 회원에서 고르기') + '</option>' + lpPeople().sort((x, y) => lpWho(x) < lpWho(y) ? -1 : 1).map(q => '<option value="' + lpx(q.id) + '">' + lpx(lpWho(q)) + (lpNick(q) ? ' (' + lpx(lpNick(q)) + ')' : '') + '</option>').join('') + '</select>';
+  return '<main class="lp-main"><div class="lp-scroll"><div class="lp-sheet">'
+    + (S.view === 'mo' ? '<button type="button" class="lp-back" data-lp-back>‹ 목록</button>' : '')
+    + (p ? '<header><div><h2>' + lpx(lpWho(p)) + '</h2>' + (lpNick(p) ? '<small>' + lpx(lpNick(p)) + '</small>' : '') + '</div><p>' + lpDay(l.day) + (l.mins ? ' · ' + l.mins + '분 레슨' : '') + '</p>' + (sent ? '' : pick) + '</header>'
+      : '<header class="ask"><h2>누구 레슨인가요?</h2><p>' + lpDay(l.day) + (l.mins ? ' · ' + l.mins + '분 레슨' : '') + ' · 파일 이름 「' + lpx(l.file || '없음') + '」</p>'
+        + (g.may.length ? '<div class="lp-may">' + g.may.map(q => '<button type="button" data-lp-pick="' + lpx(q.id) + '">' + lpx(lpWho(q)) + (lpNick(q) ? '<small>' + lpx(lpNick(q)) + '</small>' : '') + '</button>').join('') + '</div>' : '') + pick + '</header>')
+    + (!sent && (b.unsure || []).length ? '<div class="lp-chk"><b>잘 안 들린 곳</b><ul>' + b.unsure.map(t => '<li>' + lpx(t) + '</li>').join('') + '</ul><small>회원에게는 안 보여요</small></div>' : '')
+    + '<div class="lp-tt">' + lpArea('title', l.title, '레슨 제목') + '</div>'
+    + sec('프로 한마디', lpArea('said', b.said, '회원에게 남길 한마디')) + sec(add('고친 것', 'fixed'), rows('fixed', '고친 것')) + sec(add('연습할 것', 'todo'), rows('todo', '연습할 것')) + sec('다음 레슨', lpArea('next', b.next, '다음에 할 것'))
+    + '</div></div><footer class="lp-foot"><div>' + (sent
+      ? '<span>' + (l.read_at ? '회원이 읽었어요' : '아직 안 읽었어요') + '<i data-lp-stat>고치면 회원 화면도 바로 바뀌어요</i></span><button type="button" class="sub" data-lp-un>거두기</button>'
+      : '<button type="button" class="sub" data-lp-drop>지우기</button><span><i data-lp-stat></i></span><button type="button" class="go" data-lp-send' + (p ? '' : ' disabled') + '>' + (p ? lpx(lpWho(p)) + ' 님에게 보내기' : '회원을 먼저 골라주세요') + '</button>') + '</div></footer></main>';
+}
+/* 글 길이만큼 칸이 자란다 */
+const lpFit = e => { e.style.height = 'auto'; e.style.height = e.scrollHeight + 'px'; };
+const lpFitAll = () => document.querySelectorAll('.lp textarea').forEach(lpFit);
+/* 글씨가 늦게 실리거나 창 폭이 바뀌면 줄 수가 달라진다 */
+if (document.fonts && document.fonts.addEventListener) document.fonts.addEventListener('loadingdone', lpFitAll); addEventListener('resize', lpFitAll);
+
+/* ── 하는 일 ── */
+function lpSend(id) {
+  const l = lpGet(id), p = l && lpOwner(l); if (!p || LP.sending) return;
+  l.owner = p.id; ['fixed', 'todo'].forEach(k => { l.body[k] = (l.body[k] || []).map(t => t.trim()).filter(Boolean); });
+  if (!l.title.trim()) return toast('제목을 적어주세요');
+  LP.rev++; LP.sending = id; clearTimeout(LP.t[id]); delete LP.t[id];
+  const w = lpWait(), i = w.findIndex(x => x.id === id), next = w[i + 1] || w[i - 1], btn = document.querySelector('[data-lp-send]'); if (btn) { btn.disabled = true; btn.textContent = '보내는 중…'; }
+  /* 「잘 안 들린 곳」은 프로만 보는 메모다 — 회원에게 가는 본문에서 뺀다 */
+  const body = { fixed: l.body.fixed, said: (l.body.said || '').trim(), todo: l.body.todo, next: (l.body.next || '').trim() };
+  NS.sendLesson(id, { owner: p.id, title: l.title.trim(), body }).then(() => { l.body = body; l.sent_at = new Date().toISOString(); l.read_at = null; LP.sel = next ? next.id : null; if (S.view === 'mo') LP.open = false; toast(lpWho(p) + ' 님에게 보냈어요'); })
+    .catch(() => { lpSave(id); toast('보내지 못했어요 · 연결을 확인하고 다시 눌러주세요'); }).then(() => { LP.sending = null; delete SCROLLS.lesson; render(); });
+}
+/* 되돌리기 어려운 일은 두 번 눌러야 한다 — 창을 띄우지 않고 그 단추가 되묻는다 */
+function lpSure(k, t) {
+  const b = document.querySelector('[data-lp-' + k + ']'); if (LP.sure === b) { LP.sure = null; return true; }
+  const was = b.textContent; LP.sure = b; b.textContent = t; b.classList.add('sure'); setTimeout(() => { if (LP.sure === b) { LP.sure = null; b.textContent = was; b.classList.remove('sure'); } }, 4000); return false;
+}
+function lpUnsend(id) {
+  const l = lpGet(id), was = l.sent_at; if (!lpSure('un', '회원 앱에서 사라져요. 한 번 더 누르면 거둬요')) return;
+  LP.rev++; l.sent_at = null; LP.tab = 'wait'; LP.sel = id; render();
+  NS.unsendLesson(id).catch(() => { l.sent_at = was; render(); toast('거두지 못했어요 · 연결을 확인해 주세요'); });
+}
+function lpDrop(id) {
+  const l = lpGet(id); if (!lpSure('drop', '한 번 더 누르면 지워요')) return; LP.rev++;
+  const was = LP.list.slice(); clearTimeout(LP.t[id]); delete LP.t[id]; LP.list = LP.list.filter(x => x !== l); LP.open = false; render();
+  NS.delLesson(id).catch(() => { LP.list = was; render(); toast('지우지 못했어요 · 연결을 확인해 주세요'); });
+}
+document.addEventListener('click', e => {
+  const t = e.target.closest && e.target.closest('.lp button, .lp-bar'); if (!t) return; const d = t.dataset, l = lpGet(LP.sel);
+  if (d.lpOpen || d.lpGo) { LP.tab = lpGet(d.lpOpen || d.lpGo).sent_at ? 'sent' : 'wait'; LP.sel = d.lpOpen || d.lpGo; LP.open = true; delete SCROLLS.lesson; if (d.lpGo) { S.back.push({ nav: S.nav, card: S.card, mtab: S.mtab }); S.nav = 'lesson'; } return render(); }
+  if (d.lpTab) { LP.tab = d.lpTab; LP.sel = null; LP.open = false; return render(); }
+  if (d.lpAgain !== undefined) { LP.ready = false; return lpLoad(true); }
+  if (!l) return;
+  if (d.lpPick) { l.owner = d.lpPick; lpSave(l.id); return render(); }
+  if (d.lpDel) { l.body[d.lpDel].splice(+d.lpI, 1); lpSave(l.id); return render(); }
+  if (d.lpAdd) { (l.body[d.lpAdd] = l.body[d.lpAdd] || []).push(''); render(); const a = document.querySelectorAll('.lp [data-lp-k="' + d.lpAdd + '"]'); return a[a.length - 1].focus(); }
+  if (d.lpBack !== undefined) { LP.open = false; return render(); }
+  if (d.lpSend !== undefined) return lpSend(l.id);
+  if (d.lpUn !== undefined) return lpUnsend(l.id);
+  if (d.lpDrop !== undefined) return lpDrop(l.id);
+});
+document.addEventListener('input', e => {
+  const k = e.target.dataset && e.target.dataset.lpK, l = k && lpGet(LP.sel); if (!l) return; lpFit(e.target);
+  const v = e.target.value.replace(/\n+/g, ' ');
+  if (k === 'title') l.title = v; else if (e.target.dataset.lpI != null) l.body[k][+e.target.dataset.lpI] = v; else l.body[k] = v;
+  lpSave(l.id);
+});
+document.addEventListener('change', e => { const l = e.target.dataset && e.target.dataset.lpWho !== undefined && lpGet(LP.sel); if (l && e.target.value) { l.owner = e.target.value; lpSave(l.id); render(); } });
+
+/* 대시보드 — 보낼 것이 있을 때만 한 줄로 뜬다 */
+function lpHome() {
+  if (!lpOn() || !LP.ready) return ''; const w = lpWait(); if (!w.length) return '';
+  return '<button type="button" class="lp-bar" data-lp-go="' + lpx(w[0].id) + '"><span><b>보낼 레슨 요약 ' + w.length + '건</b>' + w.slice(0, 4).map(l => lpx(lpTitle(l) || '회원 고르기')).join(' · ') + (w.length > 4 ? ' 외' : '') + '</span><i>보러 가기</i></button>';
+}
+/* render() 가 그린 뒤 부른다 */
+function lpAfter() { if (!lpOn()) return; lpFitAll(); if (IN.ready && !IN.err && IN.pro) lpLoad(); }
+if (lpOn()) NAV[0][1].splice(1, 0, ['lesson', '레슨 요약', 'M12 3.5a3 3 0 0 0-3 3v5a3 3 0 0 0 6 0v-5a3 3 0 0 0-3-3zM5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3']);
+
+document.head.insertAdjacentHTML('beforeend', `<style>
+.lp,.lp *{box-sizing:border-box}
+.lp{flex:1;min-width:0;min-height:0;display:flex;background:var(--ns-bg);color:var(--ns-ink);word-break:keep-all}
+.lp button,.lp textarea,.lp select{font:inherit;color:inherit}.lp button{cursor:pointer}.lp h2,.lp h3,.lp p{margin:0}
+.lp :focus-visible,.lp-bar:focus-visible{outline:2px solid #C98A2B;outline-offset:1px}
+.lp-side{flex:none;width:268px;display:flex;flex-direction:column;min-height:0;border-right:1px solid var(--ns-line);background:var(--ns-card)}
+.lp-tabs{flex:none;display:flex;gap:4px;padding:14px 14px 10px}
+.lp-tabs button{flex:1;min-height:42px;border:0;border-radius:10px;background:none;font-size:14px;font-weight:600;color:var(--ns-ink3)}
+.lp-tabs [aria-selected=true]{background:var(--ns-sand);color:var(--ns-ink);font-weight:700}.lp-tabs b{color:var(--ns-danger)}
+.lp-list{flex:1;min-height:0;overflow-y:auto;padding:0 10px 16px}
+.lp-row{display:block;width:100%;padding:13px 14px;border:0;border-radius:12px;background:none;text-align:left}
+.lp-row b{display:block;font-size:17px;font-weight:700;letter-spacing:-.02em;line-height:1.35}.lp-row b.q{font-size:14.5px;color:var(--ns-danger)}
+.lp-row span{display:block;margin-top:2px;font-size:13px;color:var(--ns-ink3)}
+.lp-row.on{background:var(--ns-green);color:#fff}.lp-row.on b.q{color:#fff}.lp-row.on span{color:rgba(255,255,255,.72)}
+.lp-none{padding:30px 16px;font-size:13.5px;line-height:1.7;color:var(--ns-ink3)}.lp-none b{display:block;font-size:15px;color:var(--ns-ink)}.lp-none button{display:block;margin-top:12px;min-height:42px;padding:0 16px;border:1px solid var(--ns-line);border-radius:10px;background:var(--ns-card);font-weight:700}
+.lp-main{flex:1;min-width:0;display:flex;flex-direction:column}.lp-scroll{flex:1;min-height:0;overflow-y:auto}
+.lp-sheet{max-width:680px;margin:0 auto;padding:36px 28px 40px}
+.lp-sheet header{display:flex;align-items:baseline;flex-wrap:wrap;gap:4px 14px;margin-bottom:22px}.lp-sheet header>div{display:flex;align-items:baseline;gap:9px}
+.lp-sheet h2{font-size:30px;font-weight:800;letter-spacing:-.045em;line-height:1.25}.lp-sheet header small{font-size:14px;color:var(--ns-ink3)}
+.lp-sheet header p{font-size:15px;color:var(--ns-ink2)}
+.lp-sheet select{margin-left:auto;max-width:100%;min-height:40px;border:0;border-radius:10px;background:none;font-size:13px;font-weight:600;color:var(--ns-ink3);cursor:pointer}
+.lp-sheet .ask{display:block}.lp-sheet .ask p{margin:5px 0 14px}.lp-sheet .ask select{margin:0;width:100%;min-height:48px;padding:0 12px;border:1px solid var(--ns-line);background:var(--ns-card);font-size:15px;color:var(--ns-ink)}
+.lp-may{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px}.lp-may button{min-height:52px;padding:0 18px;border:1.5px solid var(--ns-green);border-radius:12px;background:var(--ns-card);font-size:16px;font-weight:700}.lp-may small{margin-left:7px;font-size:13px;font-weight:500;color:var(--ns-ink3)}
+.lp-chk{margin-bottom:18px;padding:14px 16px;border-radius:13px;background:#FBF1DC;font-size:14px;line-height:1.6;color:#5C4313}.lp-chk ul{margin:3px 0 4px;padding-left:18px}.lp-chk small{font-size:12.5px;color:#7D5D2E}
+.lp textarea{display:block;width:100%;resize:none;overflow:hidden;border:1px solid transparent;border-radius:10px;background:none;padding:8px 11px;font-size:16px;line-height:1.6;letter-spacing:-.01em}
+.lp textarea:hover{background:var(--ns-bg)}.lp textarea:focus{border-color:var(--ns-green);background:#fff;outline:0}
+.lp-tt,.lp-sheet section{background:var(--ns-card)}.lp-tt{padding:16px 14px 6px;border-radius:16px 16px 0 0;border:1px solid var(--ns-line);border-bottom:0}.lp-tt textarea{font-size:22px;font-weight:800;letter-spacing:-.04em;line-height:1.4}
+.lp-sheet section{padding:9px 14px 9px;border:1px solid var(--ns-line);border-width:0 1px}.lp-sheet section:last-child{border-bottom-width:1px;border-radius:0 0 16px 16px;padding-bottom:18px}
+.lp h3{padding:0 12px;font-size:13px;font-weight:700;color:var(--ns-green)}
+.lp-li{position:relative}.lp-li textarea{padding-left:27px;padding-right:42px}.lp-li::before{content:"";position:absolute;left:13px;top:19px;width:6px;height:6px;border-radius:50%;background:var(--ns-green)}
+.lp-li button{position:absolute;right:2px;top:1px;width:38px;height:40px;border:0;background:none;font-size:19px;color:var(--ns-ink3);opacity:0}.lp-li:hover button,.lp-li:focus-within button,.mo .lp-li button{opacity:1}
+.lp h3{display:flex;align-items:center;min-height:30px}.lp-add{margin-left:auto;min-height:30px;padding:0 0 0 14px;border:0;background:none;font-size:13px!important;font-weight:600;color:var(--ns-ink3)!important;opacity:0}section:hover .lp-add,section:focus-within .lp-add,.mo .lp-add{opacity:1}
+.lp-foot{flex:none;border-top:1px solid var(--ns-line);background:var(--ns-card)}.lp-foot>div{display:flex;align-items:center;gap:14px;max-width:680px;margin:0 auto;padding:13px 28px}
+.lp-foot span{flex:1;min-width:0;font-size:13.5px;color:var(--ns-ink2)}.lp-foot i{font-style:normal;font-size:13px;color:var(--ns-ink3)}.lp-foot i.bad{color:var(--ns-danger)}.lp-foot span i:not(:first-child){margin-left:10px}
+.lp-foot .sub{flex:none;min-height:44px;padding:0 4px;border:0;background:none;font-size:14px;font-weight:600;color:var(--ns-ink3)}
+.lp-foot .sub.sure{color:var(--ns-danger);font-weight:700}
+.lp-foot .go{flex:none;min-width:290px;min-height:54px;padding:0 24px;border:0;border-radius:14px;background:var(--ns-green);font-size:17px;font-weight:800;letter-spacing:-.02em;color:#fff}.lp-foot .go:disabled{background:var(--ns-sand);color:var(--ns-ink3);cursor:default}
+.lp.mo .lp-side{width:100%;border:0;background:none}.lp.mo .lp-row{margin-bottom:8px;border:1px solid var(--ns-line);background:var(--ns-card)}.lp.mo .lp-sheet{padding:8px 14px 26px}.lp.mo .lp-sheet header{margin-bottom:14px}.lp.mo .lp-sheet header:not(.ask) select{margin-left:-4px}.lp.mo h2{font-size:25px}
+.lp.mo .lp-tt{padding-left:6px;padding-right:6px}.lp.mo section{padding-left:6px;padding-right:6px}
+.lp-back{min-height:44px;padding:0 10px 0 0;border:0;background:none;font-size:14px!important;font-weight:600;color:var(--ns-ink2)!important}
+.lp.mo .lp-foot>div{padding:10px 14px;gap:10px}.lp.mo .lp-foot .go{flex:1;min-width:0;padding:0 10px}.lp.mo .lp-foot span:has(+.go){display:none}
+.lp-bar{display:flex;align-items:center;gap:14px;width:100%;padding:17px 18px;border:0;border-radius:14px;background:var(--ns-green);color:#fff;font:inherit;text-align:left;cursor:pointer;word-break:keep-all}
+.lp-bar span{flex:1;min-width:0;font-size:13.5px;line-height:1.5;color:rgba(255,255,255,.78)}.lp-bar b{display:block;font-size:17px;font-weight:800;letter-spacing:-.02em;color:#fff}.lp-bar i{flex:none;font-style:normal;font-size:14px;font-weight:700}
+</style>`);
+
+</script>
+<script>
+"use strict";
 /* ── NEXT SWING 관리자 콘솔 ──────────────────────────────────────────
    프로가 회원의 스윙에 답을 다는 화면이다.
    이 화면의 존재 이유는 '댓글 창'이 아니라 —
@@ -3624,11 +3825,12 @@ function sidebar() {
                    : k === 'inbox' ? bellAsk().length
                    : k === 'members' ? crmCallN()
                    : k === 'road' ? cwTodoN()
+                   : k === 'lesson' ? lpWait().length
                    : k === 'fb' ? 1 : 0;
   const item = ([k, name, d]) => {
     const on = S.nav === k;
     const n = badge(k);
-    const hot = (k === 'queue' && urgentN()) || k === 'inbox' || (k === 'members' && crmCallN());
+    const hot = (k === 'queue' && urgentN()) || k === 'inbox' || k === 'lesson' || (k === 'members' && crmCallN());
     return `<div data-nav="${k}" style="display:flex;align-items:center;gap:10px;padding:9px 11px;
       border-radius:9px;cursor:pointer;background:${on ? 'rgba(237,237,232,.13)' : 'transparent'}">
       <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor"
@@ -3666,7 +3868,7 @@ function sidebar() {
 
 /* 위 줄은 얇게 — 지금 어디인지 · 검색 · 알림만 */
 function topbar() {
-  const TITLE = { road: '나의 코스', home: '대시보드', queue: '답변 요청함', members: '회원 관리',
+  const TITLE = { inbox: '답변요청', lesson: '레슨 요약', road: '나의 코스', home: '대시보드', queue: '답변 요청함', members: '회원 관리',
                   stats: '통계', member: '회원 카드', fb: '정기 피드백', sched: '일정 · 예약',
                   pay: '쿠폰 · 결제', set: '설정' };
   return `<div style="flex:none;height:56px;display:flex;align-items:center;gap:12px;padding:0 22px 0 14px;
@@ -3679,7 +3881,7 @@ function topbar() {
         stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 5-7 7 7 7"/></svg></span>
     <span style="font-size:15px;font-weight:700;letter-spacing:-.02em;color:var(--ns-ink)">
       ${TITLE[S.nav] || ''}</span>
-    <span data-search style="flex:1;max-width:380px;display:${S.nav === 'road' ? 'none' : 'flex'};align-items:center;gap:8px;
+    <span data-search style="flex:1;max-width:380px;display:${S.nav === 'road' || S.nav === 'lesson' ? 'none' : 'flex'};align-items:center;gap:8px;
       background:var(--ns-bg);border:1px solid var(--ns-line);border-radius:9px;padding:8px 12px;
       cursor:pointer">
       <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="var(--ns-ink3)"
@@ -3825,7 +4027,7 @@ function homeReal() {
       <div style="display:flex;flex-direction:column;gap:6px">
         ${mo ? '' : '<span style="font-size:24px;font-weight:700;letter-spacing:-.03em;color:var(--ns-ink)">오늘 할 일</span>'}
         <span style="font-size:13.5px;color:var(--ns-ink3)">${d.getMonth() + 1}월 ${d.getDate()}일 ${'일월화수목금토'[d.getDay()]}요일</span></div>
-      ${cwFresh()}
+      ${lpHome()}${cwFresh()}
       <div style="display:grid;grid-template-columns:repeat(${mo ? 2 : 4},minmax(0,1fr));gap:${mo ? 9 : 12}px">
         ${card('답변 기다리는 요청', ask.length, '건', 'data-nav="inbox"')}
         ${card('아직 안 본 스윙', unseen, '개', 'data-nav="inbox"')}
@@ -4263,6 +4465,7 @@ function pageQueue() {
 function renderPC() {
   const page = S.nav === 'inbox' ? pageInbox()
              : S.nav === 'road' && cwOn() ? cwPage()
+             : S.nav === 'lesson' && lpOn() ? lpPage()
              : S.nav === 'home' ? pageHome()
              : S.nav === 'queue' ? pageQueue()
              : S.nav === 'members' ? crmMembers()
@@ -4283,12 +4486,13 @@ function moTabs() {
              ['queue', '요청함', 'M20 14.5A2.5 2.5 0 0 1 17.5 17H9l-4 3.5V7A2.5 2.5 0 0 1 7.5 4.5h10A2.5 2.5 0 0 1 20 7z'],
              ['members', '회원', 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 20c1-4 4-6 8-6s7 2 8 6'],
              ['stats', '통계', 'M5 20V10M12 20V4M19 20v-7']];
-  if (!DEMO) T[1] = ['inbox', '도착함', 'M3 12h5l2 3h4l2-3h5M4 6h16v12H4z'];
+  if (!DEMO) T[1] = ['inbox', '답변요청', 'M3 12h5l2 3h4l2-3h5M4 6h16v12H4z'];
   if (cwOn()) T.splice(1, 0, ['road', '코스', 'M12 15V3.5l6 2.6-6 2.6M4.5 17.5a7.5 3 0 1 0 15 0 7.5 3 0 1 0-15 0']);
+  if (lpOn()) T.splice(1, 0, ['lesson', '레슨', 'M12 3.5a3 3 0 0 0-3 3v5a3 3 0 0 0 6 0v-5a3 3 0 0 0-3-3zM5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3']);
   return `<div style="flex:none;display:flex;border-top:1px solid var(--ns-line);background:var(--ns-card)">
     ${T.map(([k, n, d]) => {
       const on = S.nav === k;
-      const cnt = k === 'queue' ? waiting().length : k === 'inbox' ? bellAsk().length : 0;
+      const cnt = k === 'queue' ? waiting().length : k === 'inbox' ? bellAsk().length : k === 'lesson' ? lpWait().length : 0;
       return `<span data-nav="${k}" style="flex:1;display:flex;flex-direction:column;align-items:center;
         gap:3px;padding:9px 0 11px;cursor:pointer;position:relative">
         <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor"
@@ -4415,6 +4619,7 @@ function renderMO() {
   }
 
   if (S.nav === 'inbox') return page(pageInbox());
+  if (S.nav === 'lesson' && lpOn()) return page((LP.open ? '' : bar('레슨 요약')) + lpPage());
   if (S.nav === 'road' && cwOn()) return page((CW.open ? '' : bar('나의 코스')) + cwPage());
   if (!['queue'].includes(S.nav)) {
     const [t, d] = SOON[S.nav] || ['준비 중', ''];
@@ -4791,7 +4996,7 @@ function putScroll() {
 function render() {
   if (!DEMO && DEMO_NAV.includes(S.nav)) S.nav = 'home';
   // 도착함·회원 관리·대시보드가 같은 서버 데이터를 본다
-  if (['inbox', 'members', 'home', 'stats', 'fb', 'road'].includes(S.nav)) inLoad();
+  if (['inbox', 'members', 'home', 'stats', 'fb', 'road', 'lesson'].includes(S.nav)) inLoad();
   keepScroll();
   const pc = S.view === 'pc';
   document.documentElement.classList.toggle('pcmode', pc);
@@ -4803,6 +5008,7 @@ function render() {
   wire();
   putScroll();
   cwAfter();
+  lpAfter();
 }
 
 /* 화면을 옮길 때는 위에서부터 읽어야 한다 — 기억한 위치를 버린다 */
@@ -4862,7 +5068,7 @@ function wire() {
     delete SCROLLS[e.currentTarget.dataset.nav];
     const to = e.currentTarget.dataset.nav;
     if (to !== S.nav) S.back.push({ nav: S.nav, card: S.card, mtab: S.mtab });
-    S.nav = to; S.card = null; S.more = false; S.bell = false; CW.open = false;
+    S.nav = to; S.card = null; S.more = false; S.bell = false; CW.open = false; LP.open = false;
     if (S.view === 'mo' && S.nav === 'queue') S.mo = 'q';
     render();
   });

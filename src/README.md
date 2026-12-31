@@ -29,7 +29,7 @@ cp preview/three.min.js ../docs/     # 나의 코스 3D — 그 화면에 들어
 | `build_v3.py` | 회원 앱 조립. `screens-v3.json` + CSS + 런타임 → 단일 HTML |
 | `build_admin.py` | 관리자 콘솔 조립 |
 | `runtime-v3.js` | 회원 앱 런타임(~2700줄). 화면 배선·상태·서버 연동 전부 |
-| `admin-inbox.js` | 관리자 「도착함」 — 영상 작업대(확대·선 긋기·캡처)와 답장 |
+| `admin-inbox.js` | 관리자 「답변요청」(예전 이름 도착함) — 영상 작업대(확대·선 긋기·캡처)와 답장 |
 | `admin-crm.js` | 회원 명부(상태·등급) + 주간 지표 다섯 + CSV — 전부 서버 데이터에서 계산 |
 | `road-core.js` | 나의 코스 셈(날짜·걸음·통과). 회원 앱과 관리자가 **같은 파일**을 쓴다 |
 | `font-pretendard.css` | 앱 글씨 — Pretendard 하나(한글 2,350자). `font_pretendard.py` 가 만든다. 명조(Hahmlet)는 2026-12 에 뺐다 |

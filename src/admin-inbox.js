@@ -1,5 +1,5 @@
 "use strict";
-/* ── 도착함 ──────────────────────────────────────────────────────────
+/* ── 답변요청 (예전 이름: 도착함) ──────────────────────────────────────────────────────────
    여기만 진짜다. 나머지 화면은 아직 더미로 그린 설계도고, 이 화면은
    회원이 방금 올린 영상을 서버에서 그대로 읽어 온다.
 
@@ -312,7 +312,7 @@ function pageInbox() {
       ${mo ? 'border-bottom' : 'border-right'}:1px solid var(--ns-line);background:var(--ns-card)">
       <div style="flex:none;height:47px;display:flex;align-items:center;gap:7px;padding:0 13px;
         border-bottom:1px solid var(--ns-line)">
-        <span style="font-size:13px;font-weight:700;color:var(--ns-ink)">도착함</span>
+        <span style="font-size:13px;font-weight:700;color:var(--ns-ink)">답변요청</span>
         <span style="font-size:11px;font-weight:700;color:#fff;background:var(--ns-bronze);
           border-radius:8px;padding:1px 7px;font-family:var(--font-num)">${wait}</span>
         <span style="flex:1"></span>

@@ -558,7 +558,7 @@ function crmStatsPage() {
           flex:none"></span>
         <span style="flex:1;font-size:12.5px;font-weight:700;color:var(--ns-ink)">
           아직 안 열어본 스윙 ${k.unseen}개</span>
-        <span style="font-size:11.5px;font-weight:700;color:var(--ns-danger)">도착함으로 ›</span>
+        <span style="font-size:11.5px;font-weight:700;color:var(--ns-danger)">답변요청으로 ›</span>
       </div>` : ''}
 
       <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding-top:4px">

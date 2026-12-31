@@ -464,7 +464,7 @@ function sidebar() {
 
 /* 위 줄은 얇게 — 지금 어디인지 · 검색 · 알림만 */
 function topbar() {
-  const TITLE = { lesson: '레슨 요약', road: '나의 코스', home: '대시보드', queue: '답변 요청함', members: '회원 관리',
+  const TITLE = { inbox: '답변요청', lesson: '레슨 요약', road: '나의 코스', home: '대시보드', queue: '답변 요청함', members: '회원 관리',
                   stats: '통계', member: '회원 카드', fb: '정기 피드백', sched: '일정 · 예약',
                   pay: '쿠폰 · 결제', set: '설정' };
   return `<div style="flex:none;height:56px;display:flex;align-items:center;gap:12px;padding:0 22px 0 14px;
@@ -1082,7 +1082,7 @@ function moTabs() {
              ['queue', '요청함', 'M20 14.5A2.5 2.5 0 0 1 17.5 17H9l-4 3.5V7A2.5 2.5 0 0 1 7.5 4.5h10A2.5 2.5 0 0 1 20 7z'],
              ['members', '회원', 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 20c1-4 4-6 8-6s7 2 8 6'],
              ['stats', '통계', 'M5 20V10M12 20V4M19 20v-7']];
-  if (!DEMO) T[1] = ['inbox', '도착함', 'M3 12h5l2 3h4l2-3h5M4 6h16v12H4z'];
+  if (!DEMO) T[1] = ['inbox', '답변요청', 'M3 12h5l2 3h4l2-3h5M4 6h16v12H4z'];
   if (cwOn()) T.splice(1, 0, ['road', '코스', 'M12 15V3.5l6 2.6-6 2.6M4.5 17.5a7.5 3 0 1 0 15 0 7.5 3 0 1 0-15 0']);
   if (lpOn()) T.splice(1, 0, ['lesson', '레슨', 'M12 3.5a3 3 0 0 0-3 3v5a3 3 0 0 0 6 0v-5a3 3 0 0 0-3-3zM5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3']);
   return `<div style="flex:none;display:flex;border-top:1px solid var(--ns-line);background:var(--ns-card)">
